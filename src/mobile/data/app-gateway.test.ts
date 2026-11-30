@@ -264,3 +264,43 @@ describe('outbox', () => {
     await expect(gw.send({ kind: 'device', body: device })).resolves.toEqual({ status: 'sent', data: null });
   });
 });
+
+describe('409 device_not_registered', () => {
+  const notRegistered = { status: 409, body: { error: 'device_not_registered' } };
+  const tokenless = { bundle_id: 'com.dappgo.usstocks', platform: 'android' as const, markets_subscribed: ['us'] };
+
+  it('PUTs the device (no token) and retries the PATCH once', async () => {
+    const getDeviceRegistration = jest.fn(async () => tokenless);
+    const { gw, calls } = gateway([notRegistered, { status: 204 }, { status: 200, body: { notification_prefs: { enabled: false } } }], { getDeviceRegistration });
+    await expect(gw.send({ kind: 'prefs', set: { enabled: false } }))
+      .resolves.toEqual({ status: 'sent', data: { notification_prefs: { enabled: false } } });
+    expect(calls.map((c) => c.init.method)).toEqual(['PATCH', 'PUT', 'PATCH']);
+    expect(JSON.parse(String(calls[1].init.body))).toEqual(tokenless);
+    expect(await gw.peekOutbox()).toEqual({});
+  });
+
+  it('retries only once: a second 409 is a permanent failure', async () => {
+    const { gw, calls } = gateway([notRegistered, { status: 204 }, notRegistered], { getDeviceRegistration: () => tokenless });
+    await expect(gw.send({ kind: 'prefs', set: { enabled: true } })).rejects.toMatchObject({ status: 409 });
+    expect(calls).toHaveLength(3);
+  });
+
+  it('without a device body the 409 is returned to the caller', async () => {
+    const { gw, calls } = gateway([notRegistered]);
+    await expect(gw.send({ kind: 'prefs', set: { enabled: true } })).rejects.toMatchObject({ status: 409 });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('keeps the prefs queued when the device PUT is unreachable', async () => {
+    const { gw } = gateway([notRegistered, new TypeError('offline')], { getDeviceRegistration: () => tokenless, retries: 0 });
+    await expect(gw.send({ kind: 'prefs', set: { enabled: true } })).resolves.toEqual({ status: 'queued' });
+    expect(await gw.peekOutbox()).toEqual({ prefs: { enabled: true } });
+  });
+
+  it('other 409 bodies are not treated as an unregistered device', async () => {
+    const getDeviceRegistration = jest.fn(() => tokenless);
+    const { gw } = gateway([{ status: 409, body: { error: 'conflict' } }], { getDeviceRegistration });
+    await expect(gw.send({ kind: 'prefs', set: { enabled: true } })).rejects.toMatchObject({ status: 409 });
+    expect(getDeviceRegistration).not.toHaveBeenCalled();
+  });
+});

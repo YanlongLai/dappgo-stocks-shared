@@ -15,6 +15,8 @@
  *   A retryable failure keeps the write queued and `flushOutbox()` delivers it
  *   later (app start, foreground). Device writes coalesce to the latest body;
  *   prefs writes merge their dotted `set` maps.
+ * - PATCH /prefs that gets 409 `device_not_registered` PUTs the device first
+ *   (from the outbox or `getDeviceRegistration`, token optional) and retries once.
  */
 import { createFetchWithTimeout, type FetchImplementation } from './fetch-with-timeout';
 
@@ -55,6 +57,12 @@ export interface AppGatewayOptions {
   /** Extra attempts after the first one. */
   retries?: number;
   backoffBaseMs?: number;
+  /**
+   * Device body (push_token may be omitted) used when PATCH /prefs answers
+   * 409 device_not_registered: the client PUTs it, then retries the PATCH once.
+   * Lets users who never granted notification permission save prefs.
+   */
+  getDeviceRegistration?: () => DeviceRegistration | null | undefined | Promise<DeviceRegistration | null | undefined>;
   /** Test seam for the backoff wait. */
   sleep?: (ms: number) => Promise<void>;
   /** Test seam for backoff jitter (0..1). */
@@ -164,6 +172,12 @@ export function mergePrefsSet(earlier: PrefsSet | undefined, later: PrefsSet): P
     if (!folded) merged[path] = cloneJson(value);
   }
   return merged;
+}
+
+/** PATCH /prefs before any PUT /device: the gateway has no user row yet. */
+export function isDeviceNotRegistered(error: unknown): boolean {
+  return error instanceof AppGatewayError && error.status === 409
+    && (error.body as { error?: unknown } | null)?.error === 'device_not_registered';
 }
 
 function isRetryableStatus(status: number): boolean {
@@ -342,7 +356,15 @@ export function createAppGateway(options: AppGatewayOptions) {
 
   async function deliver(kind: 'device' | 'prefs', outbox: Outbox): Promise<unknown> {
     if (kind === 'device') return request('PUT', '/v1/app/device', outbox.device);
-    return request('PATCH', '/v1/app/prefs', { set: outbox.prefs });
+    try {
+      return await request('PATCH', '/v1/app/prefs', { set: outbox.prefs });
+    } catch (error) {
+      if (!isDeviceNotRegistered(error)) throw error;
+      const device = outbox.device ?? (await options.getDeviceRegistration?.()) ?? null;
+      if (!device) throw error;
+      await request('PUT', '/v1/app/device', device);
+      return request('PATCH', '/v1/app/prefs', { set: outbox.prefs });
+    }
   }
 
   /**
