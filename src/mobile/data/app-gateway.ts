@@ -90,6 +90,8 @@ export interface DeviceRegistration {
   markets_subscribed: string[];
   locale?: string;
   device_tz?: string;
+  /** Simulator/emulator registration (real APNs/FCM token), so QA rows are easy to filter. */
+  is_simulator?: boolean;
 }
 
 /** `{ "path.to.key": value }`, dotted paths with depth at most 3. */
