@@ -21,6 +21,11 @@ export interface SmartListLabels extends SearchLabels, IndustryJumpLabels {
   /** Title of the sort menu, 「排序方式」 */
   sortMenuTitle: string;
   favorites: string;
+  /**
+   * One line shown when the remembered 「自選」 filter meets an empty watchlist
+   * and the list falls back to all items: 「自選清單是空的，先顯示全部股票」.
+   */
+  favoritesEmpty?: string;
   noResults: string;
   clearFilters: string;
   /** 「再看 N 檔」 */
@@ -271,6 +276,9 @@ export function SmartList({
           testID={`${testID}-bar`}
         />
         <ResultLine count={f.results.length} sorts={sortOptions} sort={f.filter.sort} onSort={(k) => f.setSort(k as SortKey)} favorites={{ label: labels.favorites, count: f.favorites, on: f.filter.favoritesOnly, onToggle: f.toggleFavorites }} theme={theme} labels={labels} testID={`${testID}-result-line`} />
+        {f.favoritesFallback && labels.favoritesEmpty ? (
+          <Text style={[theme.text.label, { color: theme.textMuted }]} accessibilityLiveRegion="polite" testID={`${testID}-favorites-empty`}>{labels.favoritesEmpty}</Text>
+        ) : null}
       </View>
       {chipRow ? (
         <View onLayout={(e: LayoutChangeEvent) => { setChipsY(e.nativeEvent.layout.y); setChipsH(e.nativeEvent.layout.height); }}>{chipRow}</View>

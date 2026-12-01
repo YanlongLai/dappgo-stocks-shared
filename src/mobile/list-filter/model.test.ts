@@ -1,5 +1,5 @@
 import {
-  addChip, emptyFilter, filterItems, filterKey, groupItems, isFiltered, removeChip, segmentCounts, sortItems, suggestChips,
+  addChip, effectiveFilter, emptyFilter, favoriteCount, filterItems, filterKey, groupItems, isFiltered, removeChip, segmentCounts, sortItems, suggestChips,
   toggleSegment, type ListConfig, type ListItem,
 } from './model';
 import { matchesZhuyin, zhuyinInitials } from './zhuyin';
@@ -114,5 +114,33 @@ describe('sort, groups, keys', () => {
     expect(filterKey(f)).toBe('seg:below|industry:航運');
     expect(isFiltered(f)).toBe(true);
     expect(isFiltered(emptyFilter('edge'))).toBe(false);
+  });
+});
+
+describe('effectiveFilter (remembered 自選 with an empty watchlist)', () => {
+  const noFavs = items.map((it) => ({ ...it, favorite: false }));
+  const favOnly = { ...emptyFilter('edge'), favoritesOnly: true };
+
+  it('falls back to all items and flags the notice when there are no favorites', () => {
+    const { filter, fallback } = effectiveFilter(favOnly, favoriteCount(noFavs));
+    expect(fallback).toBe(true);
+    expect(filter.favoritesOnly).toBe(false);
+    expect(filterItems(noFavs, filter, cfg)).toHaveLength(noFavs.length);
+    // The saved filter is untouched.
+    expect(favOnly.favoritesOnly).toBe(true);
+  });
+
+  it('applies 自選 again once a favorite exists', () => {
+    const one = noFavs.map((it) => (it.symbol === '2603' ? { ...it, favorite: true } : it));
+    const { filter, fallback } = effectiveFilter(favOnly, favoriteCount(one));
+    expect(fallback).toBe(false);
+    expect(filterItems(one, filter, cfg).map((it) => it.symbol)).toEqual(['2603']);
+  });
+
+  it('keeps every other filter as it is', () => {
+    const f = { ...favOnly, segment: 'below', chips: [{ dim: 'industry', value: '航運' }], query: '長' };
+    const { filter } = effectiveFilter(f, 0);
+    expect(filter).toEqual({ ...f, favoritesOnly: false });
+    expect(effectiveFilter(emptyFilter('edge'), 0)).toEqual({ filter: emptyFilter('edge'), fallback: false });
   });
 });
