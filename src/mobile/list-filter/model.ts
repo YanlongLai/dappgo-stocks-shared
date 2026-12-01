@@ -113,6 +113,17 @@ export function favoriteCount(items: readonly ListItem[]): number {
   return items.reduce((n, it) => n + (it.favorite ? 1 : 0), 0);
 }
 
+/**
+ * The filter the list actually applies (2.0.2). A remembered 「自選」 filter
+ * with an empty watchlist would show a blank list, so it falls back to all
+ * items; the saved filter keeps `favoritesOnly`, and once the user adds a
+ * favorite it applies again. `fallback` tells the list to show its notice.
+ */
+export function effectiveFilter(filter: ListFilter, favorites: number): { filter: ListFilter; fallback: boolean } {
+  if (!filter.favoritesOnly || favorites > 0) return { filter, fallback: false };
+  return { filter: { ...filter, favoritesOnly: false }, fallback: true };
+}
+
 /** Tap a segment: show only it; tap it again: back to all. */
 export function toggleSegment(filter: ListFilter, segment: string): ListFilter {
   return { ...filter, segment: filter.segment === segment ? null : segment };

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
-  addChip, chipKey, chipLabel, emptyFilter, favoriteCount, filterItems, removeChip, segmentCounts, sortItems, suggestChips, toggleSegment,
+  addChip, chipKey, chipLabel, effectiveFilter, emptyFilter, favoriteCount, filterItems, removeChip, segmentCounts, sortItems, suggestChips, toggleSegment,
   type FilterChip, type ListConfig, type ListFilter, type ListItem, type SortKey,
 } from '../../mobile/list-filter/model';
 
@@ -17,15 +17,18 @@ export function useListFilter(items: readonly ListItem[], cfg: ListConfig, opts:
   onUse?: (key: string) => void;
 }) {
   const [filter, setFilter] = useState<ListFilter>(() => opts.initial ?? emptyFilter(opts.defaultSort));
-  const results = useMemo(() => sortItems(filterItems(items, filter, cfg), filter.sort, cfg), [items, filter, cfg]);
-  const segments = useMemo(() => segmentCounts(items, filter, cfg), [items, filter, cfg]);
+  const favorites = useMemo(() => favoriteCount(items), [items]);
+  // `filter` is what the user chose (and what gets remembered); `applied` is
+  // what the list shows: 「自選」 with an empty watchlist shows everything.
+  const { filter: applied, fallback: favoritesFallback } = useMemo(() => effectiveFilter(filter, favorites), [filter, favorites]);
+  const results = useMemo(() => sortItems(filterItems(items, applied, cfg), applied.sort, cfg), [items, applied, cfg]);
+  const segments = useMemo(() => segmentCounts(items, applied, cfg), [items, applied, cfg]);
   const suggestions = useMemo(
-    () => suggestChips(items, filter, cfg, filter.query, { rank: opts.rankChip }),
+    () => suggestChips(items, applied, cfg, applied.query, { rank: opts.rankChip }),
     // rankChip identity changes are not worth recomputing for.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [items, filter, cfg],
+    [items, applied, cfg],
   );
-  const favorites = useMemo(() => favoriteCount(items), [items]);
   const { onUse } = opts;
 
   const setQuery = useCallback((query: string) => setFilter((f) => ({ ...f, query })), []);
@@ -47,5 +50,5 @@ export function useListFilter(items: readonly ListItem[], cfg: ListConfig, opts:
     [filter.chips, cfg],
   );
 
-  return { filter, setFilter, results, segments, suggestions, favorites, activeChips, setQuery, selectSegment, add, remove, toggleFavorites, setSort, reset };
+  return { filter, setFilter, favoritesFallback, results, segments, suggestions, favorites, activeChips, setQuery, selectSegment, add, remove, toggleFavorites, setSort, reset };
 }
