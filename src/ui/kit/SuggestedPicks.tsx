@@ -1,4 +1,4 @@
-import React, { memo, useCallback } from 'react';
+import React, { memo, useCallback, type ReactElement } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { suggestionsToAdd, type SuggestionTone } from './styles';
 import { createThemedStyles, scaleSize, useUITheme } from './theme';
@@ -33,12 +33,12 @@ export interface SuggestedPicksLabels {
   addA11y?: string;
 }
 
-export interface SuggestedPicksProps {
-  items: Suggestion[];
+export interface SuggestedPicksProps<T extends Suggestion = Suggestion> {
+  items: T[];
   /** Ids already in the user's list; their buttons read "added". */
   addedIds: ReadonlySet<string>;
-  onAdd: (item: Suggestion) => void;
-  onAddAll?: (items: Suggestion[]) => void;
+  onAdd: (item: T) => void;
+  onAddAll?: (items: T[]) => void;
   labels: SuggestedPicksLabels;
   testID?: string;
 }
@@ -79,13 +79,13 @@ function toneColors(tone: SuggestionTone | undefined, c: ReturnType<typeof useUI
 }
 
 const Row = memo(function Row({ item, added, first, onAdd, labels }: {
-  item: Suggestion; added: boolean; first: boolean; onAdd: (i: Suggestion) => void; labels: SuggestedPicksLabels;
+  item: Suggestion; added: boolean; first: boolean; onAdd: (i: never) => void; labels: SuggestedPicksLabels;
 }) {
   const theme = useUITheme();
   const s = useStyles(theme);
   const reason = toneColors(item.reasonTone, theme.colors);
   const metricColor = item.metricTone == null || item.metricTone === 'neutral' ? theme.colors.textHeading : toneColors(item.metricTone, theme.colors).fg;
-  const press = useCallback(() => { if (!added) onAdd(item); }, [added, onAdd, item]);
+  const press = useCallback(() => { if (!added) (onAdd as (i: Suggestion) => void)(item); }, [added, onAdd, item]);
   const a11y = (labels.addA11y ?? `${labels.add} {title}`).split('{title}').join(item.title);
   return (
     <View style={[s.row, !first && s.divider]} testID={`suggestion-${item.id}`}>
@@ -116,7 +116,7 @@ const Row = memo(function Row({ item, added, first, onAdd, labels }: {
  * "Today's picks" for an empty list: each pick says why it was chosen and
  * adds with one tap; "add all" adds the ones not yet added.
  */
-function SuggestedPicksImpl({ items, addedIds, onAdd, onAddAll, labels, testID }: SuggestedPicksProps) {
+function SuggestedPicksImpl<T extends Suggestion>({ items, addedIds, onAdd, onAddAll, labels, testID }: SuggestedPicksProps<T>) {
   const s = useStyles(useUITheme());
   if (items.length === 0) return null;
   const remaining = suggestionsToAdd(items, addedIds);
@@ -140,4 +140,4 @@ function SuggestedPicksImpl({ items, addedIds, onAdd, onAddAll, labels, testID }
   );
 }
 
-export const SuggestedPicks = memo(SuggestedPicksImpl);
+export const SuggestedPicks = memo(SuggestedPicksImpl) as <T extends Suggestion>(props: SuggestedPicksProps<T>) => ReactElement | null;
