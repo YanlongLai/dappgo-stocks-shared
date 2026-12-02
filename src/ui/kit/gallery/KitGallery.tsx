@@ -12,6 +12,7 @@ import { MetricCard, MetricGrid } from '../MetricCard';
 import { KIT_PALETTES } from '../palettes';
 import { PricePill } from '../PricePill';
 import { SectionHeader } from '../SectionHeader';
+import { SuggestedPicks, type Suggestion } from '../SuggestedPicks';
 import { DappGoUIProvider, useUITheme, type DappGoApp, type UIIconRenderer } from '../theme';
 
 const APPS: { app: DappGoApp; name: string; readingScale: number }[] = [
@@ -28,6 +29,9 @@ function Label({ children }: { children: ReactNode }) {
 function Samples() {
   const [seg, setSeg] = useState(0);
   const [chip, setChip] = useState('all');
+  const [added, setAdded] = useState<ReadonlySet<string>>(new Set(['MSFT']));
+  const add = (s: Suggestion) => setAdded((prev) => new Set(prev).add(s.id));
+  const addAll = (list: Suggestion[]) => setAdded((prev) => { const next = new Set(prev); list.forEach((s) => next.add(s.id)); return next; });
   const noop = () => undefined;
   const body = useBody();
   return (
@@ -73,11 +77,24 @@ function Samples() {
         <MetricCard label="CP" value="8.4" tone="accent" size="sm" />
       </MetricGrid>
 
-      <Label>EmptyState</Label>
-      <Card padding="none"><EmptyState icon="star-outline" message="還沒有自選股" hint="在訊號頁點星號就能加入。" action={{ label: '去看訊號', onPress: noop }} /></Card>
+      <Label>EmptyState + SuggestedPicks（沒有自選股時）</Label>
+      <Card padding="none"><EmptyState icon="star-outline" message="還沒有自選股" hint="先從今天的推薦開始，或在訊號頁點星號。" /></Card>
+      <SuggestedPicks
+        items={SAMPLE_PICKS}
+        addedIds={added}
+        onAdd={add}
+        onAddAll={addAll}
+        labels={{ title: '今日推薦', source: '依今日訊號自動挑選', add: '加入', added: '已加入', addAll: '全部加入' }}
+      />
     </View>
   );
 }
+
+const SAMPLE_PICKS: Suggestion[] = [
+  { id: 'NVDA', title: 'NVDA', subtitle: 'NVIDIA', reason: '偏多訊號', reasonTone: 'positive', metric: '+2.6%', metricTone: 'positive' },
+  { id: 'MSFT', title: 'MSFT', subtitle: 'Microsoft', reason: '偏多訊號', reasonTone: 'positive', metric: '+0.9%', metricTone: 'positive' },
+  { id: 'AAPL-215P', title: 'AAPL 215P', subtitle: '12-19 · 17 DTE · 權利金 2.35', reason: 'CP 8.4', reasonTone: 'accent', metric: 'PoP 72%' },
+];
 
 function useBody() {
   const { colors } = useUITheme();

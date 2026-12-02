@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, screen } from '@testing-library/react-native';
-import { Chip, EmptyState, MetricCard, MetricGrid, SegmentedControl } from './index';
+import { Chip, EmptyState, MetricCard, MetricGrid, SegmentedControl, SuggestedPicks } from './index';
 import { KitGallery } from './gallery/KitGallery';
 import { renderWithTheme, testIcon, TEST_LIGHT_COLORS } from './testing';
 import * as themeModule from './theme';
@@ -85,3 +85,38 @@ describe('KitGallery', () => {
   });
 });
 
+
+describe('SuggestedPicks', () => {
+  const labels = { title: 'Today', add: 'Add', added: 'Added', addAll: 'Add all' };
+  const items = [
+    { id: 'NVDA', title: 'NVDA', reason: 'Bullish', metric: '+2.6%' },
+    { id: 'MSFT', title: 'MSFT', reason: 'Bullish' },
+    { id: 'AAPL', title: 'AAPL', reason: 'Bullish' },
+  ];
+
+  it('adds one pick and shows the ones already added', () => {
+    const onAdd = jest.fn();
+    renderWithTheme(<SuggestedPicks items={items} addedIds={new Set(['MSFT'])} onAdd={onAdd} labels={labels} />);
+    fireEvent.press(screen.getByRole('button', { name: 'Add NVDA' }));
+    expect(onAdd).toHaveBeenCalledWith(items[0]);
+    const added = screen.getByRole('button', { name: 'MSFT, Added' });
+    fireEvent.press(added);
+    expect(onAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it('"add all" adds only what is missing, and hides when one or none remain', () => {
+    const onAddAll = jest.fn();
+    const { rerenderWithTheme } = renderWithTheme(
+      <SuggestedPicks items={items} addedIds={new Set(['MSFT'])} onAdd={jest.fn()} onAddAll={onAddAll} labels={labels} />,
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Add all' }));
+    expect(onAddAll).toHaveBeenCalledWith([items[0], items[2]]);
+    rerenderWithTheme(<SuggestedPicks items={items} addedIds={new Set(['MSFT', 'NVDA'])} onAdd={jest.fn()} onAddAll={onAddAll} labels={labels} />);
+    expect(screen.queryByRole('button', { name: 'Add all' })).toBeNull();
+  });
+
+  it('renders nothing without picks', () => {
+    renderWithTheme(<SuggestedPicks items={[]} addedIds={new Set()} onAdd={jest.fn()} labels={labels} testID="sp" />);
+    expect(screen.queryByTestId('sp')).toBeNull();
+  });
+});

@@ -20,6 +20,7 @@ export { PricePill, type PricePillProps } from './PricePill';
 export { Chip, ChipRow, SegmentedControl, type ChipProps, type SegmentedControlProps } from './Chip';
 export { MetricCard, MetricGrid, type MetricCardProps, type MetricGridProps } from './MetricCard';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
+export { SuggestedPicks, type Suggestion, type SuggestedPicksLabels, type SuggestedPicksProps } from './SuggestedPicks';
 export { FadeIn, type FadeInProps } from './FadeIn';
 export { KitViewportContext, useKitViewport, useIsTablet } from './viewport';
 export { KIT_PALETTES, UI_COLOR_KEYS, pickUIColors } from './palettes';
@@ -34,6 +35,8 @@ export {
   priceVariantForChange,
   eyebrowText,
   chipColors,
+  suggestionsToAdd,
+  type SuggestionTone,
   metricToneColor,
   metricColumns,
   type MetricTone,
