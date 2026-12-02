@@ -52,10 +52,10 @@ const useStyles = createThemedStyles(({ colors, readingScale: r }) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10 },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
   main: { flex: 1, minWidth: 0, gap: 3 },
-  titleLine: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  metaLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rowTitle: { fontSize: scaleSize(15, r), fontWeight: '700', fontVariant: ['tabular-nums'], color: colors.textHeading },
   reason: { fontSize: scaleSize(12, r), fontWeight: '600', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
-  subtitle: { fontSize: scaleSize(12, r), color: colors.textMuted },
+  subtitle: { fontSize: scaleSize(12, r), color: colors.textMuted, flexShrink: 1 },
   metric: { fontSize: scaleSize(14, r), fontWeight: '700', fontVariant: ['tabular-nums'], textAlign: 'right' },
   add: {
     minHeight: 44, minWidth: 64, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1,
@@ -90,11 +90,11 @@ const Row = memo(function Row({ item, added, first, onAdd, labels }: {
   return (
     <View style={[s.row, !first && s.divider]} testID={`suggestion-${item.id}`}>
       <View style={s.main}>
-        <View style={s.titleLine}>
-          <Text style={s.rowTitle}>{item.title}</Text>
+        <Text style={s.rowTitle} numberOfLines={1}>{item.title}</Text>
+        <View style={s.metaLine}>
           <Text style={[s.reason, { color: reason.fg, backgroundColor: reason.bg }]}>{item.reason}</Text>
+          {item.subtitle != null ? <Text style={s.subtitle} numberOfLines={1}>{item.subtitle}</Text> : null}
         </View>
-        {item.subtitle != null ? <Text style={s.subtitle} numberOfLines={1}>{item.subtitle}</Text> : null}
       </View>
       {item.metric != null ? <Text style={[s.metric, { color: metricColor }]}>{item.metric}</Text> : null}
       <TouchableOpacity

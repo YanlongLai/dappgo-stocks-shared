@@ -78,7 +78,7 @@ function Samples() {
       </MetricGrid>
 
       <Label>EmptyState + SuggestedPicks（沒有自選股時）</Label>
-      <Card padding="none"><EmptyState icon="star-outline" message="還沒有自選股" hint="先從今天的推薦開始，或在訊號頁點星號。" /></Card>
+      <EmptyState compact icon="star-outline" message="還沒有自選股" hint="先從今天的推薦開始，或在訊號頁點星號。" />
       <SuggestedPicks
         items={SAMPLE_PICKS}
         addedIds={added}
