@@ -1,12 +1,13 @@
 {
   "name": "dappgo-stocks-shared",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Shared pure-TypeScript utilities and mobile logic for the DappGo app family.",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "scripts": {
     "test": "jest",
-    "tsc": "tsc --noEmit"
+    "tsc": "tsc --noEmit",
+    "kit:gallery": "node scripts/kit-gallery/build.mjs"
   },
   "exports": {
     ".": "./src/index.ts",

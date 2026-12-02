@@ -12,6 +12,8 @@ export const UI_STRINGS_EN = {
   'a11y.priceLoss': '{value}, loss',
   'a11y.priceStrike': '{value}, strike price',
   'a11y.priceNeutral': '{value}',
+  'a11y.metricPositive': 'up',
+  'a11y.metricNegative': 'down',
   'common.close': 'Close',
   'common.showExplanation': 'Show explanation',
 } as const;
@@ -30,6 +32,7 @@ export function fillTemplate(template: string, value: string): string {
 /** Light palette used when a kit component renders outside a provider. */
 export const LIGHT_FALLBACK_COLORS: UIColors = {
   background: '#f5f6fa',
+  backgroundAlt: '#ffffff',
   card: '#ffffff',
   cardElevated: '#f0f2ff',
   surfaceCard: '#ffffff',
@@ -162,4 +165,48 @@ export function eyebrowText(eyebrow: string | undefined, title: string): string 
   if (eyebrow == null || eyebrow.trim() === '') return null;
   if (stripCount(eyebrow).toLowerCase() === stripCount(title).toLowerCase()) return null;
   return eyebrow.toUpperCase();
+}
+
+// ── Chip ────────────────────────────────────────────────────────────────────
+
+/** Chip colours: accent fill + white label when selected, quiet outline otherwise. */
+export function chipColors(selected: boolean, colors: UIColors): { background: string; border: string; label: string } {
+  return selected
+    ? { background: colors.accent, border: colors.accent, label: '#ffffff' }
+    : { background: colors.backgroundAlt, border: colors.border, label: colors.textMuted };
+}
+
+// ── MetricCard / MetricGrid ─────────────────────────────────────────────────
+
+export type MetricTone = 'positive' | 'negative' | 'neutral' | 'accent';
+export type MetricSize = 'sm' | 'md';
+export const METRIC_RADIUS = 10;
+export const METRIC_MIN_WIDTH = 116;
+export const METRIC_GAP = 12;
+
+export function metricToneColor(tone: MetricTone, colors: UIColors): string {
+  if (tone === 'positive') return colors.positive;
+  if (tone === 'negative') return colors.negative;
+  if (tone === 'accent') return colors.gold;
+  return colors.textHeading;
+}
+
+export function metricValueSize(size: MetricSize, isTablet: boolean): number {
+  const base = size === 'sm' ? 15 : 18;
+  return isTablet ? base * 1.25 : base;
+}
+
+/** One spoken sentence: "Win rate: up 62%". Colour is never the only signal. */
+export function metricA11yLabel(label: string, value: string, direction: string): string {
+  return `${label}: ${direction ? direction + ' ' : ''}${value}`;
+}
+
+/** How many metric columns fit, never fewer than one, never more than asked. */
+export function metricColumns(requested: 2 | 3 | 4, availableWidth: number, fontScale: number): number {
+  const minimum = METRIC_MIN_WIDTH * Math.max(1, fontScale);
+  return Math.max(1, Math.min(requested, Math.floor((availableWidth + METRIC_GAP) / (minimum + METRIC_GAP))));
+}
+
+export function metricColumnWidth(columns: number): `${number}%` {
+  return columns >= 4 ? '23%' : columns === 3 ? '31%' : columns === 2 ? '48%' : '100%';
 }
