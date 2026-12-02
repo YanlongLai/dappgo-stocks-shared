@@ -20,6 +20,7 @@ export type DappGoApp = 'options' | 'us' | 'tw';
 /** The palette keys kit components read. Every app's ColorScheme satisfies it. */
 export interface UIColors {
   background: string;
+  backgroundAlt: string;
   card: string;
   cardElevated: string;
   surfaceCard: string;

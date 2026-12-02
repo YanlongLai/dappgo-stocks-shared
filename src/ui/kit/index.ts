@@ -17,6 +17,12 @@ export {
 export { useReduceMotion } from './useReduceMotion';
 export { Card, type CardProps } from './Card';
 export { PricePill, type PricePillProps } from './PricePill';
+export { Chip, ChipRow, SegmentedControl, type ChipProps, type SegmentedControlProps } from './Chip';
+export { MetricCard, MetricGrid, type MetricCardProps, type MetricGridProps } from './MetricCard';
+export { EmptyState, type EmptyStateProps } from './EmptyState';
+export { FadeIn, type FadeInProps } from './FadeIn';
+export { KitViewportContext, useKitViewport, useIsTablet } from './viewport';
+export { KIT_PALETTES, UI_COLOR_KEYS, pickUIColors } from './palettes';
 export { SectionHeader, type SectionHeaderProps, type SectionHeaderAction, type SectionHeaderHelp } from './SectionHeader';
 export {
   CARD_RADIUS,
@@ -27,6 +33,11 @@ export {
   priceColor,
   priceVariantForChange,
   eyebrowText,
+  chipColors,
+  metricToneColor,
+  metricColumns,
+  type MetricTone,
+  type MetricSize,
   type CardVariant,
   type CardPadding,
   type PriceVariant,

@@ -1,5 +1,11 @@
+import { KIT_PALETTES, UI_COLOR_KEYS } from './palettes';
 import {
   CARD_PADDING,
+  chipColors,
+  metricA11yLabel,
+  metricColumns,
+  metricToneColor,
+  metricValueSize,
   cardShadow,
   cardSurface,
   eyebrowText,
@@ -94,5 +100,54 @@ describe('theme helpers', () => {
 
   it('fills every {value} placeholder', () => {
     expect(fillTemplate('{value}, income', '$12')).toBe('$12, income');
+  });
+});
+
+describe('chip colours', () => {
+  it('selected chips fill with the accent and use a white label', () => {
+    expect(chipColors(true, colors)).toEqual({ background: colors.accent, border: colors.accent, label: '#ffffff' });
+    expect(chipColors(false, colors).label).toBe(colors.textMuted);
+  });
+});
+
+describe('metric helpers', () => {
+  it('maps tones to palette colours', () => {
+    expect(metricToneColor('positive', colors)).toBe(colors.positive);
+    expect(metricToneColor('accent', colors)).toBe(colors.gold);
+    expect(metricToneColor('neutral', colors)).toBe(colors.textHeading);
+  });
+
+  it('sizes values up a step on tablets', () => {
+    expect(metricValueSize('md', false)).toBe(18);
+    expect(metricValueSize('sm', true)).toBe(18.75);
+  });
+
+  it('reads direction before the value', () => {
+    expect(metricA11yLabel('Win rate', '62%', 'up')).toBe('Win rate: up 62%');
+    expect(metricA11yLabel('IV', '42%', '')).toBe('IV: 42%');
+  });
+
+  it.each([
+    [2, 390, 1, 2],
+    [4, 390, 1, 3],
+    [4, 1024, 1, 4],
+    [2, 390, 2, 1],
+    [3, 100, 1, 1],
+  ] as const)('%d columns asked in %d pt at text scale %d → %d', (asked, width, scale, expected) => {
+    expect(metricColumns(asked, width, scale)).toBe(expected);
+  });
+});
+
+describe('palettes', () => {
+  it('every app palette has the same keys in light and dark', () => {
+    for (const app of Object.values(KIT_PALETTES)) {
+      expect(Object.keys(app.dark).sort()).toEqual([...UI_COLOR_KEYS].sort());
+      expect(Object.keys(app.light).sort()).toEqual([...UI_COLOR_KEYS].sort());
+    }
+  });
+
+  it('TW shows up in red and down in green', () => {
+    expect(KIT_PALETTES.tw.light.positive).toBe('#d1242f');
+    expect(KIT_PALETTES.us.light.positive).toBe('#1a7f37');
   });
 });

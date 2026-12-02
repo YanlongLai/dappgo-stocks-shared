@@ -11,6 +11,12 @@ All notable changes to this project will be documented in this file.
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [SemVer](https://semver.org/).
 
+## 0.15.0
+
+- UI kit batch 2: `Chip` / `ChipRow` / `SegmentedControl`, `MetricCard` / `MetricGrid`, `EmptyState`, `FadeIn`, plus `KitViewportContext` / `useIsTablet` for foldable-aware sizing.
+- `KIT_PALETTES`: the three apps' brand palettes (Options indigo, US orange, TW gold; TW red-up) as kit tokens; each app guards that its colors.ts matches.
+- Component gallery (`ui/kit/gallery/KitGallery`) and `npm run kit:gallery -- <app-checkout> <out-dir>`: a standalone web page with every kit component × 3 apps × light/dark.
+
 ## 0.14.0
 
 - UI kit (`ui/kit`): one theme entry point `DappGoUIProvider` (app, palette, reading scale, translator, icon slot) and the first shared components `Card`, `PricePill`, `SectionHeader`. Styles are built once per theme (`createThemedStyles`); leaf components are memoised; animations stay at 200 ms and respect Reduce Motion.

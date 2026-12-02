@@ -14,6 +14,7 @@ import { DappGoUIProvider, FALLBACK_THEME, type DappGoApp, type UIColors, type U
 
 export const TEST_DARK_COLORS: UIColors = {
   background: '#0d1117',
+  backgroundAlt: '#161b22',
   card: '#15191f',
   cardElevated: '#1a1f28',
   surfaceCard: '#15191f',

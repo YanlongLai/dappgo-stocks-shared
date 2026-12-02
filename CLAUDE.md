@@ -61,6 +61,13 @@ for the barrel export.
    Validation: `ls node_modules/react/package.json` must NOT find the
    file. See [postmortem 2026-05-23](../dappgo-stocks-meta/docs/postmortems/2026-05-23-shared-dual-react-crash.md).
 
+## Seeing the UI kit
+
+`pnpm kit:gallery <app-checkout> <out-dir>` builds a static page with every
+kit component in each app's palette, light and dark (it borrows the app's
+node_modules for react-native-web, esbuild and the Ionicons font). Add every
+new kit component to `src/ui/kit/gallery/KitGallery.tsx`.
+
 ## Before you finish
 
 **MANDATORY guard against the dual-React class of bug:**

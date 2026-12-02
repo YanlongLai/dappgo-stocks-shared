@@ -1,0 +1,137 @@
+/**
+ * Component gallery: every kit component in each app's palette, light and
+ * dark, side by side. Mounted by an app on a preview-only route (web export
+ * or dev builds) so the look of the kit can be reviewed in one place.
+ */
+import React, { useState, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Card } from '../Card';
+import { Chip, ChipRow, SegmentedControl } from '../Chip';
+import { EmptyState } from '../EmptyState';
+import { MetricCard, MetricGrid } from '../MetricCard';
+import { KIT_PALETTES } from '../palettes';
+import { PricePill } from '../PricePill';
+import { SectionHeader } from '../SectionHeader';
+import { DappGoUIProvider, useUITheme, type DappGoApp, type UIIconRenderer } from '../theme';
+
+const APPS: { app: DappGoApp; name: string; readingScale: number }[] = [
+  { app: 'options', name: 'Options Explorer', readingScale: 1 },
+  { app: 'us', name: 'US Stocks', readingScale: 1.1 },
+  { app: 'tw', name: 'TW Stocks', readingScale: 1.1 },
+];
+
+function Label({ children }: { children: ReactNode }) {
+  const { colors } = useUITheme();
+  return <Text style={[g.label, { color: colors.textMuted }]}>{children}</Text>;
+}
+
+function Samples() {
+  const [seg, setSeg] = useState(0);
+  const [chip, setChip] = useState('all');
+  const noop = () => undefined;
+  const body = useBody();
+  return (
+    <View>
+      <Label>SectionHeader</Label>
+      <SectionHeader title="訊號摘要" subtitle="25 檔 · 收盤後更新" icon="pulse" action={{ label: '看全部', onPress: noop }} />
+      <SectionHeader title="高 CP 推薦" eyebrow="Options" help={{ term: 'CP', definition: '每單位風險換到的權利金。' }} />
+
+      <Label>Card</Label>
+      <Card><Text style={body}>default</Text></Card>
+      <Card variant="elevated"><Text style={body}>elevated</Text></Card>
+      <Card variant="outlined"><Text style={body}>outlined</Text></Card>
+      <Card variant="highlight"><Text style={body}>highlight · 今日重點</Text></Card>
+      <Card onPress={noop} accessibilityLabel="可點的卡片"><Text style={body}>pressable（按下變淡）</Text></Card>
+
+      <Label>PricePill</Label>
+      <View style={g.row}>
+        <PricePill value="182.40" variant="income" size="lg" layout="inline" />
+        <PricePill value="248.10" variant="loss" size="lg" layout="inline" />
+        <PricePill value="215" variant="strike" size="lg" layout="inline" />
+      </View>
+      <View style={g.row}>
+        <PricePill value="+2.6%" variant="income" size="sm" />
+        <PricePill value="-1.4%" variant="loss" size="sm" />
+        <PricePill value="0.0%" size="sm" />
+      </View>
+
+      <Label>Chip · SegmentedControl</Label>
+      <ChipRow>
+        {['all', 'bull', 'bear'].map((k) => (
+          <Chip key={k} label={k === 'all' ? '全部 25' : k === 'bull' ? '偏多 15' : '偏空 4'} selected={chip === k} onPress={() => setChip(k)} />
+        ))}
+        <Chip label="停用" disabled onPress={noop} />
+      </ChipRow>
+      <View style={g.gap} />
+      <SegmentedControl segments={['量能', '異常流向', '高 CP']} selectedIndex={seg} onChange={setSeg} />
+
+      <Label>MetricCard · MetricGrid</Label>
+      <MetricGrid columns={2}>
+        <MetricCard label="勝率" value="62%" tone="positive" />
+        <MetricCard label="最大回撤" value="-8.4%" tone="negative" />
+        <MetricCard label="IV 中位數" value="42.2%" subLabel="ATM · 36 檔" />
+        <MetricCard label="CP" value="8.4" tone="accent" size="sm" />
+      </MetricGrid>
+
+      <Label>EmptyState</Label>
+      <Card padding="none"><EmptyState icon="star-outline" message="還沒有自選股" hint="在訊號頁點星號就能加入。" action={{ label: '去看訊號', onPress: noop }} /></Card>
+    </View>
+  );
+}
+
+function useBody() {
+  const { colors } = useUITheme();
+  return { color: colors.text, fontSize: 15 };
+}
+
+function Panel({ app, name, readingScale, isDark, icon }: { app: DappGoApp; name: string; readingScale: number; isDark: boolean; icon: UIIconRenderer }) {
+  const colors = KIT_PALETTES[app][isDark ? 'dark' : 'light'];
+  return (
+    <DappGoUIProvider app={app} isDark={isDark} colors={colors} readingScale={readingScale} icon={icon}>
+      <View style={[g.panel, { backgroundColor: colors.background, borderColor: colors.border }]} testID={`gallery-${app}-${isDark ? 'dark' : 'light'}`}>
+        <View style={g.panelHead}>
+          <View style={[g.dot, { backgroundColor: colors.accent }]} />
+          <Text style={[g.panelTitle, { color: colors.textHeading }]}>{name}</Text>
+          <Text style={[g.panelMode, { color: colors.textMuted }]}>{isDark ? '深色' : '淺色'}</Text>
+        </View>
+        <Samples />
+      </View>
+    </DappGoUIProvider>
+  );
+}
+
+export interface KitGalleryProps {
+  /** The app's icon renderer (Ionicons in every DappGo app). */
+  icon: UIIconRenderer;
+}
+
+/** Every kit component × 3 apps × light/dark. */
+export function KitGallery({ icon }: KitGalleryProps) {
+  return (
+    <ScrollView style={g.page} contentContainerStyle={g.pageContent}>
+      <Text style={g.title}>DappGo 元件總表</Text>
+      <Text style={g.subtitle}>shared ui/kit · 三個 App 共用同一份元件，只換識別色與漲跌色</Text>
+      <View style={g.grid}>
+        {APPS.flatMap((a) => [false, true].map((dark) => (
+          <Panel key={`${a.app}-${dark}`} {...a} isDark={dark} icon={icon} />
+        )))}
+      </View>
+    </ScrollView>
+  );
+}
+
+const g = StyleSheet.create({
+  page: { flex: 1, backgroundColor: '#ececea' },
+  pageContent: { paddingVertical: 24, paddingHorizontal: 16, gap: 8 },
+  title: { fontSize: 28, fontWeight: '700', color: '#17181c' },
+  subtitle: { fontSize: 15, color: '#5b5e66', marginBottom: 16 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 20 },
+  panel: { width: '100%', maxWidth: 390, padding: 16, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth },
+  panelHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  dot: { width: 12, height: 12, borderRadius: 4 },
+  panelTitle: { fontSize: 18, fontWeight: '700' },
+  panelMode: { fontSize: 14, marginLeft: 'auto' },
+  label: { fontSize: 12, fontWeight: '700', letterSpacing: 0.8, marginTop: 20, marginBottom: 8 },
+  row: { flexDirection: 'row', gap: 16, marginBottom: 8 },
+  gap: { height: 12 },
+});
