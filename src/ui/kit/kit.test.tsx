@@ -48,6 +48,12 @@ describe('PricePill', () => {
     spy.mockRestore();
   });
 
+  it('keeps a column width for tables and hugs the text inline', () => {
+    renderWithTheme(<><PricePill value="1" testID="col" /><PricePill value="2" layout="inline" testID="inl" /></>);
+    expect(screen.getByTestId('col')).toHaveStyle({ minWidth: 84 });
+    expect(screen.getByTestId('inl')).not.toHaveStyle({ minWidth: 84 });
+  });
+
   it('applies the US / TW reading scale', () => {
     renderWithTheme(<PricePill value="182.40" size="md" />, { app: 'us' });
     expect(screen.getByText('182.40')).toHaveStyle({ fontSize: 16.5 });

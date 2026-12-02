@@ -9,6 +9,8 @@ export interface PricePillProps {
   /** income = green, loss = red, strike / neutral = heading colour. */
   variant?: PriceVariant;
   size?: PriceSize;
+  /** column (default): fixed minimum width so prices in a table line up; inline: hugs the text. */
+  layout?: 'column' | 'inline';
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
   testID?: string;
@@ -30,13 +32,13 @@ const usePriceStyles = createThemedStyles(({ colors, readingScale }) => ({
   c_neutral: { color: priceColor('neutral', colors) },
 }) as const);
 
-function PricePillImpl({ value, variant = 'neutral', size = 'md', style, textStyle, testID }: PricePillProps) {
+function PricePillImpl({ value, variant = 'neutral', size = 'md', layout = 'column', style, textStyle, testID }: PricePillProps) {
   const theme = useUITheme();
   const s = usePriceStyles(theme);
   return (
     <View
       testID={testID}
-      style={[s.box, s[size], style]}
+      style={[s.box, layout === 'column' && s[size], style]}
       accessible
       accessibilityRole="text"
       accessibilityLabel={fillTemplate(theme.t(PRICE_A11Y_KEY[variant]), value)}
