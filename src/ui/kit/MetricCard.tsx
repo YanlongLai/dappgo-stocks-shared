@@ -22,6 +22,10 @@ export interface MetricCardProps {
   /** positive / negative add a direction arrow, so colour is never the only signal. */
   tone?: MetricTone;
   size?: MetricSize;
+  /** Secondary line under the value, in muted text. */
+  subLabel?: string;
+  /** Let label and value wrap at large text sizes instead of truncating. */
+  allowValueWrap?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -40,11 +44,13 @@ const useMetricStyles = createThemedStyles(({ colors, isDark }) => ({
   labelTablet: { fontSize: 13 },
   valueRow: { flexDirection: 'row', alignItems: 'center' },
   arrow: { marginRight: 3 },
+  subLabel: { fontSize: 12, marginTop: 2, color: colors.textMuted },
+  subLabelTablet: { fontSize: 14 },
   value: { fontWeight: '700', letterSpacing: 0, fontVariant: ['tabular-nums'] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: METRIC_GAP },
 }) as const);
 
-function MetricCardImpl({ label, value, tone = 'neutral', size = 'md', style, testID }: MetricCardProps) {
+function MetricCardImpl({ label, value, tone = 'neutral', size = 'md', subLabel, allowValueWrap = false, style, testID }: MetricCardProps) {
   const theme = useUITheme();
   const s = useMetricStyles(theme);
   const isTablet = useIsTablet();
@@ -58,13 +64,16 @@ function MetricCardImpl({ label, value, tone = 'neutral', size = 'md', style, te
       style={[s.card, isTablet && s.cardTablet, style]}
       accessible
       accessibilityRole="text"
-      accessibilityLabel={metricA11yLabel(label, value, direction)}
+      accessibilityLabel={metricA11yLabel(label, value, direction) + (subLabel != null ? `, ${subLabel}` : '')}
     >
-      <Text style={[s.label, isTablet && s.labelTablet]} numberOfLines={2}>{label}</Text>
+      <Text style={[s.label, isTablet && s.labelTablet]} numberOfLines={allowValueWrap ? undefined : 2}>{label}</Text>
       <View style={s.valueRow}>
         {arrow != null ? <View style={s.arrow}>{theme.icon({ name: arrow, size: Math.max(12, fontSize - 2), color })}</View> : null}
-        <Text style={[s.value, { color, fontSize }]}>{value}</Text>
+        <Text style={[s.value, { color, fontSize }]} numberOfLines={allowValueWrap ? undefined : 1}>{value}</Text>
       </View>
+      {subLabel != null ? (
+        <Text style={[s.subLabel, isTablet && s.subLabelTablet]} numberOfLines={allowValueWrap ? undefined : 2}>{subLabel}</Text>
+      ) : null}
     </View>
   );
 }

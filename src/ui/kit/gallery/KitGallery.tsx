@@ -69,7 +69,7 @@ function Samples() {
       <MetricGrid columns={2}>
         <MetricCard label="勝率" value="62%" tone="positive" />
         <MetricCard label="最大回撤" value="-8.4%" tone="negative" />
-        <MetricCard label="IV 中位數" value="42.2%" />
+        <MetricCard label="IV 中位數" value="42.2%" subLabel="ATM · 36 檔" />
         <MetricCard label="CP" value="8.4" tone="accent" size="sm" />
       </MetricGrid>
 

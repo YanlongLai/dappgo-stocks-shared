@@ -47,6 +47,12 @@ describe('MetricCard', () => {
     expect(screen.getByText('icon:caret-up')).toBeTruthy();
   });
 
+  it('adds the sub line to the card and to the spoken label', () => {
+    renderWithTheme(<MetricCard label="RSI 14" value="71.2" subLabel="Overbought" />);
+    expect(screen.getByRole('text', { name: 'RSI 14: 71.2, Overbought' })).toBeTruthy();
+    expect(screen.getByText('Overbought')).toBeTruthy();
+  });
+
   it('grid lays out every card', () => {
     renderWithTheme(
       <MetricGrid columns={4}>
