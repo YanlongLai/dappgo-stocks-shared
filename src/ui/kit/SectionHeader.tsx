@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useState } from 'react';
-import { Modal, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { cardShadow, eyebrowText, type ShadowPlatform } from './styles';
 import { createThemedStyles, scaleSize, useUITheme } from './theme';
 
@@ -129,17 +129,16 @@ function SectionHeaderImpl({
       {subtitle != null ? <Text style={s.subtitle}>{subtitle}</Text> : null}
       {help != null ? (
         <Modal visible={helpOpen} transparent animationType="fade" onRequestClose={closeHelp} statusBarTranslucent>
-          <TouchableOpacity activeOpacity={1} onPress={closeHelp} style={s.backdrop} accessibilityRole="button" accessibilityLabel={close}>
-            <TouchableOpacity activeOpacity={1} onPress={() => undefined} accessible={false}>
-              <View style={s.modalCard} accessibilityViewIsModal testID="section-help-modal-card">
-                <Text style={s.modalTitle} accessibilityRole="header">{help.term}</Text>
-                <Text style={s.modalBody}>{help.definition}</Text>
-                <TouchableOpacity onPress={closeHelp} activeOpacity={0.7} style={s.closeBtn} accessibilityRole="button" accessibilityLabel={close}>
-                  <Text style={s.closeText}>{close}</Text>
-                </TouchableOpacity>
-              </View>
-            </TouchableOpacity>
-          </TouchableOpacity>
+          <View style={s.backdrop}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={closeHelp} accessibilityRole="button" accessibilityLabel={close} />
+            <View style={s.modalCard} accessibilityViewIsModal testID="section-help-modal-card">
+              <Text style={s.modalTitle} accessibilityRole="header">{help.term}</Text>
+              <Text style={s.modalBody}>{help.definition}</Text>
+              <TouchableOpacity onPress={closeHelp} activeOpacity={0.7} style={s.closeBtn} accessibilityRole="button" accessibilityLabel={close}>
+                <Text style={s.closeText}>{close}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         </Modal>
       ) : null}
     </View>
