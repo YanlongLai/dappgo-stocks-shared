@@ -210,3 +210,12 @@ export function metricColumns(requested: 2 | 3 | 4, availableWidth: number, font
 export function metricColumnWidth(columns: number): `${number}%` {
   return columns >= 4 ? '23%' : columns === 3 ? '31%' : columns === 2 ? '48%' : '100%';
 }
+
+// ── SuggestedPicks ──────────────────────────────────────────────────────────
+
+export type SuggestionTone = 'positive' | 'negative' | 'accent' | 'neutral';
+
+/** Picks not yet in the user's list, in display order. */
+export function suggestionsToAdd<T extends { id: string }>(items: readonly T[], addedIds: ReadonlySet<string>): T[] {
+  return items.filter((item) => !addedIds.has(item.id));
+}

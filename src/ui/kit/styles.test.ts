@@ -16,6 +16,7 @@ import {
   LIGHT_FALLBACK_COLORS,
   scaleSize,
   showsInnerHighlight,
+  suggestionsToAdd,
 } from './styles';
 
 const colors = LIGHT_FALLBACK_COLORS;
@@ -149,5 +150,12 @@ describe('palettes', () => {
   it('TW shows up in red and down in green', () => {
     expect(KIT_PALETTES.tw.light.positive).toBe('#d1242f');
     expect(KIT_PALETTES.us.light.positive).toBe('#1a7f37');
+  });
+});
+
+describe('suggestions', () => {
+  it('keeps order and skips picks already added', () => {
+    const items = [{ id: 'A' }, { id: 'B' }, { id: 'C' }];
+    expect(suggestionsToAdd(items, new Set(['B']))).toEqual([{ id: 'A' }, { id: 'C' }]);
   });
 });
