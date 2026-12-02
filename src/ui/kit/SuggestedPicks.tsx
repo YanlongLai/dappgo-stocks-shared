@@ -52,8 +52,9 @@ const useStyles = createThemedStyles(({ colors, readingScale: r }) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10 },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
   main: { flex: 1, minWidth: 0, gap: 3 },
-  metaLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  rowTitle: { fontSize: scaleSize(15, r), fontWeight: '700', fontVariant: ['tabular-nums'], color: colors.textHeading },
+  titleLine: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  metaLine: { flexDirection: 'row', alignItems: 'center' },
+  rowTitle: { fontSize: scaleSize(15, r), fontWeight: '700', fontVariant: ['tabular-nums'], color: colors.textHeading, flexShrink: 0 },
   reason: { fontSize: scaleSize(12, r), fontWeight: '600', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
   subtitle: { fontSize: scaleSize(12, r), color: colors.textMuted, flexShrink: 1 },
   metric: { fontSize: scaleSize(14, r), fontWeight: '700', fontVariant: ['tabular-nums'], textAlign: 'right' },
@@ -90,10 +91,12 @@ const Row = memo(function Row({ item, added, first, onAdd, labels }: {
   return (
     <View style={[s.row, !first && s.divider]} testID={`suggestion-${item.id}`}>
       <View style={s.main}>
-        <Text style={s.rowTitle} numberOfLines={1}>{item.title}</Text>
-        <View style={s.metaLine}>
-          <Text style={[s.reason, { color: reason.fg, backgroundColor: reason.bg }]}>{item.reason}</Text>
+        <View style={s.titleLine}>
+          <Text style={s.rowTitle} numberOfLines={1}>{item.title}</Text>
           {item.subtitle != null ? <Text style={s.subtitle} numberOfLines={1}>{item.subtitle}</Text> : null}
+        </View>
+        <View style={s.metaLine}>
+          <Text style={[s.reason, { color: reason.fg, backgroundColor: reason.bg }]} numberOfLines={1}>{item.reason}</Text>
         </View>
       </View>
       {item.metric != null ? <Text style={[s.metric, { color: metricColor }]}>{item.metric}</Text> : null}
