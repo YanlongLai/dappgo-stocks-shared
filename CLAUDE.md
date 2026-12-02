@@ -44,8 +44,13 @@ for the barrel export.
 ## Before you touch any code
 
 1. Each util MUST have a matching `<name>.test.ts` next to it
-2. Tests use `ts-jest` preset (configured in `package.json`)
-3. No React, no React Native, no theme imports — pure TS only
+2. Tests: `*.test.ts` run in the `logic` jest project (ts-jest, node); `*.test.tsx`
+   run in the `ui` project (React Native preset) and render with
+   `renderWithTheme` from `ui/kit/testing`. Keep rules in pure `.ts` files so
+   most tests stay in `logic`.
+3. `src/mobile`, `src/tokens` and the root utils stay pure TS. React Native code
+   lives only under `src/ui`; kit components read the theme through
+   `useUITheme()` and never import an app's theme.
 4. **NEVER add `react` / `react-native` / `zustand` / any React-hook
    library to `dependencies` OR `devDependencies`.** Even devDeps land
    in `node_modules/` and Metro will bundle TWO copies of React (one

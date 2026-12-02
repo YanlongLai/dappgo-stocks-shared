@@ -1,0 +1,165 @@
+/**
+ * Pure style and label logic for the UI kit. No React, no React Native:
+ * everything here is a plain function of its inputs and runs in the node
+ * test project, so the rules behind each component are tested cheaply.
+ */
+import type { UIColors } from './theme';
+
+// ── Strings and scale ───────────────────────────────────────────────────────
+
+export const UI_STRINGS_EN = {
+  'a11y.priceIncome': '{value}, income',
+  'a11y.priceLoss': '{value}, loss',
+  'a11y.priceStrike': '{value}, strike price',
+  'a11y.priceNeutral': '{value}',
+  'common.close': 'Close',
+  'common.showExplanation': 'Show explanation',
+} as const;
+export type UIStringKey = keyof typeof UI_STRINGS_EN;
+
+/** Round a scaled size to the nearest half point, matching US/TW reading scale. */
+export function scaleSize(points: number, readingScale: number): number {
+  return readingScale === 1 ? points : Math.round(points * readingScale * 2) / 2;
+}
+
+/** Fill `{value}` placeholders in a kit string. */
+export function fillTemplate(template: string, value: string): string {
+  return template.split('{value}').join(value);
+}
+
+/** Light palette used when a kit component renders outside a provider. */
+export const LIGHT_FALLBACK_COLORS: UIColors = {
+  background: '#f5f6fa',
+  card: '#ffffff',
+  cardElevated: '#f0f2ff',
+  surfaceCard: '#ffffff',
+  text: '#2d3142',
+  textMuted: '#6e7681',
+  textHeading: '#1a1d2e',
+  accent: '#4f5bd5',
+  gold: '#d4970a',
+  positive: '#00a551',
+  negative: '#e03030',
+  border: '#e4e6ee',
+};
+
+// ── Card ────────────────────────────────────────────────────────────────────
+
+export type CardVariant = 'default' | 'elevated' | 'outlined' | 'highlight';
+export type CardPadding = 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+export type ShadowPlatform = 'ios' | 'android' | 'web';
+
+export const CARD_RADIUS = 14;
+export const CARD_GAP_BELOW = 12;
+export const CARD_INNER_HIGHLIGHT = 'rgba(255,255,255,0.04)';
+/** Opacity a pressable card drops to while pressed. */
+export const CARD_PRESSED_OPACITY = 0.85;
+/** Mount animation length; the kit keeps every animation at or under 200 ms. */
+export const CARD_ENTER_MS = 200;
+
+export const CARD_PADDING: Record<CardPadding, number> = {
+  none: 0, xs: 4, sm: 8, md: 12, lg: 16, xl: 24,
+};
+
+export interface ShadowStyle {
+  shadowColor?: string;
+  shadowOffset?: { width: number; height: number };
+  shadowOpacity?: number;
+  shadowRadius?: number;
+  elevation?: number;
+}
+
+/** Resting card shadow: soft depth, never harsh. */
+export function cardShadow(isDark: boolean, platform: ShadowPlatform): ShadowStyle {
+  if (platform === 'android') return { elevation: isDark ? 4 : 2 };
+  return isDark
+    ? { shadowColor: '#000000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.08, shadowRadius: 8 }
+    : { shadowColor: '#000000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 4 };
+}
+
+function elevatedShadow(isDark: boolean, platform: ShadowPlatform): ShadowStyle {
+  if (platform === 'android') return { elevation: isDark ? 8 : 4 };
+  return { shadowColor: '#000000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: isDark ? 0.2 : 0.08, shadowRadius: 14 };
+}
+
+/** Hairline border: the theme border at ~40% alpha in dark mode. */
+export function hairlineColor(colors: Pick<UIColors, 'border'>, isDark: boolean): string {
+  return isDark ? colors.border + '66' : colors.border;
+}
+
+export interface CardSurface extends ShadowStyle {
+  backgroundColor: string;
+  borderColor: string;
+  borderWidth: number;
+  borderTopColor?: string;
+  borderTopWidth?: number;
+}
+
+/** Surface colours, border and shadow for one card variant. */
+export function cardSurface(
+  variant: CardVariant,
+  colors: UIColors,
+  isDark: boolean,
+  platform: ShadowPlatform,
+  hairline: number,
+): CardSurface {
+  const border = { borderColor: hairlineColor(colors, isDark), borderWidth: hairline };
+  switch (variant) {
+    case 'elevated':
+      return { backgroundColor: isDark ? colors.cardElevated : colors.card, ...border, ...elevatedShadow(isDark, platform) };
+    case 'outlined':
+      return { backgroundColor: 'transparent', ...border };
+    case 'highlight':
+      // Top-edge gold accent; InsightCard owns the left edge for severity.
+      return { backgroundColor: colors.card, ...border, borderTopColor: colors.gold, borderTopWidth: 3, ...cardShadow(isDark, platform) };
+    case 'default':
+    default:
+      return { backgroundColor: colors.card, ...border, ...cardShadow(isDark, platform) };
+  }
+}
+
+/** The 1px "lit from above" sheen: dark mode only, never on an outlined card. */
+export function showsInnerHighlight(variant: CardVariant, isDark: boolean): boolean {
+  return isDark && variant !== 'outlined';
+}
+
+// ── PricePill ───────────────────────────────────────────────────────────────
+
+export type PriceVariant = 'income' | 'strike' | 'loss' | 'neutral';
+export type PriceSize = 'sm' | 'md' | 'lg';
+
+/** Minimum widths keep prices in one row the same width (fits 8 mono chars). */
+export const PRICE_MIN_WIDTH: Record<PriceSize, number> = { sm: 60, md: 84, lg: 106 };
+
+export function priceColor(variant: PriceVariant, colors: UIColors): string {
+  if (variant === 'income') return colors.positive;
+  if (variant === 'loss') return colors.negative;
+  return colors.textHeading;
+}
+
+export const PRICE_A11Y_KEY = {
+  income: 'a11y.priceIncome',
+  loss: 'a11y.priceLoss',
+  strike: 'a11y.priceStrike',
+  neutral: 'a11y.priceNeutral',
+} as const;
+
+/** Variant for a price whose change sign decides the colour. */
+export function priceVariantForChange(change: number | null | undefined): PriceVariant {
+  if (change == null || !Number.isFinite(change) || change === 0) return 'neutral';
+  return change > 0 ? 'income' : 'loss';
+}
+
+// ── SectionHeader ───────────────────────────────────────────────────────────
+
+/** Strip a trailing count like "Favorites (4)" before comparing labels. */
+export function stripCount(label: string): string {
+  return label.replace(/\s*\([^)]*\)\s*$/, '').trim();
+}
+
+/** Hide the eyebrow when it would only repeat the title. */
+export function eyebrowText(eyebrow: string | undefined, title: string): string | null {
+  if (eyebrow == null || eyebrow.trim() === '') return null;
+  if (stripCount(eyebrow).toLowerCase() === stripCount(title).toLowerCase()) return null;
+  return eyebrow.toUpperCase();
+}

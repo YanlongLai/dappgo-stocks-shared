@@ -11,6 +11,13 @@ All notable changes to this project will be documented in this file.
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [SemVer](https://semver.org/).
 
+## 0.14.0
+
+- UI kit (`ui/kit`): one theme entry point `DappGoUIProvider` (app, palette, reading scale, translator, icon slot) and the first shared components `Card`, `PricePill`, `SectionHeader`. Styles are built once per theme (`createThemedStyles`); leaf components are memoised; animations stay at 200 ms and respect Reduce Motion.
+- Pure style rules live in `ui/kit/styles.ts` and are tested in the node project.
+- `ui/kit/testing`: `renderWithTheme(element, { app, isDark })` for component and screen tests without theme, i18n or icon mocks.
+- Jest now runs two projects: `logic` (ts-jest, `*.test.ts`) and `ui` (React Native preset, `*.test.tsx`).
+
 ## 0.8.0
 
 - 我的最愛 module: `mobile/favorites/model` (FavoriteInput/FavoriteView, days held, change since added, P/C heaviness, 最近有變化 / 加入後漲跌 / 今日漲跌 / 代號 sorts, visit snapshot) and `ui/favorites/Favorites` (上次之後 tile, FavoriteTile with the user's record and tags, FavoriteFacts for Options contract groups, sort chips, 最近看過).
