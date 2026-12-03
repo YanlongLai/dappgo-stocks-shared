@@ -11,6 +11,9 @@ describe('follow links', () => {
   it('uses the 繁中 accounts for the TW variant', () => {
     const urls = getFollowLinks('zh-tw').map((l) => l.url).join(' ');
     expect(urls).toContain('@dappgo.tw');
+    // Instagram moved to a new account (Owner 2026-12-02); Threads keeps the dotted handle.
+    expect(urls).toContain('https://www.instagram.com/dappgo_tw/');
+    expect(urls).not.toContain('instagram.com/dappgo.tw');
     expect(urls).toContain('dappgo-tw');
     expect(urls).toContain('@dappgotw');
   });
