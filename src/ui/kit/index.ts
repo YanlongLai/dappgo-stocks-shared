@@ -27,6 +27,7 @@ export { SuggestedPicks, type Suggestion, type SuggestedPicksLabels, type Sugges
 export { FadeIn, type FadeInProps } from './FadeIn';
 export { Skeleton, type SkeletonProps } from './Skeleton';
 export { DisclaimerNote, StaleNote, type DisclaimerNoteProps, type StaleNoteProps } from './QuietNotes';
+export { NoticeBar, Toast, type NoticeBarProps, type ToastProps } from './StatusNotices';
 export { KitViewportContext, useKitViewport, useIsTablet } from './viewport';
 export { KIT_PALETTES, UI_COLOR_KEYS, pickUIColors } from './palettes';
 export { SectionHeader, type SectionHeaderProps, type SectionHeaderAction, type SectionHeaderHelp } from './SectionHeader';
@@ -37,6 +38,9 @@ export {
   cardSurface,
   skeletonColors,
   staleDotColor,
+  noticeColors,
+  TOAST_HOLD_MS,
+  type NoticeTone,
   iconButtonColors,
   ICON_BUTTON_SIZE,
   type IconButtonVariant,
