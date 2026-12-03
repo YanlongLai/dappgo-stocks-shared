@@ -254,3 +254,20 @@ export function staleDotColor(tone: StaleTone, isDark: boolean): string {
   if (tone === 'amber') return isDark ? '#f59e0b' : '#d97706';
   return isDark ? '#f87171' : '#dc2626';
 }
+
+// ── Round icon buttons ──────────────────────────────────────────────────────
+
+/** `surface`: hairline circle (back). `tonal`: soft grey circle (close). `accent`: filled brand circle. */
+export type IconButtonVariant = 'surface' | 'tonal' | 'accent';
+
+/** 44 pt: Apple's minimum touch target, used for every round icon button. */
+export const ICON_BUTTON_SIZE = 44;
+
+export function iconButtonColors(colors: UIColors, isDark: boolean, variant: IconButtonVariant) {
+  if (variant === 'accent') return { fill: colors.accent, border: null, icon: '#ffffff' };
+  if (variant === 'tonal') {
+    // Same values as the Pro paywall close button in all three apps.
+    return { fill: isDark ? '#2A2F37' : '#EEF0F3', border: null, icon: isDark ? '#CBD5E1' : '#4B5563' };
+  }
+  return { fill: colors.surfaceCard, border: colors.border, icon: colors.textHeading };
+}

@@ -10,7 +10,7 @@
 import React, { type ReactElement } from 'react';
 import { Text } from 'react-native';
 import { render, type RenderOptions } from '@testing-library/react-native';
-import { DappGoUIProvider, FALLBACK_THEME, type DappGoApp, type UIColors, type UIIconRenderer, type UITranslate } from './theme';
+import { DappGoUIProvider, FALLBACK_THEME, type DappGoApp, type UIColors, type UIGlassRenderer, type UIIconRenderer, type UITranslate } from './theme';
 
 export const TEST_DARK_COLORS: UIColors = {
   background: '#0d1117',
@@ -37,13 +37,14 @@ export interface ThemeTestOptions extends RenderOptions {
   colors?: UIColors;
   readingScale?: number;
   t?: UITranslate;
+  glass?: UIGlassRenderer | null;
 }
 
 export function renderWithTheme(ui: ReactElement, options: ThemeTestOptions = {}) {
-  const { app = 'options', isDark = false, colors, readingScale = app === 'options' ? 1 : 1.1, t, ...rest } = options;
+  const { app = 'options', isDark = false, colors, readingScale = app === 'options' ? 1 : 1.1, t, glass, ...rest } = options;
   const palette = colors ?? (isDark ? TEST_DARK_COLORS : TEST_LIGHT_COLORS);
   const wrap = (node: ReactElement) => (
-    <DappGoUIProvider app={app} isDark={isDark} colors={palette} readingScale={readingScale} t={t} icon={testIcon}>
+    <DappGoUIProvider app={app} isDark={isDark} colors={palette} readingScale={readingScale} t={t} icon={testIcon} glass={glass}>
       {node}
     </DappGoUIProvider>
   );

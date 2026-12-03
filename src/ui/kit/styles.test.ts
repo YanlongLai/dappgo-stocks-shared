@@ -12,6 +12,7 @@ import {
   hairlineColor,
   skeletonColors,
   staleDotColor,
+  iconButtonColors,
   priceColor,
   priceVariantForChange,
   fillTemplate,
@@ -180,5 +181,15 @@ describe('staleDotColor', () => {
     const colors = tones.flatMap((t) => [staleDotColor(t, false), staleDotColor(t, true)]);
     expect(new Set(colors).size).toBe(4);
     expect(colors).not.toContain(KIT_PALETTES.tw.light.positive);
+  });
+});
+
+describe('iconButtonColors', () => {
+  it('close buttons match the paywall close in both themes; back uses the card surface', () => {
+    const light = KIT_PALETTES.us.light;
+    expect(iconButtonColors(light, false, 'tonal')).toEqual({ fill: '#EEF0F3', border: null, icon: '#4B5563' });
+    expect(iconButtonColors(KIT_PALETTES.us.dark, true, 'tonal')).toEqual({ fill: '#2A2F37', border: null, icon: '#CBD5E1' });
+    expect(iconButtonColors(light, false, 'surface')).toEqual({ fill: light.surfaceCard, border: light.border, icon: light.textHeading });
+    expect(iconButtonColors(light, false, 'accent').fill).toBe(light.accent);
   });
 });
