@@ -11,6 +11,7 @@ import {
   eyebrowText,
   hairlineColor,
   skeletonColors,
+  staleDotColor,
   priceColor,
   priceVariantForChange,
   fillTemplate,
@@ -170,5 +171,14 @@ describe('skeletonColors', () => {
   });
   it('surface tone fills like a whole card', () => {
     expect(skeletonColors(c.us.light, false, 'surface').fill).toBe(c.us.light.surfaceCard);
+  });
+});
+
+describe('staleDotColor', () => {
+  it('is amber or red in both themes and never a theme up/down colour', () => {
+    const tones = ['amber', 'red'] as const;
+    const colors = tones.flatMap((t) => [staleDotColor(t, false), staleDotColor(t, true)]);
+    expect(new Set(colors).size).toBe(4);
+    expect(colors).not.toContain(KIT_PALETTES.tw.light.positive);
   });
 });

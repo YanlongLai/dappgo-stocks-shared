@@ -23,6 +23,7 @@ export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { SuggestedPicks, type Suggestion, type SuggestedPicksLabels, type SuggestedPicksProps } from './SuggestedPicks';
 export { FadeIn, type FadeInProps } from './FadeIn';
 export { Skeleton, type SkeletonProps } from './Skeleton';
+export { DisclaimerNote, StaleNote, type DisclaimerNoteProps, type StaleNoteProps } from './QuietNotes';
 export { KitViewportContext, useKitViewport, useIsTablet } from './viewport';
 export { KIT_PALETTES, UI_COLOR_KEYS, pickUIColors } from './palettes';
 export { SectionHeader, type SectionHeaderProps, type SectionHeaderAction, type SectionHeaderHelp } from './SectionHeader';
@@ -32,6 +33,8 @@ export {
   cardShadow,
   cardSurface,
   skeletonColors,
+  staleDotColor,
+  type StaleTone,
   type SkeletonTone,
   hairlineColor,
   priceColor,

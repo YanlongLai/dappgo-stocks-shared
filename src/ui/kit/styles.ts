@@ -241,3 +241,16 @@ export function skeletonColors(colors: UIColors, isDark: boolean, tone: Skeleton
     sheenOpacity: isDark ? 0.12 : 0.18,
   };
 }
+
+// ── Quiet notes (disclaimer, stale data) ────────────────────────────────────
+
+export type StaleTone = 'amber' | 'red';
+
+/**
+ * Age dot for stale data. Fixed amber / red, not the theme's up / down colours:
+ * TW uses red for "up", so the age warning cannot borrow it.
+ */
+export function staleDotColor(tone: StaleTone, isDark: boolean): string {
+  if (tone === 'amber') return isDark ? '#f59e0b' : '#d97706';
+  return isDark ? '#f87171' : '#dc2626';
+}
