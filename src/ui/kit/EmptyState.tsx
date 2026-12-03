@@ -17,7 +17,7 @@ export interface EmptyStateProps {
 
 const useEmptyStyles = createThemedStyles(({ colors, readingScale: r }) => ({
   container: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32, paddingVertical: 56 },
-  compact: { flex: 0, paddingBottom: 16 },
+  compact: { flex: 0, flexBasis: 'auto', paddingBottom: 16 },
   icon: { marginBottom: 14 },
   message: { fontSize: scaleSize(16, r), fontWeight: '600', textAlign: 'center', marginBottom: 6, color: colors.textHeading },
   hint: { fontSize: scaleSize(13, r), lineHeight: scaleSize(19, r), textAlign: 'center', marginBottom: 16, color: colors.textMuted },

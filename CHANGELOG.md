@@ -11,6 +11,11 @@ All notable changes to this project will be documented in this file.
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [SemVer](https://semver.org/).
 
+## 0.17.1
+
+- `Skeleton`: the sweep starts only after the band is measured and mounted; a band that attached to an already-running native-driver loop stayed still. On web the JS driver is used, because React Native Web plays a native-driver loop only once.
+- `EmptyState` compact: `flexBasis: 'auto'`, so React Native Web no longer collapses it under the picks that follow (native layout unchanged).
+
 ## 0.17.0
 
 - `Skeleton`: one loading placeholder for all three apps. It fades in, then a soft band in the app's own colour (`gold`: Options gold, US/TW accent) sweeps across; with Reduce Motion on it only breathes in opacity. Native-driver animation, `%` widths, `tone` (`base`/`surface`) and a stagger `delay`. Hidden from screen readers. `skeletonColors()` holds the colour rule. Added to the gallery.

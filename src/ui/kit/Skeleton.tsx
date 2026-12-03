@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import {
   SKELETON_ENTER_MS,
   SKELETON_PULSE_MS,
@@ -10,6 +10,10 @@ import {
 } from './styles';
 import { useUITheme } from './theme';
 import { useReduceMotion } from './useReduceMotion';
+
+// React Native Web has no native animation module and plays a native-driver
+// loop only once; the JS driver loops there (gallery, web previews).
+const NATIVE = Platform.OS !== 'web';
 
 export interface SkeletonProps {
   width: number | `${number}%`;
@@ -45,27 +49,35 @@ export const Skeleton = memo(function Skeleton({
   const pulse = useRef(new Animated.Value(SKELETON_PULSE_RANGE[1])).current;
   const [measured, setMeasured] = useState(0);
 
+  // Fade in once on mount.
   useEffect(() => {
     const fade = Animated.timing(enter, {
-      toValue: 1, duration: SKELETON_ENTER_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true,
+      toValue: 1, duration: SKELETON_ENTER_MS, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE,
     });
+    fade.start();
+    return () => fade.stop();
+  }, [enter]);
+
+  // The sweep starts only once the band is mounted (width measured): a view
+  // that attaches to an already-running native-driver loop never moves.
+  const ready = reduceMotion || measured > 0;
+  useEffect(() => {
+    if (!ready) return undefined;
     const ease = Easing.inOut(Easing.quad);
     const loop = reduceMotion
       ? Animated.loop(Animated.sequence([
-          Animated.timing(pulse, { toValue: SKELETON_PULSE_RANGE[0], duration: SKELETON_PULSE_MS, easing: ease, useNativeDriver: true }),
-          Animated.timing(pulse, { toValue: SKELETON_PULSE_RANGE[1], duration: SKELETON_PULSE_MS, easing: ease, useNativeDriver: true }),
+          Animated.timing(pulse, { toValue: SKELETON_PULSE_RANGE[0], duration: SKELETON_PULSE_MS, easing: ease, useNativeDriver: NATIVE }),
+          Animated.timing(pulse, { toValue: SKELETON_PULSE_RANGE[1], duration: SKELETON_PULSE_MS, easing: ease, useNativeDriver: NATIVE }),
         ]))
-      : Animated.loop(Animated.timing(sweep, { toValue: 1, duration: SKELETON_SHEEN_MS, easing: ease, useNativeDriver: true }));
-    fade.start();
+      : Animated.loop(Animated.timing(sweep, { toValue: 1, duration: SKELETON_SHEEN_MS, easing: ease, useNativeDriver: NATIVE }));
     const timer = setTimeout(() => loop.start(), delay);
     return () => {
       clearTimeout(timer);
-      fade.stop();
       loop.stop();
       sweep.setValue(0);
       pulse.setValue(SKELETON_PULSE_RANGE[1]);
     };
-  }, [reduceMotion, delay, enter, sweep, pulse]);
+  }, [ready, reduceMotion, delay, sweep, pulse]);
 
   const tint = skeletonColors(colors, isDark, tone);
   const onLayout = (e: LayoutChangeEvent) => {
