@@ -3,13 +3,14 @@
  * dark, side by side. Mounted by an app on a preview-only route (web export
  * or dev builds) so the look of the kit can be reviewed in one place.
  */
-import React, { useState, type ReactNode } from 'react';
+import React, { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card } from '../Card';
 import { Chip, ChipRow, SegmentedControl } from '../Chip';
 import { EmptyState } from '../EmptyState';
 import { Skeleton } from '../Skeleton';
 import { DisclaimerNote, StaleNote } from '../QuietNotes';
+import { NoticeBar, Toast } from '../StatusNotices';
 import { BackButton, IconButton } from '../IconButton';
 import { MetricCard, MetricGrid } from '../MetricCard';
 import { KIT_PALETTES } from '../palettes';
@@ -100,6 +101,12 @@ function Samples() {
       <StaleNote tone="red" label="資料來自 11/28" />
       <DisclaimerNote text="僅供資訊參考，不構成投資建議。過往表現不代表未來結果。" />
 
+      <Label>NoticeBar · Toast（離線、資料不全、更新完成）</Label>
+      <NoticeBar placement="top" tone="negative" icon="wifi-outline" title="離線中 — 顯示 12/2 21:30 的快取資料" />
+      <View style={{ height: 8 }} />
+      <NoticeBar tone="warning" icon="warning-outline" title="78 / 80 檔有資料，2 檔缺漏" hint="點一下看缺哪些" onPress={noop} />
+      <ToastDemo />
+
       <Label>EmptyState + SuggestedPicks（沒有自選股時）</Label>
       <EmptyState compact icon="star-outline" message="還沒有自選股" hint="先從今天的推薦開始，或在訊號頁點星號。" />
       <SuggestedPicks
@@ -175,3 +182,17 @@ const g = StyleSheet.create({
   row: { flexDirection: 'row', gap: 16, marginBottom: 8 },
   gap: { height: 12 },
 });
+
+/** Replays the toast every few seconds so the gallery shows its fade. */
+function ToastDemo() {
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setRound((n) => n + 1), 3500);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <View style={{ height: 56 }}>
+      <Toast key={round} visible label="資料已更新" top={8} />
+    </View>
+  );
+}

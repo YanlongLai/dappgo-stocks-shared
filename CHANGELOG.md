@@ -11,6 +11,12 @@ All notable changes to this project will be documented in this file.
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [SemVer](https://semver.org/).
 
+## 0.20.0
+
+- `NoticeBar`: data-state notice for offline and partial data. A soft tint with a coloured icon and heading-colour text replaces the solid red bar and the gold-bordered card. `placement="top"` fills the strip under the status bar; `inline` is a rounded row, and with `onPress` it becomes a button with a chevron. Red and amber match the stale-data dots.
+- `Toast`: short confirmation ("Data updated") on the card surface with a coloured icon. It fades in, holds and fades out, then unmounts. With Reduce Motion it appears and disappears without fading. It never takes touches.
+- `noticeColors`, `NoticeTone`, `TOAST_HOLD_MS`.
+
 ## 0.19.1
 
 - `BackButton`: the chevron goes straight into the app's glass view. A flex wrapper inside `GlassView` was laid out at zero size on iOS and the chevron disappeared (caught on the iOS 27 simulator before any app shipped 0.19.0).

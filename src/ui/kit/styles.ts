@@ -271,3 +271,29 @@ export function iconButtonColors(colors: UIColors, isDark: boolean, variant: Ico
   }
   return { fill: colors.surfaceCard, border: colors.border, icon: colors.textHeading };
 }
+
+// ── Status notices (offline, partial data) and toasts ───────────────────────
+
+/** negative = offline, warning = partial data, positive = done. */
+export type NoticeTone = 'negative' | 'warning' | 'positive';
+
+export const TOAST_FADE_IN_MS = 200;
+export const TOAST_HOLD_MS = 1500;
+export const TOAST_FADE_OUT_MS = 300;
+
+const NOTICE_HUE: Record<NoticeTone, { light: string; dark: string }> = {
+  // Red and amber match the stale-data dots, so every "data state" mark reads the same.
+  negative: { light: '#dc2626', dark: '#f87171' },
+  warning: { light: '#d97706', dark: '#f59e0b' },
+  positive: { light: '#059669', dark: '#34d399' },
+};
+
+/** Soft tint behind the notice, its icon colour, and its text colours. Text stays the heading colour for contrast. */
+export function noticeColors(
+  tone: NoticeTone,
+  colors: Pick<UIColors, 'textHeading' | 'textMuted'>,
+  isDark: boolean,
+): { tint: string; icon: string; title: string; hint: string } {
+  const hue = isDark ? NOTICE_HUE[tone].dark : NOTICE_HUE[tone].light;
+  return { tint: `${hue}${isDark ? '29' : '1A'}`, icon: hue, title: colors.textHeading, hint: colors.textMuted };
+}
