@@ -22,6 +22,7 @@ export { MetricCard, MetricGrid, type MetricCardProps, type MetricGridProps } fr
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { SuggestedPicks, type Suggestion, type SuggestedPicksLabels, type SuggestedPicksProps } from './SuggestedPicks';
 export { FadeIn, type FadeInProps } from './FadeIn';
+export { Skeleton, type SkeletonProps } from './Skeleton';
 export { KitViewportContext, useKitViewport, useIsTablet } from './viewport';
 export { KIT_PALETTES, UI_COLOR_KEYS, pickUIColors } from './palettes';
 export { SectionHeader, type SectionHeaderProps, type SectionHeaderAction, type SectionHeaderHelp } from './SectionHeader';
@@ -30,6 +31,8 @@ export {
   CARD_PADDING,
   cardShadow,
   cardSurface,
+  skeletonColors,
+  type SkeletonTone,
   hairlineColor,
   priceColor,
   priceVariantForChange,
