@@ -1,6 +1,6 @@
 {
   "name": "dappgo-stocks-shared",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "description": "Shared pure-TypeScript utilities and mobile logic for the DappGo app family.",
   "main": "src/index.ts",
   "types": "src/index.ts",
@@ -44,7 +44,8 @@
     "react-test-renderer": "19.1.0",
     "ts-jest": "^29.1.0",
     "typescript": "~5.9.0",
-    "@dappgo/analytics-events": "file:vendor/dappgo-analytics-events-0.1.0.tgz"
+    "@dappgo/analytics-events": "file:vendor/dappgo-analytics-events-0.1.0.tgz",
+    "zustand": "5.0.13"
   },
   "jest": {
     "maxWorkers": 2,
@@ -91,7 +92,8 @@
     "react": ">=19.1.0",
     "react-native": ">=0.81.0",
     "react-native-svg": ">=15.0.0",
-    "@dappgo/analytics-events": ">=0.1.0"
+    "@dappgo/analytics-events": ">=0.1.0",
+    "zustand": ">=5.0.0"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -104,6 +106,9 @@
       "optional": true
     },
     "@dappgo/analytics-events": {
+      "optional": true
+    },
+    "zustand": {
       "optional": true
     }
   }
