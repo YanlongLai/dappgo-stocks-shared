@@ -193,3 +193,15 @@ describe('iconButtonColors', () => {
     expect(iconButtonColors(light, false, 'accent').fill).toBe(light.accent);
   });
 });
+
+describe('tile text', () => {
+  const { tileTextStyles, tileRowHeight } = jest.requireActual('./styles') as typeof import('./styles');
+  it('uses the TILE_TYPE scale, scaled by the reading scale', () => {
+    expect(tileTextStyles(1)).toMatchObject({ label: { fontSize: 11, fontWeight: '600' }, value: { fontSize: 20, fontWeight: '700' }, rowTitle: { fontSize: 15 } });
+    expect(tileTextStyles(1.1).value.fontSize).toBe(22);
+    expect(tileTextStyles(1.1).label.fontSize).toBe(12);
+    expect(tileTextStyles(1).value.fontVariant).toEqual(['tabular-nums']);
+    expect(tileRowHeight(1)).toBe(56);
+    expect(tileRowHeight(1.1)).toBe(61.5);
+  });
+});

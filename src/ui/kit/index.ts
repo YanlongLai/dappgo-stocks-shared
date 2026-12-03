@@ -28,6 +28,19 @@ export { FadeIn, type FadeInProps } from './FadeIn';
 export { Skeleton, type SkeletonProps } from './Skeleton';
 export { DisclaimerNote, StaleNote, type DisclaimerNoteProps, type StaleNoteProps } from './QuietNotes';
 export { NoticeBar, Toast, type NoticeBarProps, type ToastProps } from './StatusNotices';
+export {
+  Tile,
+  TileGrid,
+  TileSection,
+  TileRow,
+  useTileText,
+  useActionCardTheme,
+  type TileProps,
+  type TileGridItem,
+  type TileGridProps,
+  type TileSectionProps,
+  type TileRowProps,
+} from './Tiles';
 export { DappGoModal, DappGoModalHost, type DappGoModalProps } from './Modal';
 export {
   useDappGoModalStore,
@@ -62,6 +75,11 @@ export {
   skeletonColors,
   staleDotColor,
   noticeColors,
+  tileTextStyles,
+  tileRowHeight,
+  TILE_GAP,
+  TILE_RADIUS,
+  type TileText,
   modalToneColor,
   modalActionColors,
   readableOn,

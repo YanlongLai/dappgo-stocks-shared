@@ -1,3 +1,10 @@
+## 0.26.0
+
+- `Tile`, `TileGrid`, `TileSection`, `TileRow`: the dashboard tile family, which each app carried as an almost identical copy (with identical tests). Sizes follow the app's reading scale from the provider. `TileRow` has the union of the copies' props (`valueColor`, `valueWidth`), and the pressed colour is `cardElevated` everywhere.
+- `useTileText()` and `tileTextStyles(readingScale)`: the TILE_TYPE text styles. The function returns plain objects, so apps can keep a module-level `tileText` for StyleSheets that spread it.
+- `useActionCardTheme()`: the app's colours for the shared ActionCard.
+- `TILE_GAP`, `TILE_RADIUS`, `tileRowHeight`.
+
 ## 0.24.0
 
 - `DappGoModal`, `DappGoModalHost`, `showDappGoModal`, `closeDappGoModal`, `useDappGoModalStore`: the app-wide confirmation/feedback modal that each app carried as an identical copy (component, host, store and store test). The store keeps the zustand API the apps and their tests use (`getState`, `setState`, `subscribe`, selector hook) without adding zustand to the kit.
