@@ -1,6 +1,6 @@
 {
   "name": "dappgo-stocks-shared",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "Shared pure-TypeScript utilities and mobile logic for the DappGo app family.",
   "main": "src/index.ts",
   "types": "src/index.ts",
@@ -43,7 +43,8 @@
     "react-native-svg": "15.12.1",
     "react-test-renderer": "19.1.0",
     "ts-jest": "^29.1.0",
-    "typescript": "~5.9.0"
+    "typescript": "~5.9.0",
+    "@dappgo/analytics-events": "file:vendor/dappgo-analytics-events-0.1.0.tgz"
   },
   "jest": {
     "maxWorkers": 2,
@@ -55,7 +56,14 @@
         "testMatch": [
           "<rootDir>/src/**/*.test.ts"
         ],
-        "cacheDirectory": "<rootDir>/node_modules/.cache/jest"
+        "cacheDirectory": "<rootDir>/node_modules/.cache/jest",
+        "moduleNameMapper": {
+          "^@dappgo/analytics-events$": "<rootDir>/node_modules/@dappgo/analytics-events/src/index.ts",
+          "^(\\.{1,2}/.*)\\.js$": "$1"
+        },
+        "transformIgnorePatterns": [
+          "node_modules/(?!(\\.pnpm|@dappgo))"
+        ]
       },
       {
         "displayName": "ui",
@@ -67,9 +75,13 @@
           "^.+\\.[jt]sx?$": "babel-jest"
         },
         "transformIgnorePatterns": [
-          "node_modules/(?!(\\.pnpm|(jest-)?react-native|@react-native|@testing-library))"
+          "node_modules/(?!(\\.pnpm|(jest-)?react-native|@react-native|@testing-library|@dappgo))"
         ],
-        "cacheDirectory": "<rootDir>/node_modules/.cache/jest"
+        "cacheDirectory": "<rootDir>/node_modules/.cache/jest",
+        "moduleNameMapper": {
+          "^@dappgo/analytics-events$": "<rootDir>/node_modules/@dappgo/analytics-events/src/index.ts",
+          "^(\\.{1,2}/.*)\\.js$": "$1"
+        }
       }
     ]
   },
@@ -78,7 +90,8 @@
   "peerDependencies": {
     "react": ">=19.1.0",
     "react-native": ">=0.81.0",
-    "react-native-svg": ">=15.0.0"
+    "react-native-svg": ">=15.0.0",
+    "@dappgo/analytics-events": ">=0.1.0"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -88,6 +101,9 @@
       "optional": true
     },
     "react-native-svg": {
+      "optional": true
+    },
+    "@dappgo/analytics-events": {
       "optional": true
     }
   }

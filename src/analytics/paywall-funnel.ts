@@ -1,4 +1,7 @@
 /**
+ * @deprecated Use `createPaywallFunnel` from `@dappgo/analytics-events` (adds offer_kind and restore_result).
+ * Kept unchanged for apps on older pins; removed after one release.
+ *
  * One paywall visit's funnel (2.0.1), shared by every paywall in every app:
  * paywall_view → offer_tap → purchase_start → purchase_result → (restore_tap).
  *
