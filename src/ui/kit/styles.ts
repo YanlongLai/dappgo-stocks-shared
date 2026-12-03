@@ -16,6 +16,7 @@ export const UI_STRINGS_EN = {
   'a11y.metricNegative': 'down',
   'common.back': 'Back',
   'common.close': 'Close',
+  'common.loading': 'Loading…',
   'common.showExplanation': 'Show explanation',
 } as const;
 export type UIStringKey = keyof typeof UI_STRINGS_EN;
@@ -297,4 +298,46 @@ export function noticeColors(
 ): { tint: string; icon: string; title: string; hint: string } {
   const hue = isDark ? NOTICE_HUE[tone].dark : NOTICE_HUE[tone].light;
   return { tint: `${hue}${isDark ? '29' : '1A'}`, icon: hue, title: colors.textHeading, hint: colors.textMuted };
+}
+
+// ── App modal ───────────────────────────────────────────────────────────────
+
+export type ModalTone = 'info' | 'success' | 'warning' | 'error';
+export type ModalActionVariant = 'primary' | 'secondary' | 'destructive' | 'success';
+
+/** Softer destructive surface, shared with swipe-to-delete. */
+export const DESTRUCTIVE_FILL = '#c94b55';
+export const MODAL_MAX_WIDTH = 420;
+
+/** Black or white, whichever reads better on a #rrggbb fill (WCAG relative luminance). */
+export function readableOn(hex: string): '#ffffff' | '#111827' {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return '#ffffff';
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(m[1].slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  // Contrast with white is (1.05)/(lum+0.05); with near-black (#111827, lum≈0.0116) is (lum+0.05)/0.0616.
+  return 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.0616 ? '#ffffff' : '#111827';
+}
+
+/** Icon colour for a modal's tone. Warning is amber (not red), matching NoticeBar. */
+export function modalToneColor(tone: ModalTone, colors: Pick<UIColors, 'textMuted' | 'textHeading'>, isDark: boolean): string {
+  if (tone === 'info') return colors.textMuted;
+  const map = { error: 'negative', warning: 'warning', success: 'positive' } as const;
+  return noticeColors(map[tone], colors, isDark).icon;
+}
+
+/** Fill, border and label colour of a modal action button. */
+export function modalActionColors(
+  variant: ModalActionVariant,
+  colors: Pick<UIColors, 'accent' | 'positive' | 'border' | 'text'>,
+): { fill: string; border: string; label: string } {
+  switch (variant) {
+    case 'destructive': return { fill: DESTRUCTIVE_FILL, border: DESTRUCTIVE_FILL, label: readableOn(DESTRUCTIVE_FILL) };
+    case 'success': return { fill: colors.positive, border: colors.positive, label: readableOn(colors.positive) };
+    case 'secondary': return { fill: 'transparent', border: colors.border, label: colors.text };
+    default: return { fill: colors.accent, border: colors.accent, label: readableOn(colors.accent) };
+  }
 }
