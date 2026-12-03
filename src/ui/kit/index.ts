@@ -10,11 +10,14 @@ export {
   type DappGoUIProviderProps,
   type UIColors,
   type UIIconRenderer,
+  type UIGlassRenderer,
   type UIStringKey,
   type UITheme,
   type UITranslate,
 } from './theme';
 export { useReduceMotion } from './useReduceMotion';
+export { useReduceTransparency } from './useReduceTransparency';
+export { IconButton, BackButton, type IconButtonProps, type BackButtonProps } from './IconButton';
 export { Card, type CardProps } from './Card';
 export { PricePill, type PricePillProps } from './PricePill';
 export { Chip, ChipRow, SegmentedControl, type ChipProps, type SegmentedControlProps } from './Chip';
@@ -34,6 +37,9 @@ export {
   cardSurface,
   skeletonColors,
   staleDotColor,
+  iconButtonColors,
+  ICON_BUTTON_SIZE,
+  type IconButtonVariant,
   type StaleTone,
   type SkeletonTone,
   hairlineColor,

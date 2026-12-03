@@ -10,6 +10,7 @@ import { Chip, ChipRow, SegmentedControl } from '../Chip';
 import { EmptyState } from '../EmptyState';
 import { Skeleton } from '../Skeleton';
 import { DisclaimerNote, StaleNote } from '../QuietNotes';
+import { BackButton, IconButton } from '../IconButton';
 import { MetricCard, MetricGrid } from '../MetricCard';
 import { KIT_PALETTES } from '../palettes';
 import { PricePill } from '../PricePill';
@@ -84,6 +85,14 @@ function Samples() {
         <Skeleton width="100%" height={72} tone="surface" borderRadius={16} />
         <Skeleton width="60%" height={14} delay={80} />
         <Skeleton width="40%" height={14} delay={160} />
+      </View>
+
+      <Label>IconButton · BackButton（圓形按鈕 44 pt）</Label>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+        <BackButton accessibilityLabel="返回" onPress={noop} />
+        <IconButton icon="close" variant="tonal" accessibilityLabel="關閉" onPress={noop} />
+        <IconButton icon="share-outline" accessibilityLabel="分享" onPress={noop} />
+        <IconButton icon="arrow-up" variant="accent" iconSize={24} accessibilityLabel="回到頂端" onPress={noop} />
       </View>
 
       <Label>StaleNote · DisclaimerNote（安靜提示）</Label>

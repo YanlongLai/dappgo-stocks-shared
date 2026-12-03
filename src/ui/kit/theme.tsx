@@ -10,7 +10,7 @@
  * `createThemedStyles`, so a re-render never allocates new style objects.
  */
 import React, { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { LIGHT_FALLBACK_COLORS, UI_STRINGS_EN, type UIStringKey } from './styles';
 
 export { LIGHT_FALLBACK_COLORS, UI_STRINGS_EN, fillTemplate, scaleSize, type UIStringKey } from './styles';
@@ -37,6 +37,12 @@ export interface UIColors {
 /** Icon slot: the app renders its own icon set (Ionicons today). */
 export type UIIconRenderer = (props: { name: string; size: number; color: string }) => ReactNode;
 
+/**
+ * Glass slot: an app that ships `expo-glass-effect` renders its GlassView here
+ * (iOS 26+ Liquid Glass). The kit never imports it, so it stays optional.
+ */
+export type UIGlassRenderer = (props: { children: ReactNode; style: StyleProp<ViewStyle>; isDark: boolean }) => ReactNode;
+
 /** Text slot: kit strings go through the app's translator; English fallback. */
 export type UITranslate = (key: UIStringKey) => string;
 
@@ -49,6 +55,8 @@ export interface UITheme {
   readingScale: number;
   t: UITranslate;
   icon: UIIconRenderer;
+  /** Null when the app or device has no Liquid Glass. */
+  glass: UIGlassRenderer | null;
 }
 
 const englishT: UITranslate = (key) => UI_STRINGS_EN[key];
@@ -62,6 +70,7 @@ export const FALLBACK_THEME: UITheme = {
   readingScale: 1,
   t: englishT,
   icon: noIcon,
+  glass: null,
 };
 
 const UIThemeContext = createContext<UITheme>(FALLBACK_THEME);
@@ -73,6 +82,7 @@ export interface DappGoUIProviderProps {
   readingScale?: number;
   t?: UITranslate;
   icon?: UIIconRenderer;
+  glass?: UIGlassRenderer | null;
   children: ReactNode;
 }
 
@@ -83,12 +93,13 @@ export function DappGoUIProvider({
   readingScale = 1,
   t = englishT,
   icon = noIcon,
+  glass = null,
   children,
 }: DappGoUIProviderProps) {
   // One object per real theme change: consumers re-render only when it changes.
   const value = useMemo<UITheme>(
-    () => ({ app, isDark, colors, readingScale, t, icon }),
-    [app, isDark, colors, readingScale, t, icon],
+    () => ({ app, isDark, colors, readingScale, t, icon, glass }),
+    [app, isDark, colors, readingScale, t, icon, glass],
   );
   return <UIThemeContext.Provider value={value}>{children}</UIThemeContext.Provider>;
 }

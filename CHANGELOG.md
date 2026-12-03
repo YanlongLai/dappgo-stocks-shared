@@ -11,6 +11,12 @@ All notable changes to this project will be documented in this file.
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [SemVer](https://semver.org/).
 
+## 0.19.0
+
+- `IconButton`: one round 44 pt icon button with `surface` (hairline, back), `tonal` (soft grey, close; same colours as the Pro paywall close) and `accent` (filled, lifted) looks. `iconButtonColors()` holds the colour rule.
+- `BackButton`: chevron back button (RTL-aware) that uses the app's Liquid Glass when given and Reduce Transparency is off, else the `surface` IconButton.
+- `DappGoUIProvider` gains an optional `glass` slot (`UIGlassRenderer`), so the kit never imports `expo-glass-effect`. `useReduceTransparency()` exported. Gallery row added.
+
 ## 0.18.0
 
 - Quiet notes for all three apps (Owner chose the quiet US/TW style): `DisclaimerNote` (small hairline pill, info icon, muted text, reading-scale aware) and `StaleNote` (age dot, muted date, optional refresh button). Apps pass translated text in. `staleDotColor()` keeps the age dot a fixed amber / red so TW's red-for-up never reads as a warning. Added to the gallery.
