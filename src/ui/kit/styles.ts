@@ -14,6 +14,7 @@ export const UI_STRINGS_EN = {
   'a11y.priceNeutral': '{value}',
   'a11y.metricPositive': 'up',
   'a11y.metricNegative': 'down',
+  'common.back': 'Back',
   'common.close': 'Close',
   'common.showExplanation': 'Show explanation',
 } as const;

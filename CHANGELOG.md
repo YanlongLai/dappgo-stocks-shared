@@ -11,6 +11,12 @@ All notable changes to this project will be documented in this file.
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [SemVer](https://semver.org/).
 
+## 0.21.0
+
+- `ScreenHeader` and `CollapsibleHeader`: the apps' two top bars in one place. Both use a 56pt row with a round back button (shown when `onBack` is set, labelled `common.back` unless `backLabel` is given), a title centred on the whole bar with a heading role, an optional subtitle and trailing actions. `ScreenHeader` sits in the layout under the safe area. `CollapsibleHeader` floats over content: its row slides away while the status-bar strip stays filled. Apps pass `topInset` (safe-area top), so the kit needs no safe-area or router dependency.
+- `advanceHeaderScrollState`, `resetHeaderScrollState`, `headerContentTopPadding`, `HEADER_ROW_HEIGHT`, `HEADER_CONTROL_INSET`: the hide/show-on-scroll rules and content padding, which each app had copied together with their tests.
+- `common.back` kit string.
+
 ## 0.20.0
 
 - `NoticeBar`: data-state notice for offline and partial data. A soft tint with a coloured icon and heading-colour text replaces the solid red bar and the gold-bordered card. `placement="top"` fills the strip under the status bar; `inline` is a rounded row, and with `onPress` it becomes a button with a chevron. Red and amber match the stale-data dots.
