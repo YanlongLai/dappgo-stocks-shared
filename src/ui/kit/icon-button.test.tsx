@@ -34,6 +34,8 @@ describe('BackButton', () => {
     const { rerenderWithTheme } = renderWithTheme(<BackButton accessibilityLabel="Back" onPress={jest.fn()} />, { glass });
     await act(async () => {});
     expect(screen.getByTestId('glass')).toBeTruthy();
+    // The chevron is a direct child of the glass view (no zero-size wrapper).
+    expect(screen.getByTestId('glass').props.children[1]).toEqual(expect.objectContaining({ props: expect.objectContaining({ children: 'icon:chevron-back' }) }));
     spy.mockResolvedValue(true);
     rerenderWithTheme(<BackButton key="again" accessibilityLabel="Back" onPress={jest.fn()} />);
     await act(async () => {});

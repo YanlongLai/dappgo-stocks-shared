@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [SemVer](https://semver.org/).
 
+## 0.19.1
+
+- `BackButton`: the chevron goes straight into the app's glass view. A flex wrapper inside `GlassView` was laid out at zero size on iOS and the chevron disappeared (caught on the iOS 27 simulator before any app shipped 0.19.0).
+
 ## 0.19.0
 
 - `IconButton`: one round 44 pt icon button with `surface` (hairline, back), `tonal` (soft grey, close; same colours as the Pro paywall close) and `accent` (filled, lifted) looks. `iconButtonColors()` holds the colour rule.

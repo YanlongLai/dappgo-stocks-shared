@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { I18nManager, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { I18nManager, Platform, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { ICON_BUTTON_SIZE, iconButtonColors, type IconButtonVariant } from './styles';
 import { useUITheme } from './theme';
 import { useReduceTransparency } from './useReduceTransparency';
@@ -65,7 +65,10 @@ export const BackButton = memo(function BackButton({ accessibilityLabel, onPress
       {theme.glass({
         isDark: theme.isDark,
         style: styles.circle,
-        children: <View style={styles.center}>{theme.icon({ name: chevron, size: 24, color: theme.colors.textHeading })}</View>,
+        // The glyph goes straight into the glass view, as the apps' own back
+        // button did: a flex wrapper inside GlassView is laid out at zero size
+        // on iOS and the chevron disappeared (2026-12-03 simulator check).
+        children: theme.icon({ name: chevron, size: 24, color: theme.colors.textHeading }),
       })}
     </Pressable>
   );
@@ -73,7 +76,6 @@ export const BackButton = memo(function BackButton({ accessibilityLabel, onPress
 
 const styles = StyleSheet.create({
   circle: { width: ICON_BUTTON_SIZE, height: ICON_BUTTON_SIZE, borderRadius: ICON_BUTTON_SIZE / 2, alignItems: 'center', justifyContent: 'center' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   lifted: { shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
   pressed: { opacity: 0.65 },
 });
