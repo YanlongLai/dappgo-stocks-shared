@@ -7,7 +7,10 @@
  * callback (RevenueCat calls onPurchaseCompleted and then returns PURCHASED)
  * never doubles a result. Old app-specific events stay where they are.
  */
-import type { MonetizationEventMap, MonetizationEventName, PaywallKind, PurchaseResult } from './monetization';
+import {
+  purchaseDetails, type MonetizationEventMap, type MonetizationEventName, type PaywallKind,
+  type PurchaseDetails, type PurchaseResult, type PurchasedEntitlement,
+} from './monetization';
 
 export type FunnelLog = <N extends MonetizationEventName>(name: N, params: MonetizationEventMap[N]) => void;
 
@@ -17,7 +20,13 @@ export interface PaywallFunnel {
   /** A plan was chosen and the store sheet is opening (RevenueCat UI reports both at once). */
   purchaseStarted(offer: { product: string; price_tier: string }): void;
   /** The store answered. */
-  result(result: PurchaseResult): void;
+  result(result: PurchaseResult, details?: PurchaseDetails): void;
+  /**
+   * Log success only once RevenueCat shows the entitlement as active. Returns
+   * false (and logs nothing) without one; the caller then reports 'pending'.
+   * A caller that uses this must not also call closed('purchased').
+   */
+  confirm(entitlement: unknown): boolean;
   /** 「恢復購買」 tapped. */
   restore(): void;
   /** The paywall closed with RevenueCat's overall result. */
@@ -26,13 +35,16 @@ export interface PaywallFunnel {
   readonly product: string;
 }
 
-export function createPaywallFunnel({ source, kind, log, onSuccess }: {
+export function createPaywallFunnel({ source, kind, log, onSuccess, now = Date.now }: {
   source: string;
   kind: PaywallKind;
   log: FunnelLog;
   /** Runs once after a successful purchase_result (e.g. trial_to_purchase). */
-  onSuccess?: (product: string) => void;
+  onSuccess?: (product: string, details?: PurchaseDetails) => void;
+  now?: () => number;
 }): PaywallFunnel {
+  // The paywall's opening, until the store reports a purchase start.
+  let startedAt = now();
   let viewed = false;
   let started = false;
   let resulted = false;
@@ -49,14 +61,22 @@ export function createPaywallFunnel({ source, kind, log, onSuccess }: {
       // A second plan after a cancelled sheet is a new attempt: let it report again.
       resulted = false;
       started = true;
+      startedAt = now();
       log('offer_tap', { product, price_tier: offer.price_tier || 'unknown', source, paywall_kind: kind });
       log('purchase_start', { product, paywall_kind: kind });
     },
-    result(r) {
+    result(r, details) {
       if (resulted) return;
       resulted = true;
-      log('purchase_result', { product, result: r, paywall_kind: kind });
-      if (r === 'success') onSuccess?.(product);
+      log('purchase_result', { product, result: r, paywall_kind: kind, ...details });
+      if (r !== 'success') return;
+      if (details) onSuccess?.(product, details);
+      else onSuccess?.(product);
+    },
+    confirm(entitlement) {
+      if (!entitlement || typeof entitlement !== 'object') return false;
+      funnel.result('success', purchaseDetails(entitlement as PurchasedEntitlement, startedAt));
+      return true;
     },
     restore() {
       funnel.view();

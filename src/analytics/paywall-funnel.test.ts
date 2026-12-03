@@ -81,3 +81,38 @@ describe('paywall funnel (plan §3.6)', () => {
     expect(h.events[3][1]).toMatchObject({ result: 'fail' });
   });
 });
+
+describe('confirmed purchase details (2.0.5)', () => {
+  const start = Date.parse('2026-11-28T09:16:02Z');
+  function confirmed(entitlement: unknown) {
+    const events: Ev[] = [];
+    const f = createPaywallFunnel({ source: 'settings', kind: 'rc_ui', now: () => start, log: (n, p) => events.push([n, p as Record<string, unknown>]) });
+    f.purchaseStarted(offer);
+    const ok = f.confirm(entitlement);
+    f.confirm(entitlement);
+    return { ok, results: events.filter((e) => e[0] === 'purchase_result').map((e) => e[1]), f, events };
+  }
+
+  it('a new paid production purchase, logged once', () => {
+    const r = confirmed({ isSandbox: false, periodType: 'NORMAL', latestPurchaseDate: '2026-11-28T09:16:03Z' });
+    expect(r.results).toEqual([{ product: 'pro_monthly', result: 'success', paywall_kind: 'rc_ui', store_env: 'production', period: 'normal', new_purchase: 'true' }]);
+  });
+
+  it('App Review: sandbox and already owned', () => {
+    const r = confirmed({ isSandbox: true, periodType: 'NORMAL', latestPurchaseDate: '2026-10-23T04:53:26Z' });
+    expect(r.results[0]).toMatchObject({ store_env: 'sandbox', new_purchase: 'false' });
+  });
+
+  it('a free trial', () => {
+    expect(confirmed({ isSandbox: false, periodType: 'TRIAL', latestPurchaseDateMillis: start }).results[0]).toMatchObject({ period: 'trial', new_purchase: 'true' });
+  });
+
+  it('no entitlement: nothing is logged until the caller decides', () => {
+    const r = confirmed(undefined);
+    expect(r.ok).toBe(false);
+    expect(r.results).toEqual([]);
+    r.f.result('pending');
+    expect(r.events.at(-1)).toEqual(['purchase_result', { product: 'pro_monthly', result: 'pending', paywall_kind: 'rc_ui' }]);
+  });
+});
+

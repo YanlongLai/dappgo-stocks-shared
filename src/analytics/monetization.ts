@@ -18,6 +18,42 @@ export type PurchaseResult = typeof PURCHASE_RESULTS[number];
 export const PAYWALL_KINDS = ['rc_ui', 'custom'] as const;
 export type PaywallKind = typeof PAYWALL_KINDS[number];
 
+/**
+ * purchase_result=success details (2.0.5). A success counts as paid only when
+ * store_env=production, period=normal and new_purchase=true; the money itself
+ * still comes from RevenueCat.
+ */
+export const STORE_ENVS = ['sandbox', 'production'] as const;
+export const PERIOD_TYPES = ['trial', 'intro', 'normal'] as const;
+export type PurchaseDetails = {
+  /** sandbox: TestFlight, App Review, license testers. */
+  store_env?: typeof STORE_ENVS[number];
+  period?: typeof PERIOD_TYPES[number];
+  /** 'false': the store handed back something the user already owned. */
+  new_purchase?: 'true' | 'false';
+};
+
+/** The fields read from RevenueCat's active EntitlementInfo. */
+export type PurchasedEntitlement = {
+  isSandbox?: unknown; periodType?: unknown; latestPurchaseDate?: unknown; latestPurchaseDateMillis?: unknown;
+};
+
+/** Room for a device clock that differs from the store's. */
+export const NEW_PURCHASE_TOLERANCE_MS = 10 * 60 * 1000;
+
+/** What a confirmed entitlement says about the purchase started at `startedAt`; unknown values are left out. */
+export function purchaseDetails(entitlement: PurchasedEntitlement, startedAt: number): PurchaseDetails {
+  const out: PurchaseDetails = {};
+  if (typeof entitlement.isSandbox === 'boolean') out.store_env = entitlement.isSandbox ? 'sandbox' : 'production';
+  const period = typeof entitlement.periodType === 'string' ? entitlement.periodType.toLowerCase() : '';
+  if (period === 'trial' || period === 'intro') out.period = period;
+  else if (period === 'normal' || period === 'prepaid') out.period = 'normal';
+  const purchasedAt = typeof entitlement.latestPurchaseDateMillis === 'number' ? entitlement.latestPurchaseDateMillis
+    : typeof entitlement.latestPurchaseDate === 'string' ? Date.parse(entitlement.latestPurchaseDate) : NaN;
+  if (Number.isFinite(purchasedAt)) out.new_purchase = purchasedAt >= startedAt - NEW_PURCHASE_TOLERANCE_MS ? 'true' : 'false';
+  return out;
+}
+
 export const TRIAL_MARKETS = ['us', 'tw', 'options'] as const;
 export type TrialMarket = typeof TRIAL_MARKETS[number];
 
@@ -29,7 +65,7 @@ export type MonetizationEventMap = {
   /** The system payment sheet opened. */
   purchase_start: { product: string; paywall_kind: PaywallKind };
   /** The payment ended. */
-  purchase_result: { product: string; result: PurchaseResult; paywall_kind: PaywallKind };
+  purchase_result: { product: string; result: PurchaseResult; paywall_kind: PaywallKind } & PurchaseDetails;
   restore_tap: { source: string };
   /** Stock apps: the valuation trial started. */
   trial_start: { market: TrialMarket };
@@ -74,6 +110,9 @@ export function monetizationEvent<N extends MonetizationEventName>(
     if (key === 'result' && !(PURCHASE_RESULTS as readonly string[]).includes(String(value))) continue;
     if (key === 'paywall_kind' && !(PAYWALL_KINDS as readonly string[]).includes(String(value))) continue;
     if (key === 'market' && !(TRIAL_MARKETS as readonly string[]).includes(String(value))) continue;
+    if (key === 'store_env' && !(STORE_ENVS as readonly string[]).includes(String(value))) continue;
+    if (key === 'period' && !(PERIOD_TYPES as readonly string[]).includes(String(value))) continue;
+    if (key === 'new_purchase' && value !== 'true' && value !== 'false') continue;
     const v = clean(key, value);
     if (v !== null) out[key] = v;
   }
