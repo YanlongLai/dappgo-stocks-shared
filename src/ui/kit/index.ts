@@ -28,6 +28,20 @@ export { FadeIn, type FadeInProps } from './FadeIn';
 export { Skeleton, type SkeletonProps } from './Skeleton';
 export { DisclaimerNote, StaleNote, type DisclaimerNoteProps, type StaleNoteProps } from './QuietNotes';
 export { NoticeBar, Toast, type NoticeBarProps, type ToastProps } from './StatusNotices';
+export { ScreenHeader, CollapsibleHeader, type HeaderBarProps, type ScreenHeaderProps, type CollapsibleHeaderProps } from './Header';
+export {
+  advanceHeaderScrollState,
+  resetHeaderScrollState,
+  headerContentTopPadding,
+  DEFAULT_HEADER_SCROLL_CONFIG,
+  INITIAL_HEADER_SCROLL_STATE,
+  HEADER_ROW_HEIGHT,
+  HEADER_CONTROL_INSET,
+  type HeaderScrollConfig,
+  type HeaderScrollState,
+  type HeaderVisibility,
+  type HeaderContentInset,
+} from './header-scroll';
 export { KitViewportContext, useKitViewport, useIsTablet } from './viewport';
 export { KIT_PALETTES, UI_COLOR_KEYS, pickUIColors } from './palettes';
 export { SectionHeader, type SectionHeaderProps, type SectionHeaderAction, type SectionHeaderHelp } from './SectionHeader';

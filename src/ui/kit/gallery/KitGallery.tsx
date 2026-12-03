@@ -4,13 +4,14 @@
  * or dev builds) so the look of the kit can be reviewed in one place.
  */
 import React, { useEffect, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card } from '../Card';
 import { Chip, ChipRow, SegmentedControl } from '../Chip';
 import { EmptyState } from '../EmptyState';
 import { Skeleton } from '../Skeleton';
 import { DisclaimerNote, StaleNote } from '../QuietNotes';
 import { NoticeBar, Toast } from '../StatusNotices';
+import { CollapsibleHeader, ScreenHeader } from '../Header';
 import { BackButton, IconButton } from '../IconButton';
 import { MetricCard, MetricGrid } from '../MetricCard';
 import { KIT_PALETTES } from '../palettes';
@@ -101,6 +102,12 @@ function Samples() {
       <StaleNote tone="red" label="資料來自 11/28" />
       <DisclaimerNote text="僅供資訊參考，不構成投資建議。過往表現不代表未來結果。" />
 
+      <Label>ScreenHeader · CollapsibleHeader（頁首）</Label>
+      <ScreenHeader topInset={0} title="名詞解釋" subtitle="從 A 到 Z" onBack={noop} backLabel="返回" />
+      <View style={{ height: HEADER_DEMO_HEIGHT, marginTop: 8 }}>
+        <CollapsibleHeader topInset={0} translateY={STILL} title="儀表板" large right={<IconButton icon="help-circle-outline" variant="tonal" accessibilityLabel="說明" onPress={noop} />} />
+      </View>
+
       <Label>NoticeBar · Toast（離線、資料不全、更新完成）</Label>
       <NoticeBar placement="top" tone="negative" icon="wifi-outline" title="離線中 — 顯示 12/2 21:30 的快取資料" />
       <View style={{ height: 8 }} />
@@ -182,6 +189,9 @@ const g = StyleSheet.create({
   row: { flexDirection: 'row', gap: 16, marginBottom: 8 },
   gap: { height: 12 },
 });
+
+const STILL = new Animated.Value(0);
+const HEADER_DEMO_HEIGHT = 56;
 
 /** Replays the toast every few seconds so the gallery shows its fade. */
 function ToastDemo() {
