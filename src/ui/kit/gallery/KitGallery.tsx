@@ -12,6 +12,7 @@ import { Skeleton } from '../Skeleton';
 import { DisclaimerNote, StaleNote } from '../QuietNotes';
 import { NoticeBar, Toast } from '../StatusNotices';
 import { CollapsibleHeader, ScreenHeader } from '../Header';
+import { Tile, TileGrid, TileRow, TileSection } from '../Tiles';
 import { BackButton, IconButton } from '../IconButton';
 import { MetricCard, MetricGrid } from '../MetricCard';
 import { KIT_PALETTES } from '../palettes';
@@ -101,6 +102,20 @@ function Samples() {
       <StaleNote tone="amber" label="資料來自 12/1" onRefresh={noop} />
       <StaleNote tone="red" label="資料來自 11/28" />
       <DisclaimerNote text="僅供資訊參考，不構成投資建議。過往表現不代表未來結果。" />
+
+      <Label>Tile · TileGrid · TileSection · TileRow（儀表板方塊與清單）</Label>
+      <TileGrid
+        items={[
+          { key: 'iv', size: 'small', render: (w) => <Tile width={w} label="IV 中位數" value="42.3%" sub="價平 · 36 檔" /> },
+          { key: 'pc', size: 'small', render: (w) => <Tile width={w} label="Put/Call 未平倉比" value="0.75" sub="Put ÷ Call" /> },
+          { key: 'mv', size: 'wide', render: (w) => <Tile width={w} label="市場狀態" value="風險規避" sub="站上月線 14% · 跌多於漲" kind="detail" footer="查看今日報告 ›" onPress={noop} accessibilityHint="打開今日報告" accentColor="#2E9E5B" /> },
+        ]}
+      />
+      <View style={{ height: 8 }} />
+      <TileSection label="我的最愛" actionLabel="看全部" onAction={noop}>
+        <TileRow title="2330" meta="台積電" value="1,050" valueSub="▲ +1.2%" valueSubColor="#16a34a" onPress={noop} />
+        <TileRow title="NVDA" meta="NVIDIA" value="182.40" valueSub="▼ -0.8%" valueSubColor="#dc2626" onPress={noop} />
+      </TileSection>
 
       <Label>ScreenHeader · CollapsibleHeader（頁首）</Label>
       <ScreenHeader topInset={0} title="名詞解釋" subtitle="從 A 到 Z" onBack={noop} backLabel="返回" />

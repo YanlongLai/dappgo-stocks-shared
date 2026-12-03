@@ -4,6 +4,7 @@
  * test project, so the rules behind each component are tested cheaply.
  */
 import type { UIColors } from './theme';
+import { TILE_ROW_MIN_HEIGHT, TILE_TYPE } from '../../tokens/tile-type';
 
 // ── Strings and scale ───────────────────────────────────────────────────────
 
@@ -340,4 +341,41 @@ export function modalActionColors(
     case 'secondary': return { fill: 'transparent', border: colors.border, label: colors.text };
     default: return { fill: colors.accent, border: colors.accent, label: readableOn(colors.accent) };
   }
+}
+
+// ── Tiles ───────────────────────────────────────────────────────────────────
+
+export const TILE_GAP = 8;
+export const TILE_RADIUS = 16;
+
+type FontWeight = '400' | '500' | '600' | '700';
+interface TileTextStyle { fontSize: number; fontWeight: FontWeight; letterSpacing?: number; fontVariant?: Array<'tabular-nums'> }
+export interface TileText {
+  label: TileTextStyle; value: TileTextStyle; hero: TileTextStyle; sub: TileTextStyle;
+  rowTitle: TileTextStyle; rowMeta: TileTextStyle; rowNumber: TileTextStyle;
+}
+
+/**
+ * Text styles for every tile surface from the shared TILE_TYPE scale, at the
+ * app's reading scale. Plain objects, so apps can also spread them into
+ * module-level StyleSheets.
+ */
+export function tileTextStyles(readingScale: number): TileText {
+  const s = (n: number) => scaleSize(n, readingScale);
+  const w = (n: string) => n as FontWeight;
+  const num = { fontVariant: ['tabular-nums' as const] };
+  return {
+    label: { fontSize: s(TILE_TYPE.label.size), fontWeight: w(TILE_TYPE.label.weight), letterSpacing: 0.2 },
+    value: { fontSize: s(TILE_TYPE.value.size), fontWeight: w(TILE_TYPE.value.weight), letterSpacing: -0.3, ...num },
+    hero: { fontSize: s(TILE_TYPE.hero.size), fontWeight: w(TILE_TYPE.hero.weight), letterSpacing: -0.5, ...num },
+    sub: { fontSize: s(TILE_TYPE.sub.size), fontWeight: w(TILE_TYPE.sub.weight), ...num },
+    rowTitle: { fontSize: s(TILE_TYPE.rowTitle.size), fontWeight: w(TILE_TYPE.rowTitle.weight) },
+    rowMeta: { fontSize: s(TILE_TYPE.rowMeta.size), fontWeight: w(TILE_TYPE.rowMeta.weight) },
+    rowNumber: { fontSize: s(TILE_TYPE.rowNumber.size), fontWeight: w(TILE_TYPE.rowNumber.weight), ...num },
+  };
+}
+
+/** Minimum list-row height at the app's reading scale. */
+export function tileRowHeight(readingScale: number): number {
+  return scaleSize(TILE_ROW_MIN_HEIGHT, readingScale);
 }
