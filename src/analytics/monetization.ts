@@ -8,15 +8,18 @@
  * `analyticsEnabled` gate) and never attach personal data or stock lists.
  */
 
-export const BUILD_CHANNELS = ['dev', 'internal', 'testflight', 'production'] as const;
-export type BuildChannel = typeof BUILD_CHANNELS[number];
+// The app event vocabulary now lives in dappgo-app-kit `@dappgo/analytics-events` (PR 17,
+// DEPLOY_ENGINE_DECOUPLING_20261203), used by all five apps. The shared constants come from there;
+// this module keeps the 1.12/2.0 MonetizationEventMap for apps that have not switched yet.
+// New code: import { analyticsEvent, createPaywallFunnel, ... } from '@dappgo/analytics-events'.
+import {
+  BUILD_CHANNELS, PAYWALL_KINDS, PURCHASE_RESULTS,
+  priceTier as kitPriceTier, resolveBuildChannel as kitResolveBuildChannel,
+  type BuildChannel, type PaywallKind, type PurchaseResult,
+} from '@dappgo/analytics-events';
 
-export const PURCHASE_RESULTS = ['success', 'cancel', 'fail', 'pending'] as const;
-export type PurchaseResult = typeof PURCHASE_RESULTS[number];
-
-/** rc_ui: RevenueCat's own paywall (offer_tap and purchase_start arrive together); custom: our own button. */
-export const PAYWALL_KINDS = ['rc_ui', 'custom'] as const;
-export type PaywallKind = typeof PAYWALL_KINDS[number];
+export { BUILD_CHANNELS, PAYWALL_KINDS, PURCHASE_RESULTS };
+export type { BuildChannel, PaywallKind, PurchaseResult };
 
 export const TRIAL_MARKETS = ['us', 'tw', 'options'] as const;
 export type TrialMarket = typeof TRIAL_MARKETS[number];
@@ -86,12 +89,7 @@ export function monetizationEvent<N extends MonetizationEventName>(
  * profile, and (iOS) whether the receipt is a sandbox one (TestFlight).
  */
 export function resolveBuildChannel(input: { isDev: boolean; profile?: string | null; isTestFlight?: boolean | null }): BuildChannel {
-  if (input.isDev) return 'dev';
-  if (input.isTestFlight) return 'testflight';
-  const p = (input.profile ?? '').toLowerCase();
-  if (p === 'production') return 'production';
-  if (p) return 'internal';
-  return 'production';
+  return kitResolveBuildChannel(input);
 }
 
 /** trial_view goes out at most once per local calendar day. */
@@ -102,10 +100,7 @@ export function shouldLogTrialView(lastLoggedDay: string | null, now: Date = new
 
 /** Price tier for offer_tap without sending the localized price: 'low' < 3, 'mid' < 10, 'high' otherwise (USD-equivalent). */
 export function priceTier(usd: number | null | undefined): string {
-  if (typeof usd !== 'number' || !Number.isFinite(usd) || usd <= 0) return 'unknown';
-  if (usd < 3) return 'low';
-  if (usd < 10) return 'mid';
-  return 'high';
+  return kitPriceTier(usd);
 }
 
 /**

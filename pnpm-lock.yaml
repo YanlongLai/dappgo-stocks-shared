@@ -11,6 +11,9 @@ importers:
       '@babel/core':
         specifier: '7'
         version: 7.29.0
+      '@dappgo/analytics-events':
+        specifier: file:vendor/dappgo-analytics-events-0.1.0.tgz
+        version: file:vendor/dappgo-analytics-events-0.1.0.tgz
       '@react-native/babel-preset':
         specifier: 0.81.5
         version: 0.81.5(@babel/core@7.29.0)
@@ -569,6 +572,10 @@ packages:
 
   '@bcoe/v8-coverage@0.2.3':
     resolution: {integrity: sha512-0hYQ8SB4Db5zvZB4axdMHGwEaQjkZzFjQiN9LVYvIFB2nSUHW9tYpxWriPrWDASIxiaXax83REcLxuSdnGPZtw==}
+
+  '@dappgo/analytics-events@file:vendor/dappgo-analytics-events-0.1.0.tgz':
+    resolution: {integrity: sha512-O1gxvTAOXeQHz1Hi+t6vLvNFJluX8n/IOpOwpzW6Idu7PafPi7ykRtBn/JECG/p5zfmrJsqpok2ZUlo0bYHfLg==, tarball: file:vendor/dappgo-analytics-events-0.1.0.tgz}
+    version: 0.1.0
 
   '@isaacs/ttlcache@1.4.1':
     resolution: {integrity: sha512-RQgQ4uQ+pLbqXfOmieB91ejmLwvSgv9nLx6sT6sD83s7umBypgg+OIBOBbEUiJXrfpnp9j0mRhYYdzp9uqq3lA==}
@@ -2868,6 +2875,8 @@ snapshots:
       '@babel/helper-validator-identifier': 7.29.17
 
   '@bcoe/v8-coverage@0.2.3': {}
+
+  '@dappgo/analytics-events@file:vendor/dappgo-analytics-events-0.1.0.tgz': {}
 
   '@isaacs/ttlcache@1.4.1': {}
 
