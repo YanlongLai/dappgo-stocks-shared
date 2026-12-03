@@ -1,3 +1,7 @@
+## 0.28.0
+
+- `LoadingOverlay`: the cold-start loading layer (wordmark that breathes, gold underline sweep, tagline) that each app carried. It now runs on React Native `Animated` with the native driver instead of Reanimated, so the kit gains no dependency. It respects Reduce Motion, fades out over 320 ms, then unmounts. It is a polite progress region for screen readers and ignores touches while fading. Sizes follow the reading scale; the mark grows up to 1.25× on wide screens (`overlayScale`), and `viewportWidth` lets foldables pass their pane width.
+
 ## 0.26.0
 
 - `Tile`, `TileGrid`, `TileSection`, `TileRow`: the dashboard tile family, which each app carried as an almost identical copy (with identical tests). Sizes follow the app's reading scale from the provider. `TileRow` has the union of the copies' props (`valueColor`, `valueWidth`), and the pressed colour is `cardElevated` everywhere.

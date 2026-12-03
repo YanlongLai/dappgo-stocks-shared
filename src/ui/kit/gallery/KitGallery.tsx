@@ -11,6 +11,7 @@ import { EmptyState } from '../EmptyState';
 import { Skeleton } from '../Skeleton';
 import { DisclaimerNote, StaleNote } from '../QuietNotes';
 import { NoticeBar, Toast } from '../StatusNotices';
+import { LoadingOverlay } from '../LoadingOverlay';
 import { CollapsibleHeader, ScreenHeader } from '../Header';
 import { Tile, TileGrid, TileRow, TileSection } from '../Tiles';
 import { BackButton, IconButton } from '../IconButton';
@@ -121,6 +122,11 @@ function Samples() {
       <ScreenHeader topInset={0} title="名詞解釋" subtitle="從 A 到 Z" onBack={noop} backLabel="返回" />
       <View style={{ height: HEADER_DEMO_HEIGHT, marginTop: 8 }}>
         <CollapsibleHeader topInset={0} translateY={STILL} title="儀表板" large right={<IconButton icon="help-circle-outline" variant="tonal" accessibilityLabel="說明" onPress={noop} />} />
+      </View>
+
+      <Label>LoadingOverlay（冷啟動載入）</Label>
+      <View style={{ height: 180, borderRadius: 12, overflow: 'hidden' }}>
+        <LoadingOverlay visible tagline="正在載入市場資料…" viewportWidth={390} />
       </View>
 
       <Label>NoticeBar · Toast（離線、資料不全、更新完成）</Label>
