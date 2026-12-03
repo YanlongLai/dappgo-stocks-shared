@@ -1,3 +1,9 @@
+## 0.24.0
+
+- `DappGoModal`, `DappGoModalHost`, `showDappGoModal`, `closeDappGoModal`, `useDappGoModalStore`: the app-wide confirmation/feedback modal that each app carried as an identical copy (component, host, store and store test). The store keeps the zustand API the apps and their tests use (`getState`, `setState`, `subscribe`, selector hook) without adding zustand to the kit.
+- Fixes on the way: the default Close button called `onClose` twice; a warning icon is now amber (it was red, the same as an error), matching NoticeBar; button labels pick black or white from the fill colour (`readableOn`), so a primary button is readable on every app's accent in both themes; the title is a heading for screen readers.
+- `modalToneColor`, `modalActionColors`, `readableOn`, `DESTRUCTIVE_FILL`; kit string `common.loading`.
+
 ## 0.3.0
 
 - Add bounded cold-start App Open tickets that wait for verified free access and consent, expire before content, and retain fullscreen ownership through native close/error.

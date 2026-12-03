@@ -28,6 +28,15 @@ export { FadeIn, type FadeInProps } from './FadeIn';
 export { Skeleton, type SkeletonProps } from './Skeleton';
 export { DisclaimerNote, StaleNote, type DisclaimerNoteProps, type StaleNoteProps } from './QuietNotes';
 export { NoticeBar, Toast, type NoticeBarProps, type ToastProps } from './StatusNotices';
+export { DappGoModal, DappGoModalHost, type DappGoModalProps } from './Modal';
+export {
+  useDappGoModalStore,
+  showDappGoModal,
+  closeDappGoModal,
+  type DappGoModalAction,
+  type DappGoModalConfig,
+  type DappGoModalState,
+} from './modal-store';
 export { ScreenHeader, CollapsibleHeader, type HeaderBarProps, type ScreenHeaderProps, type CollapsibleHeaderProps } from './Header';
 export {
   advanceHeaderScrollState,
@@ -53,6 +62,12 @@ export {
   skeletonColors,
   staleDotColor,
   noticeColors,
+  modalToneColor,
+  modalActionColors,
+  readableOn,
+  DESTRUCTIVE_FILL,
+  type ModalTone,
+  type ModalActionVariant,
   TOAST_HOLD_MS,
   type NoticeTone,
   iconButtonColors,
