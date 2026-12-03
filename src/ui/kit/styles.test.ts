@@ -10,6 +10,7 @@ import {
   cardSurface,
   eyebrowText,
   hairlineColor,
+  skeletonColors,
   priceColor,
   priceVariantForChange,
   fillTemplate,
@@ -157,5 +158,17 @@ describe('suggestions', () => {
   it('keeps order and skips picks already added', () => {
     const items = [{ id: 'A' }, { id: 'B' }, { id: 'C' }];
     expect(suggestionsToAdd(items, new Set(['B']))).toEqual([{ id: 'A' }, { id: 'C' }]);
+  });
+});
+
+describe('skeletonColors', () => {
+  const c = KIT_PALETTES;
+  it('sweeps in each app colour over a neutral fill', () => {
+    expect(skeletonColors(c.options.light, false)).toEqual({ fill: c.options.light.cardElevated, sheen: '#d4970a', sheenOpacity: 0.18 });
+    expect(skeletonColors(c.us.dark, true)).toEqual({ fill: c.us.dark.border, sheen: c.us.dark.accent, sheenOpacity: 0.12 });
+    expect(skeletonColors(c.tw.light, false).sheen).toBe(c.tw.light.accent);
+  });
+  it('surface tone fills like a whole card', () => {
+    expect(skeletonColors(c.us.light, false, 'surface').fill).toBe(c.us.light.surfaceCard);
   });
 });

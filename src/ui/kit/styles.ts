@@ -219,3 +219,25 @@ export type SuggestionTone = 'positive' | 'negative' | 'accent' | 'neutral';
 export function suggestionsToAdd<T extends { id: string }>(items: readonly T[], addedIds: ReadonlySet<string>): T[] {
   return items.filter((item) => !addedIds.has(item.id));
 }
+
+// ── Skeleton ────────────────────────────────────────────────────────────────
+
+export type SkeletonTone = 'base' | 'surface';
+
+/** One sweep across the placeholder; the reduce-motion pulse is slower and still. */
+export const SKELETON_SHEEN_MS = 1400;
+export const SKELETON_PULSE_MS = 900;
+export const SKELETON_ENTER_MS = 220;
+export const SKELETON_PULSE_RANGE = [0.45, 0.85] as const;
+
+/**
+ * Placeholder fill and sweep tint. The sweep uses the app's `gold` key, which is
+ * Options gold and the US / TW accent, so each app shimmers in its own colour.
+ */
+export function skeletonColors(colors: UIColors, isDark: boolean, tone: SkeletonTone = 'base') {
+  return {
+    fill: tone === 'surface' ? colors.surfaceCard : isDark ? colors.border : colors.cardElevated,
+    sheen: colors.gold,
+    sheenOpacity: isDark ? 0.12 : 0.18,
+  };
+}

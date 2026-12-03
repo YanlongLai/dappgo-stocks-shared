@@ -8,6 +8,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card } from '../Card';
 import { Chip, ChipRow, SegmentedControl } from '../Chip';
 import { EmptyState } from '../EmptyState';
+import { Skeleton } from '../Skeleton';
 import { MetricCard, MetricGrid } from '../MetricCard';
 import { KIT_PALETTES } from '../palettes';
 import { PricePill } from '../PricePill';
@@ -76,6 +77,13 @@ function Samples() {
         <MetricCard label="IV 中位數" value="42.2%" subLabel="ATM · 36 檔" />
         <MetricCard label="CP" value="8.4" tone="accent" size="sm" />
       </MetricGrid>
+
+      <Label>Skeleton（載入中：掃光為各 app 主色）</Label>
+      <View style={{ gap: 8 }}>
+        <Skeleton width="100%" height={72} tone="surface" borderRadius={16} />
+        <Skeleton width="60%" height={14} delay={80} />
+        <Skeleton width="40%" height={14} delay={160} />
+      </View>
 
       <Label>EmptyState + SuggestedPicks（沒有自選股時）</Label>
       <EmptyState compact icon="star-outline" message="還沒有自選股" hint="先從今天的推薦開始，或在訊號頁點星號。" />

@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [SemVer](https://semver.org/).
 
+## 0.17.0
+
+- `Skeleton`: one loading placeholder for all three apps. It fades in, then a soft band in the app's own colour (`gold`: Options gold, US/TW accent) sweeps across; with Reduce Motion on it only breathes in opacity. Native-driver animation, `%` widths, `tone` (`base`/`surface`) and a stagger `delay`. Hidden from screen readers. `skeletonColors()` holds the colour rule. Added to the gallery.
+
 ## 0.16.0
 
 - `SuggestedPicks`: "today's picks" for an empty favourites list. Each row says why it was picked (tone-coloured reason) with an optional metric, adds with one 44 pt tap and then reads "added"; "add all" adds only what is missing. Labels come from the app's i18n. Added to the gallery.
