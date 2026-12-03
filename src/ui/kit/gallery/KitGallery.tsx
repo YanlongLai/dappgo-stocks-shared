@@ -9,6 +9,7 @@ import { Card } from '../Card';
 import { Chip, ChipRow, SegmentedControl } from '../Chip';
 import { EmptyState } from '../EmptyState';
 import { Skeleton } from '../Skeleton';
+import { DisclaimerNote, StaleNote } from '../QuietNotes';
 import { MetricCard, MetricGrid } from '../MetricCard';
 import { KIT_PALETTES } from '../palettes';
 import { PricePill } from '../PricePill';
@@ -84,6 +85,11 @@ function Samples() {
         <Skeleton width="60%" height={14} delay={80} />
         <Skeleton width="40%" height={14} delay={160} />
       </View>
+
+      <Label>StaleNote · DisclaimerNote（安靜提示）</Label>
+      <StaleNote tone="amber" label="資料來自 12/1" onRefresh={noop} />
+      <StaleNote tone="red" label="資料來自 11/28" />
+      <DisclaimerNote text="僅供資訊參考，不構成投資建議。過往表現不代表未來結果。" />
 
       <Label>EmptyState + SuggestedPicks（沒有自選股時）</Label>
       <EmptyState compact icon="star-outline" message="還沒有自選股" hint="先從今天的推薦開始，或在訊號頁點星號。" />

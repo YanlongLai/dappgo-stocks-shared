@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [SemVer](https://semver.org/).
 
+## 0.18.0
+
+- Quiet notes for all three apps (Owner chose the quiet US/TW style): `DisclaimerNote` (small hairline pill, info icon, muted text, reading-scale aware) and `StaleNote` (age dot, muted date, optional refresh button). Apps pass translated text in. `staleDotColor()` keeps the age dot a fixed amber / red so TW's red-for-up never reads as a warning. Added to the gallery.
+
 ## 0.17.1
 
 - `Skeleton`: the sweep starts only after the band is measured and mounted; a band that attached to an already-running native-driver loop stayed still. On web the JS driver is used, because React Native Web plays a native-driver loop only once.
