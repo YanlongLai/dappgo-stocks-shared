@@ -69,7 +69,7 @@ export const Tile = memo(function Tile({
     <>
       <View style={styles.labelRow}>
         <Text style={[text.label, { fontSize: scaleSize(12, r) }, styles.flex, { color: colors.textMuted }]} numberOfLines={big ? 3 : 1}>{label}</Text>
-        {tappable ? <TapHint color={colors.textMuted} /> : null}
+        {tappable ? <TapHint /> : null}
       </View>
       <View style={styles.bottom}>
         <Text

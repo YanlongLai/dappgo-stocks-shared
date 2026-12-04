@@ -1,12 +1,13 @@
-import React, { useCallback, useRef, type ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { ACCENT_BAR_WIDTH } from '../../mobile/tiles/valuation-accent';
+import { useUITheme } from '../kit/theme';
 
 /**
  * Card tap rule for all three apps (1.12.0 plan §3.2). A card declares what a
  * tap opens and the look follows:
- * - 'list'   (opens a list):   「›」 by the title, 3 preview rows inside, footer 「還有 N 筆 ›」;
- * - 'detail' (opens one page): 「›」 by the title, footer such as 「查看完整報告 ›」;
+ * - 'list'   (opens a list):   the tap dot (TapHint) by the title, 3 preview rows inside, footer 「還有 N 筆 ›」;
+ * - 'detail' (opens one page): the tap dot by the title, footer such as 「查看完整報告 ›」;
  * - 'static' (not tappable):   nothing added.
  * Pressing brightens the background and springs the card to 0.97 with one light
  * haptic (iOS selection, Android context click); the page changes on release.
@@ -16,6 +17,9 @@ import { ACCENT_BAR_WIDTH } from '../../mobile/tiles/valuation-accent';
 export type CardKind = 'list' | 'detail' | 'static';
 
 export const PRESSED_SCALE = 0.97;
+
+/** True while the enclosing PressableCard is pressed (TapHint nudges its chevron). */
+const CardPressedContext = createContext(false);
 
 /** One light haptic for a card tap. expo-haptics is the app's dependency, loaded lazily. */
 export function tapHaptic(): void {
@@ -58,7 +62,9 @@ export interface PressableCardProps {
 
 export function PressableCard({ onPress, accessibilityHint, accessibilityLabel, style, pressedColor, accentColor, testID, children }: PressableCardProps) {
   const { scale, pressIn, pressOut } = usePressSpring();
-  const handlePressIn = useCallback(() => { tapHaptic(); pressIn(); }, [pressIn]);
+  const [pressed, setPressed] = useState(false);
+  const handlePressIn = useCallback(() => { tapHaptic(); pressIn(); setPressed(true); }, [pressIn]);
+  const handlePressOut = useCallback(() => { pressOut(); setPressed(false); }, [pressOut]);
   // Layout keys size the card inside its row/grid, so they belong on the
   // outer (scaling) view; otherwise the wrapper shrinks to its content and a
   // flexBasis/width on the card does nothing.
@@ -68,15 +74,17 @@ export function PressableCard({ onPress, accessibilityHint, accessibilityLabel, 
       <Pressable
         onPress={onPress}
         onPressIn={handlePressIn}
-        onPressOut={pressOut}
+        onPressOut={handlePressOut}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
         accessibilityHint={accessibilityHint}
         style={({ pressed }) => [inner, accentColor ? styles.clip : null, pressed && pressedColor ? { backgroundColor: pressedColor } : null]}
         testID={testID}
       >
-        {accentColor ? <AccentBar color={accentColor} /> : null}
-        {children}
+        <CardPressedContext.Provider value={pressed}>
+          {accentColor ? <AccentBar color={accentColor} /> : null}
+          {children}
+        </CardPressedContext.Provider>
       </Pressable>
     </Animated.View>
   );
@@ -103,12 +111,44 @@ export function AccentBar({ color, testID = 'card-accent-bar' }: { color: string
   return <View pointerEvents="none" accessible={false} style={[styles.bar, { backgroundColor: color }]} testID={testID} />;
 }
 
-/** The 「›」 next to a tappable card's title. */
-export function TapHint({ color, style, testID = 'card-tap-hint' }: { color: string; style?: StyleProp<TextStyle>; testID?: string }) {
+/** Diameter of the tap dot. It overhangs its row by 3 pt top and bottom, so rows keep their height. */
+export const TAP_HINT_SIZE = 22;
+/** How far the chevron moves right while the card is pressed. */
+export const TAP_HINT_NUDGE = 1.5;
+
+/** Dot fill: the accent at 14 % on dark cards, 10 % on light ones. */
+export function tapHintFill(accent: string, isDark: boolean): string {
+  const alpha = isDark ? 0.14 : 0.1;
+  const hex = accent.trim().replace(/^#/, '');
+  const full = hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return accent;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+/**
+ * The tap affordance next to a tappable card's title: a small dot tinted with
+ * the app's accent and an accent chevron that nudges right while the card is
+ * pressed. Decorative only; the whole card is the target. `color` overrides
+ * the accent (default: the kit theme's accent).
+ */
+export function TapHint({ color, style, testID = 'card-tap-hint' }: { color?: string; style?: StyleProp<ViewStyle>; testID?: string }) {
+  const { colors, isDark } = useUITheme();
+  const pressed = useContext(CardPressedContext);
+  const accent = color ?? colors.accent;
   return (
-    <Text accessible={false} importantForAccessibility="no" style={[styles.hint, { color }, style]} testID={testID}>
-      ›
-    </Text>
+    <View
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      style={[styles.dot, { backgroundColor: tapHintFill(accent, isDark) }, style]}
+      testID={testID}
+    >
+      <View
+        style={[styles.chevron, { borderColor: accent, transform: [{ translateX: pressed ? TAP_HINT_NUDGE : 0 }, { rotate: '45deg' }] }]}
+        testID={`${testID}-chevron`}
+      />
+    </View>
   );
 }
 
@@ -137,7 +177,12 @@ export const LIST_PREVIEW_ROWS = 3;
 const styles = StyleSheet.create({
   clip: { overflow: 'hidden' },
   bar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: ACCENT_BAR_WIDTH },
-  hint: { fontSize: 15, lineHeight: 17, fontWeight: '600', marginLeft: 6 },
+  dot: {
+    width: TAP_HINT_SIZE, height: TAP_HINT_SIZE, borderRadius: TAP_HINT_SIZE / 2, marginLeft: 6, marginVertical: -3,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  // Two strokes of a rotated square make the chevron; -2 pt centres it optically.
+  chevron: { width: 7, height: 7, borderTopWidth: 1.75, borderRightWidth: 1.75, marginLeft: -2 },
   footer: { marginTop: 8, paddingTop: 8, minHeight: 28, justifyContent: 'center' },
   footerText: { fontSize: 13, fontWeight: '700' },
   link: { marginTop: 8 },

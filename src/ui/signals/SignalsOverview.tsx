@@ -70,7 +70,7 @@ export function SignalsOverview({ overview, theme, toneLabel, distributionTitle,
             <>
               <View style={styles.labelRow}>
                 <Text style={[theme.text.label, styles.flex, { color: theme.textMuted }]} numberOfLines={big ? 3 : 1}>{tile.label}</Text>
-                {tile.onPress ? <TapHint color={theme.textMuted} /> : null}
+                {tile.onPress ? <TapHint /> : null}
               </View>
               <Text style={[theme.text.value, styles.value, { color: tile.valueColor ?? theme.textHeading }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                 {tile.value}
