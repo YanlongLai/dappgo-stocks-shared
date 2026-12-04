@@ -19,3 +19,5 @@ export async function initializeAdFree(): Promise<void> {}
 export async function purchaseAdFree(): Promise<AdFreeSnapshot> { return snapshot; }
 export async function restoreAdFree(): Promise<AdFreeSnapshot> { return snapshot; }
 export function getAdFreeProductId(): string | null { return null; }
+/** Web has no store customer: nothing is ever active. */
+export async function getActiveEntitlement(_entitlement: string): Promise<unknown> { return null; }
