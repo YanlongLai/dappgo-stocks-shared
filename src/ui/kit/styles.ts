@@ -9,6 +9,15 @@ import { TILE_ROW_MIN_HEIGHT, TILE_TYPE } from '../../tokens/tile-type';
 // ── Strings and scale ───────────────────────────────────────────────────────
 
 export const UI_STRINGS_EN = {
+  'chart.trend.a11y': "30-day closing trend from {from} to {to}, {alerts} price alert lines",
+  'chart.trend.bigMove': "Biggest day",
+  'chart.trend.high': "30-day high",
+  'chart.trend.highShort': "H",
+  'chart.trend.low': "30-day low",
+  'chart.trend.lowShort': "L",
+  'chart.trend.maLegend': "dashed = 20-day avg",
+  'chart.trend.range': "{pct}% of range",
+  'chart.trend.title': "30-day trend",
   'about.analyticsId': "Analytics ID: {id}",
   'about.analyticsIdCopy': "Copy",
   'about.analyticsIdCopied': "Copied",
