@@ -1,6 +1,6 @@
 ## 0.42.0
 
-- Settings parts each app carried as an identical copy: `AnalyticsIdLine` (analytics instance id with Copy at the bottom of About), `AppUserIdRow` (purchases App User ID, tap to copy, confirms in the app modal), `FollowDappGoCard` (Follow DappGo links, 44-pt rows as Options had) and `SwitchRow` (labelled switch with switch role and checked state, as Options had). App wiring comes in as props: `loadId`, `copy` (expo-clipboard), `onOpen(link)` (open + log). Kit strings `about.analyticsId*`, `settings.appUserId*`, `settings.follow*`.
+- Settings parts each app carried as an identical copy: `AnalyticsIdLine` (analytics instance id with Copy at the bottom of About), `AppUserIdRow` (purchases App User ID, tap to copy, confirms in the app modal) and `SwitchRow` (labelled switch with switch role and checked state, as Options had). App wiring comes in as props: `loadId`, `copy` (expo-clipboard). Kit strings `about.analyticsId*`, `settings.appUserId*`.
 
 ## 0.41.2
 

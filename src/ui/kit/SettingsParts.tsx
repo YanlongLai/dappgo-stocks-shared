@@ -1,9 +1,6 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
-import { getFollowLinks, type FollowLink, type FollowVariant } from '../../mobile/links/follow-links';
 import { switchOffTrack } from '../settings/Settings';
-import { Card } from './Card';
-import { SectionHeader } from './SectionHeader';
 import { showDappGoModal } from './modal-store';
 import { createThemedStyles, scaleSize, useUITheme } from './theme';
 
@@ -19,11 +16,6 @@ const useStyles = createThemedStyles(({ readingScale: r }) => ({
   idRowTexts: { flex: 1, minWidth: 0, alignItems: 'center' },
   idRowCaption: { fontSize: 12, fontWeight: '600', letterSpacing: 0.4 },
   idRowValue: { fontVariant: ['tabular-nums'], fontSize: 12, marginTop: 2, textAlign: 'center' },
-  followHeader: { marginTop: 12, marginLeft: 4 },
-  followDivider: { height: 1, marginLeft: 32, marginVertical: 4 },
-  followRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, minHeight: 44 },
-  followLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  followLabel: { fontSize: scaleSize(14, r), fontWeight: '500' },
   switchRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, minHeight: 44 },
   switchLabel: { flex: 1, fontSize: scaleSize(15, r) },
 }));
@@ -122,42 +114,6 @@ export function AppUserIdRow({ loadId, copy }: { loadId: () => Promise<string | 
     </TouchableOpacity>
   );
 }
-
-/** "Follow DappGo" links (Threads, Instagram, …) in Settings. The app opens the link and logs the tap. */
-export const FollowDappGoCard = memo(function FollowDappGoCard({ variant, onOpen }: { variant: FollowVariant; onOpen: (link: FollowLink) => void }) {
-  const theme = useUITheme();
-  const { colors, t, icon } = theme;
-  const s = useStyles(theme);
-  const links = getFollowLinks(variant);
-  return (
-    <View testID="follow-dappgo-section">
-      <View style={s.followHeader}>
-        <SectionHeader title={t('settings.follow')} icon="heart-outline" />
-      </View>
-      <Card>
-        {links.map((link, idx) => (
-          <View key={link.network}>
-            {idx > 0 ? <View style={[s.followDivider, { backgroundColor: colors.border }]} /> : null}
-            <TouchableOpacity
-              onPress={() => onOpen(link)}
-              activeOpacity={0.7}
-              accessibilityRole="link"
-              accessibilityLabel={t('settings.followA11y').replace('{network}', link.label)}
-              style={s.followRow}
-              testID={`follow-${link.network}`}
-            >
-              <View style={s.followLeft}>
-                {icon({ name: link.icon, size: 16, color: colors.accent })}
-                <Text style={[s.followLabel, { color: colors.textMuted }]}>{link.label}</Text>
-              </View>
-              {icon({ name: 'open-outline', size: 16, color: colors.textMuted })}
-            </TouchableOpacity>
-          </View>
-        ))}
-      </Card>
-    </View>
-  );
-});
 
 /** A labelled switch row (push-notification settings). */
 export const SwitchRow = memo(function SwitchRow({ label, value, disabled = false, onToggle, testID }: {

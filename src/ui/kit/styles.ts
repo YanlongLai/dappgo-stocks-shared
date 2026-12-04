@@ -17,8 +17,6 @@ export const UI_STRINGS_EN = {
   'settings.appUserIdCopyHint': "Double-tap to copy",
   'settings.appUserIdCopiedTitle': "Copied",
   'settings.appUserIdCopied': "App User ID copied to the clipboard.",
-  'settings.follow': "Follow DappGo",
-  'settings.followA11y': "Follow DappGo on {network}",
   'aiSummary.collapse': "Fold AI summary",
   'aiSummary.hideFull': "Hide full text",
   'aiSummary.keyPoints': "Key points",

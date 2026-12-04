@@ -1,7 +1,6 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { AnalyticsIdLine, AppUserIdRow, FollowDappGoCard, SwitchRow } from './SettingsParts';
+import { AnalyticsIdLine, AppUserIdRow, SwitchRow } from './SettingsParts';
 import { useDappGoModalStore } from './modal-store';
 import { renderWithTheme } from './testing';
 
@@ -38,19 +37,6 @@ describe('AppUserIdRow', () => {
     renderWithTheme(<AppUserIdRow loadId={async () => null} copy={copy} />);
     expect(await screen.findByText('Unavailable')).toBeTruthy();
     expect(screen.getByTestId('settings-app-user-id').props.accessibilityState).toMatchObject({ disabled: true });
-  });
-});
-
-describe('FollowDappGoCard', () => {
-  it('lists the follow links and hands the tapped one to the app', () => {
-    const onOpen = jest.fn();
-    renderWithTheme(<FollowDappGoCard variant="en" onOpen={onOpen} />);
-    expect(screen.getByText('Follow DappGo')).toBeTruthy();
-    const threads = screen.getByTestId('follow-threads');
-    expect(threads.props.accessibilityLabel).toBe('Follow DappGo on Threads');
-    fireEvent.press(threads);
-    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ network: 'threads' }));
-    expect(StyleSheet.flatten(threads.props.style)).toMatchObject({ minHeight: 44 });
   });
 });
 
