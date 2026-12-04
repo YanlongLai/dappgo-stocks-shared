@@ -1,3 +1,12 @@
+## 0.46.0
+
+- `mobile/purchases/ad-free-runtime` `createAdFreeRuntime(deps)`: the ad-free / Pro purchase runtime all three apps carried (290 lines each): configure once, customer listener, purchase, restore, Apple receipt recovery, post-purchase reconciliation, and `getActiveEntitlement` (for the confirmed purchase_result work). The app injects the SDK, platform, keys, the `@dappgo/revenuecat-env` guard, Pro state and the version gate. Options' Pro offering retry is `proOfferingRecovery` (opt-in). Purchase and restore no longer call an SDK that was loaded but not configured.
+- `mobile/purchases/testing/fake-revenuecat` `createFakeRevenueCat()`: one in-memory RevenueCat for every app's tests (scripted success, late grant, cancel 1, pending 20, receipt 8, network 10, restore, refund, stale cache). It has no payment path.
+- Contract tests: each app profile × iOS/Android × every test-or-real label (`dev`, `test_device`, `internal`, `testflight`, `production`).
+- Kit `ProPurchaseCardView`, `RemoveAdsLinkView`, `RemoveAdsStripView`, `AdFreeNudgeCardView`: the Settings Pro card, the "Remove ads" link/strip and the post-interstitial card, unchanged in look; the app keeps the allowed-device check and what a tap opens. Kit strings `adFree.removeAdsLink`, `adFree.nudge*`, `pro.settings*`, `valuationPro.locked.cta`.
+- `release/purchases-config` (CommonJS, `dappgo-stocks-shared/release/purchases-config`): the purchase release key gate (appl_/goog_ keys; Test Store and placeholder keys refused).
+- `release/revenuecat-config` + `scripts/revenuecat-snapshot.mjs`: read-only check that production RevenueCat (apps, entitlements, current and `pro` offerings) matches what the app sells and unlocks.
+
 ## 0.45.0
 
 - `mobile/valuation/lenses`: the trend / options / volume lens parser all three apps carried, as one superset: TW `chips` (five-day institutional flow, streaks, margin) and Options `options.volatility` + `ivRank` read as `unknown` / `null` when a payload has none.

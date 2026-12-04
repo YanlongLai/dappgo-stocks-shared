@@ -1,0 +1,196 @@
+{
+  "project_id": "projdfe65dad",
+  "fetched_at": "2026-12-04",
+  "apps": [
+    {
+      "id": "app1dc72e3051",
+      "type": "test_store",
+      "bundle_id": null,
+      "package_name": null
+    },
+    {
+      "id": "appc0e71b128c",
+      "type": "play_store",
+      "bundle_id": null,
+      "package_name": "com.dappgo.usstocksapp"
+    },
+    {
+      "id": "appcf412f4782",
+      "type": "app_store",
+      "bundle_id": "com.dappgo.usstocksapp",
+      "package_name": null
+    }
+  ],
+  "entitlements": [
+    {
+      "lookup_key": "pro",
+      "state": "active",
+      "products": [
+        {
+          "store_identifier": "pro:monthly",
+          "app_id": "appc0e71b128c",
+          "type": "subscription"
+        },
+        {
+          "store_identifier": "com.dappgo.usstocksapp.pro.annual",
+          "app_id": "appcf412f4782",
+          "type": "subscription"
+        },
+        {
+          "store_identifier": "pro:annual",
+          "app_id": "appc0e71b128c",
+          "type": "subscription"
+        },
+        {
+          "store_identifier": "com.dappgo.usstocksapp.pro.monthly",
+          "app_id": "appcf412f4782",
+          "type": "subscription"
+        }
+      ]
+    },
+    {
+      "lookup_key": "us_stocks_pro",
+      "state": "active",
+      "products": [
+        {
+          "store_identifier": "monthly",
+          "app_id": "app1dc72e3051",
+          "type": "subscription"
+        },
+        {
+          "store_identifier": "lifetime",
+          "app_id": "app1dc72e3051",
+          "type": "non_consumable"
+        },
+        {
+          "store_identifier": "yearly",
+          "app_id": "app1dc72e3051",
+          "type": "subscription"
+        }
+      ]
+    },
+    {
+      "lookup_key": "ad_free",
+      "state": "active",
+      "products": [
+        {
+          "store_identifier": "remove_ads_lifetime",
+          "app_id": "appc0e71b128c",
+          "type": "one_time"
+        },
+        {
+          "store_identifier": "com.dappgo.usstocksapp.removeads.lifetime.regular",
+          "app_id": "appcf412f4782",
+          "type": "non_consumable"
+        },
+        {
+          "store_identifier": "com.dappgo.usstocksapp.removeads.lifetime",
+          "app_id": "appcf412f4782",
+          "type": "non_consumable"
+        },
+        {
+          "store_identifier": "remove_ads_lifetime_regular",
+          "app_id": "appc0e71b128c",
+          "type": "one_time"
+        }
+      ]
+    }
+  ],
+  "offerings": [
+    {
+      "lookup_key": "pro",
+      "is_current": false,
+      "state": "active",
+      "packages": [
+        {
+          "lookup_key": "$rc_monthly",
+          "products": [
+            {
+              "store_identifier": "pro:monthly",
+              "app_id": "appc0e71b128c",
+              "type": "subscription"
+            },
+            {
+              "store_identifier": "com.dappgo.usstocksapp.pro.monthly",
+              "app_id": "appcf412f4782",
+              "type": "subscription"
+            }
+          ]
+        },
+        {
+          "lookup_key": "$rc_annual",
+          "products": [
+            {
+              "store_identifier": "com.dappgo.usstocksapp.pro.annual",
+              "app_id": "appcf412f4782",
+              "type": "subscription"
+            },
+            {
+              "store_identifier": "pro:annual",
+              "app_id": "appc0e71b128c",
+              "type": "subscription"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "lookup_key": "paywall_proto",
+      "is_current": false,
+      "state": "inactive",
+      "packages": [
+        {
+          "lookup_key": "lifetime_regular",
+          "products": []
+        },
+        {
+          "lookup_key": "$rc_lifetime",
+          "products": [
+            {
+              "store_identifier": "lifetime",
+              "app_id": "app1dc72e3051",
+              "type": "non_consumable"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "lookup_key": "default",
+      "is_current": true,
+      "state": "active",
+      "packages": [
+        {
+          "lookup_key": "lifetime_regular",
+          "products": [
+            {
+              "store_identifier": "com.dappgo.usstocksapp.removeads.lifetime.regular",
+              "app_id": "appcf412f4782",
+              "type": "non_consumable"
+            },
+            {
+              "store_identifier": "remove_ads_lifetime_regular",
+              "app_id": "appc0e71b128c",
+              "type": "one_time"
+            }
+          ]
+        },
+        {
+          "lookup_key": "$rc_lifetime",
+          "products": [
+            {
+              "store_identifier": "remove_ads_lifetime",
+              "app_id": "appc0e71b128c",
+              "type": "one_time"
+            },
+            {
+              "store_identifier": "com.dappgo.usstocksapp.removeads.lifetime",
+              "app_id": "appcf412f4782",
+              "type": "non_consumable"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

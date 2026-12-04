@@ -48,6 +48,11 @@ export { PriceTrendChart, recentCloses, chartDomain, TREND_DAYS, MAX_ALERT_LINES
 export { SparkLine, sparkPoints, type SparkLineProps } from './SparkLine';
 export { SwipeToDeleteCard, type SwipeDeleteHandler, type SwipeToDeleteCardProps } from './SwipeToDeleteCard';
 export { AdFreeSheetView, type AdFreeSheetMode, type AdFreeSheetViewProps } from './AdFreeSheetView';
+export {
+  AdFreeNudgeCardView, INLINE_REMOVE_ADS_STYLE, ProPurchaseCardView, REMOVE_ADS_AD_GAP, REMOVE_ADS_LINK_HEIGHT, REMOVE_ADS_STRIP_HEIGHT,
+  RemoveAdsLinkView, RemoveAdsStripView,
+  type AdFreeNudgeCardViewProps, type ProPurchaseCardViewProps, type RemoveAdsLinkViewProps, type RemoveAdsStripViewProps,
+} from './PurchaseEntries';
 export { AdNoticeOverlay } from './AdNoticeOverlay';
 export { ValuationBandChart, type BandChartNumberFormat, type ValuationBandChartProps } from './ValuationBandChart';
 export { AnalyticsIdLine, AppUserIdRow, SwitchRow, type CopyText } from './SettingsParts';
