@@ -15,6 +15,22 @@ import { FLOATING_SLOT_CLEARANCE, type ScrollChrome } from '../scroll/ScrollChro
 
 export type SmartListTheme = Omit<SearchTheme, 'text'> & Omit<DistributionTheme, 'text'> & { text: SearchTheme['text'] & DistributionTheme['text'] };
 
+/**
+ * The section whose title the pinned bar copies. A section becomes current
+ * when its header's top reaches the bottom of the pinned chip row (`target`,
+ * in list offsets): from then on the real header slides under the pinned copy,
+ * so the title never shows twice. Null before the first header.
+ */
+export function currentSectionAt(offsets: readonly number[], sectionOf: readonly number[], target: number): number | null {
+  if (!sectionOf.length) return null;
+  let lo = 0, hi = Math.min(offsets.length - 2, sectionOf.length - 1);
+  if (hi < 0) return null;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (offsets[mid] <= target) lo = mid; else hi = mid - 1; }
+  if (offsets[lo] > target) return null;
+  const sec = sectionOf[lo];
+  return sec != null && sec >= 0 ? sec : null;
+}
+
 export interface SmartListLabels extends SearchLabels, IndustryJumpLabels {
   /** 「依離區間邊界排序」 */
   sortedBy: (sortLabel: string) => string;
@@ -192,11 +208,8 @@ export function SmartList({
       // The section under the pinned row's bottom edge is the current one. With
       // fixed rows the offsets are exact; otherwise viewability is the fallback.
       if (pin && fixedRows) {
-        const target = y + pinTop + chipsH + GROUP_H - (headerY + headerHeight);
-        let lo = 0, hi = offsets.length - 2;
-        while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (offsets[mid] <= target) lo = mid; else hi = mid - 1; }
-        const sec = sectionOf[lo];
-        setCurrentGroup(sec != null && sec >= 0 ? sec : null);
+        // List offset at the bottom edge of the pinned chip row.
+        setCurrentGroup(currentSectionAt(offsets, sectionOf, y + pinTop + chipsH - (headerY + headerHeight)));
       }
     }
     else setCompact(y > headerHeight && (chrome ? chrome.state.direction !== 'up' : down));

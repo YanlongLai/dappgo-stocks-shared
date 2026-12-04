@@ -1,3 +1,7 @@
+## 0.41.1
+
+- `SmartList` (industry-grouped lists, e.g. Signals): the pinned bar's section title switched one header-height too early, so for a short scroll the same title showed twice — the pinned copy and the real header right below it (seen on TW Signals, Android walkthrough 2026-12-04). A section now becomes current when its header reaches the bottom of the pinned chip row, where the chip jump already puts it. `currentSectionAt()` is the pure rule, with tests.
+
 ## 0.41.0
 
 - `AiSummaryTile`: the AI summary tile each app carried as a near-identical `AiSummarySection` (with near-identical tests). One tile with a label, a one-line teaser over a faded placeholder (no AI text is mounted before the reveal) and one explicit button; when a rewarded ad is ready the button says "Watch ad to unlock" and the ad starts only from that tap. Readiness is rechecked every 2 s, at most 30 times. After the reveal the tile unfolds (320 ms, instant with Reduce Motion) and folds back; a new identity, language or text closes it at once, and a late reward completion for old content cannot open new content. Chinese summaries open on up to three key points with the full text one tap further.
