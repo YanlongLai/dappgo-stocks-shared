@@ -42,6 +42,8 @@ export {
   type TileRowProps,
 } from './Tiles';
 export { LoadingOverlay, overlayScale, LOADING_FADE_OUT_MS, type LoadingOverlayProps } from './LoadingOverlay';
+export { AppStartupSurface, STARTUP_REVEAL_MS, type AppStartupSurfaceProps } from './AppStartupSurface';
+export { PoweredByDappGo } from './PoweredByDappGo';
 export { DappGoModal, DappGoModalHost, type DappGoModalProps } from './Modal';
 export {
   useDappGoModalStore,

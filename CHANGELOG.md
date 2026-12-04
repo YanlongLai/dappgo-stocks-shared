@@ -1,3 +1,9 @@
+## 0.39.0
+
+- `AppStartupSurface`: the launch surface each app carried as an identical copy (with an identical test). A painted copy of the native splash stays over the app, and under a native app-open ad, until the content has laid out; then it fades out (200 ms, instant with Reduce Motion). Content mounts only once `ready` and is hidden from touch and screen readers while covered. The app-specific parts are props: `backgroundColor` (app.json splash colour), `icon`, `appName` and `hideSplash` (expo-splash-screen `hideAsync`), so the kit gains no dependency. It works outside DappGoUIProvider.
+- `PoweredByDappGo`: the "Powered by DappGo · AI Automation" footer, through the kit theme (muted text, gold brand) and reading scale; Options' copy did not scale with the reading size before.
+- Kit strings `brand.poweredBy`, `brand.dappgo`, `brand.aiAutomation`.
+
 ## 0.38.0
 
 - `ScreenScroll`: a `systemSafeArea` prop (`{ top, bottom, tabBar? }`) for full-screen pages. On iOS the system then adds the safe areas (`contentInsetAdjustmentBehavior="automatic"`) and `ScreenScroll` takes them out of the content padding and the RefreshControl's `progressViewOffset`, and sets `topInset`. Android keeps "never" and the padding as written. Screens write their padding as if they owned the safe areas and pass their insets. Reason: on RN 0.81 / iOS 27 "never" was not always honoured, and iOS added the top safe area on top of the screen's own padding on some cold launches (a 62-pt blank band under the header on the Options and US dashboards). `systemSafeAreaPlan()` is the pure rule behind it.
