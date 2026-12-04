@@ -1,3 +1,7 @@
+## 0.37.0
+
+- `mobile/ads/admob-consent`: `createAdMobConsent(deps)`, the GDPR/UMP + ATT consent core each app carried as `src/ads/admob.native.ts` (byte-identical in US, TW and Options), with its tests (`admob-consent`, `-form-once`, `-privacy-options`). The app injects `canUseAppAds`, `canRequestAdsForEntitlement`, its analytics switch (`createAnalyticsConsent` instance), `loadNativeAdsApi` (null in Expo Go, else `require('react-native-google-mobile-ads')`) and `umpDebugEnv` (literal `process.env.EXPO_PUBLIC_*` reads). Creating it subscribes to the analytics switch and, on iOS, registers the AppState listener, so apps call it at the top level of `admob.native.ts`, exactly where the old module ran those side effects. The UMP re-present guard (form only on cold start / real background trip, App Review 2.1(a)) is unchanged. `umpDebugOptions(env)` is exported as a pure function.
+
 ## 0.32.0
 
 - `ScreenScroll` / `useScrollChrome`: a `topInset` option. When iOS adds the top safe area to a scroll view (`contentInsetAdjustmentBehavior="automatic"`), the resting top is y = -topInset, so 「回到頂部」 now scrolls there instead of y = 0, which left the first 62 pt under the header. Default 0 keeps the old behaviour. (Options dashboard blank-band fix.)
