@@ -46,6 +46,7 @@ export { AppStartupSurface, STARTUP_REVEAL_MS, type AppStartupSurfaceProps } fro
 export { PoweredByDappGo } from './PoweredByDappGo';
 export { PriceTrendChart, recentCloses, chartDomain, TREND_DAYS, MAX_ALERT_LINES, type TrendPoint, type ChartAlertLine, type FormatNumber } from './PriceTrendChart';
 export { SparkLine, sparkPoints, type SparkLineProps } from './SparkLine';
+export { SwipeToDeleteCard, type SwipeDeleteHandler, type SwipeToDeleteCardProps } from './SwipeToDeleteCard';
 export { AnalyticsIdLine, AppUserIdRow, SwitchRow, type CopyText } from './SettingsParts';
 export { AiSummaryTile, estimateReadMinutes, OFFER_RECHECK_MS, OFFER_RECHECK_TIMES, type AiSummaryTileProps, type AiSummaryReveal, type AiSummaryBodyStyles } from './AiSummaryTile';
 export { DappGoModal, DappGoModalHost, type DappGoModalProps } from './Modal';
