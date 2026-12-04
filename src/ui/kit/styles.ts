@@ -9,6 +9,21 @@ import { TILE_ROW_MIN_HEIGHT, TILE_TYPE } from '../../tokens/tile-type';
 // ── Strings and scale ───────────────────────────────────────────────────────
 
 export const UI_STRINGS_EN = {
+  'aiSummary.collapse': "Fold AI summary",
+  'aiSummary.hideFull': "Hide full text",
+  'aiSummary.keyPoints': "Key points",
+  'aiSummary.readTime': "about {n} min read",
+  'aiSummary.ready': "Today's AI summary is ready",
+  'aiSummary.reveal': "Reveal AI summary",
+  'aiSummary.revealed': "Summary revealed",
+  'aiSummary.rewardCancel': "Not now",
+  'aiSummary.rewardMessage': "Watch an ad to open this AI summary. You can cancel and continue browsing.",
+  'aiSummary.rewardWatch': "Watch ad",
+  'aiSummary.showFull': "Read full text",
+  'aiSummary.showSummary': "Show summary",
+  'aiSummary.title': "AI summary",
+  'aiSummary.unavailable': "AI summary is not available yet.",
+  'aiSummary.watchAdToUnlock': "Watch ad to unlock",
   'a11y.priceIncome': '{value}, income',
   'a11y.priceLoss': '{value}, loss',
   'a11y.priceStrike': '{value}, strike price',
