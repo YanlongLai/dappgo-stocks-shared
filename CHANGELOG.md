@@ -1,3 +1,8 @@
+## 0.43.0
+
+- `PriceTrendChart` (+ `recentCloses`, `chartDomain`): the 30-day trend chart at the top of the stock page, which US and TW carried as identical copies (with an identical test). The app passes its number formatter (`formatNumber`) and its three alert-line colours (`alertColors`); strings `chart.trend.*` are kit strings.
+- `SparkLine` (+ `sparkPoints`): the sparkline all three apps carried, merged: TW's endpoint dot is `endpoint`, Options' standalone summary is `accessibilityLabel`.
+
 ## 0.42.0
 
 - Settings parts each app carried as an identical copy: `AnalyticsIdLine` (analytics instance id with Copy at the bottom of About), `AppUserIdRow` (purchases App User ID, tap to copy, confirms in the app modal) and `SwitchRow` (labelled switch with switch role and checked state, as Options had). App wiring comes in as props: `loadId`, `copy` (expo-clipboard). Kit strings `about.analyticsId*`, `settings.appUserId*`.
