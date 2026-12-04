@@ -163,7 +163,7 @@ export const FavoriteTile = memo(function FavoriteTile({ item, theme, labels, on
           </Text>
         </View>
         {trailing ?? null}
-        <TapHint color={theme.textMuted} />
+        <TapHint />
       </View>
       <FavoriteFacts item={item} theme={theme} labels={labels} />
       {item.headline ? (

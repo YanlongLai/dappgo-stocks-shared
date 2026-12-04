@@ -1,3 +1,8 @@
+## 0.40.0
+
+- `TapHint`: the tap affordance on every tappable card (kit `Tile`, `ActionCard`, signals, options-flow and favorites cards) is now a 22-pt dot tinted with the app's accent (14 % on dark cards, 10 % on light) with an accent chevron, instead of a grey 「›」 glyph. The chevron nudges 1.5 pt right while the card is pressed. It stays decorative: hidden from screen readers, never takes the touch, and overhangs its row by 3 pt so rows keep their height. `color` is now optional and means the accent (default: the kit theme's accent); callers no longer pass `textMuted`. `tapHintFill()`, `TAP_HINT_SIZE`, `TAP_HINT_NUDGE` are exported.
+- `PressableCard` tracks its own pressed state and shares it with its children.
+
 ## 0.39.0
 
 - `AppStartupSurface`: the launch surface each app carried as an identical copy (with an identical test). A painted copy of the native splash stays over the app, and under a native app-open ad, until the content has laid out; then it fades out (200 ms, instant with Reduce Motion). Content mounts only once `ready` and is hidden from touch and screen readers while covered. The app-specific parts are props: `backgroundColor` (app.json splash colour), `icon`, `appName` and `hideSplash` (expo-splash-screen `hideAsync`), so the kit gains no dependency. It works outside DappGoUIProvider.

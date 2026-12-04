@@ -107,7 +107,7 @@ function Samples() {
       <Label>Tile · TileGrid · TileSection · TileRow（儀表板方塊與清單）</Label>
       <TileGrid
         items={[
-          { key: 'iv', size: 'small', render: (w) => <Tile width={w} label="IV 中位數" value="42.3%" sub="價平 · 36 檔" /> },
+          { key: 'iv', size: 'small', render: (w) => <Tile width={w} label="IV 中位數" value="42.3%" sub="價平 · 36 檔" onPress={noop} accessibilityHint="打開 IV 清單" /> },
           { key: 'pc', size: 'small', render: (w) => <Tile width={w} label="Put/Call 未平倉比" value="0.75" sub="Put ÷ Call" /> },
           { key: 'mv', size: 'wide', render: (w) => <Tile width={w} label="市場狀態" value="風險規避" sub="站上月線 14% · 跌多於漲" kind="detail" footer="查看今日報告 ›" onPress={noop} accessibilityHint="打開今日報告" accentColor="#2E9E5B" /> },
         ]}

@@ -56,7 +56,7 @@ export function ActionCard({
       <View style={styles.titleRow}>
         <Text style={[theme.text.label, styles.flex, { color: theme.textMuted }]} numberOfLines={1}>{title}</Text>
         {titleRight ?? null}
-        {tappable ? <TapHint color={theme.textMuted} /> : null}
+        {tappable ? <TapHint /> : null}
       </View>
       {children}
       {kind === 'list' && rows?.length ? (

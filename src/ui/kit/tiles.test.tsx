@@ -30,10 +30,10 @@ describe('Tile tap rule', () => {
     expect(screen.queryByTestId('card-tap-hint')).toBeNull();
   });
 
-  it('a detail tile: 「›」, footer, button role with a hint; the whole tile is the target', () => {
+  it('a detail tile: tap dot, footer, button role with a hint; the whole tile is the target', () => {
     const onPress = jest.fn();
     renderWithTheme(<Tile width={320} label="市場狀態" value="風險規避" kind="detail" footer="查看今日報告 ›" onPress={onPress} accessibilityHint="打開今日報告" testID="t" />);
-    expect(screen.getByTestId('card-tap-hint').props.children).toBe('›');
+    expect(screen.getByTestId('card-tap-hint-chevron', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByText('查看今日報告 ›')).toBeTruthy();
     const tile = screen.getByTestId('t');
     expect(tile.props).toMatchObject({ accessibilityRole: 'button', accessibilityHint: '打開今日報告' });

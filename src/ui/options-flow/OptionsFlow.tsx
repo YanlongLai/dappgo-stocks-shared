@@ -51,7 +51,7 @@ export const FlowHeatGrid = memo(function FlowHeatGrid({ rows, theme, onPress, o
           <>
             <View style={styles.symbolRow}>
               <Text style={[theme.text.label, styles.symbol, { color: theme.textHeading }]} numberOfLines={1}>{row.symbol}</Text>
-              {onPress ? <TapHint color={theme.textMuted} /> : null}
+              {onPress ? <TapHint /> : null}
             </View>
             <Text style={[theme.text.value, styles.ratio, { color: theme.textHeading }]} numberOfLines={1}>{formatRatio(row.ratio)}</Text>
             {sub ? <Text style={[theme.text.label, { color: theme.textMuted }]} numberOfLines={1}>{sub}</Text> : null}
