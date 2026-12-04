@@ -8,6 +8,11 @@ describe('DappGo product promotion contract', () => {
       { id: 'tw-stocks', ios: 'https://apps.apple.com/app/id6768116538', android: 'https://play.google.com/store/apps/details?id=com.dappgo.twstocksapp' },
     ]);
   });
+  it('sends platforms without a store to the dappgo.com app pages, not the retired web dashboards', () => {
+    expect(DAPPGO_PRODUCTS.map((p) => p.web)).toEqual([
+      'https://dappgo.com/options/', 'https://dappgo.com/us-stocks/', 'https://dappgo.com/tw-stocks/',
+    ]);
+  });
   for (const current of DAPPGO_PRODUCTS) {
     for (const platform of ['ios', 'android', 'web', 'windows']) {
       for (const language of ['en', 'zh'] as const) {
