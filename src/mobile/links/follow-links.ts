@@ -25,7 +25,7 @@ const EN: FollowLink[] = [
 // Facebook 繁中 page URL is not confirmed yet, so it is intentionally absent.
 const ZH_TW: FollowLink[] = [
   { network: 'threads', label: 'Threads', url: 'https://www.threads.com/@dappgo.tw', icon: 'at-outline' },
-  { network: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/dappgo.tw/', icon: 'logo-instagram' },
+  { network: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/dappgo_tw/', icon: 'logo-instagram' },
   { network: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/company/dappgo-tw/', icon: 'logo-linkedin' },
   { network: 'youtube', label: 'YouTube', url: 'https://www.youtube.com/@dappgotw', icon: 'logo-youtube' },
 ];
