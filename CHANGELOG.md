@@ -1,3 +1,7 @@
+## 0.41.2
+
+- `SmartList`: the pinned section title now follows the measured position of each section header cell (`CellRendererComponent` layout), for fixed and self-sizing rows alike. 0.41.1 removed the early switch, but positions still came from estimated heights (fixed rows) or from the first "viewable" item hidden under the pinned bar (self-sizing rows, e.g. TW Signals), so on Android the title could lag a section behind. `pinnedSectionAt()` is the pure rule; `currentSectionAt()` is removed.
+
 ## 0.41.1
 
 - `SmartList` (industry-grouped lists, e.g. Signals): the pinned bar's section title switched one header-height too early, so for a short scroll the same title showed twice — the pinned copy and the real header right below it (seen on TW Signals, Android walkthrough 2026-12-04). A section now becomes current when its header reaches the bottom of the pinned chip row, where the chip jump already puts it. `currentSectionAt()` is the pure rule, with tests.

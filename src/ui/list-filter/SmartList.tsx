@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactEle
 import {
   Animated, FlatList, Pressable, useWindowDimensions, StyleSheet, Text, View,
   type LayoutChangeEvent, type ListRenderItemInfo, type NativeScrollEvent, type NativeSyntheticEvent, type RefreshControlProps,
-  type StyleProp, type ViewStyle, type ViewToken,
+  type StyleProp, type ViewStyle, type CellRendererProps,
 } from 'react-native';
 import { chipKey, groupItems, type FilterChip, type ListConfig, type ListFilter, type ListItem, type SortKey } from '../../mobile/list-filter/model';
 import { tapHaptic } from '../tiles/PressableCard';
@@ -16,19 +16,18 @@ import { FLOATING_SLOT_CLEARANCE, type ScrollChrome } from '../scroll/ScrollChro
 export type SmartListTheme = Omit<SearchTheme, 'text'> & Omit<DistributionTheme, 'text'> & { text: SearchTheme['text'] & DistributionTheme['text'] };
 
 /**
- * The section whose title the pinned bar copies. A section becomes current
- * when its header's top reaches the bottom of the pinned chip row (`target`,
- * in list offsets): from then on the real header slides under the pinned copy,
- * so the title never shows twice. Null before the first header.
+ * The section whose title the pinned bar copies: the last section header whose
+ * measured top (content offset of its list cell) has reached the bottom edge of
+ * the pinned chip row. From then on the real header sits under the pinned copy,
+ * so the title never shows twice and never lags. `headerTops` maps the list
+ * index of each rendered header to its measured top; null before the first one.
  */
-export function currentSectionAt(offsets: readonly number[], sectionOf: readonly number[], target: number): number | null {
-  if (!sectionOf.length) return null;
-  let lo = 0, hi = Math.min(offsets.length - 2, sectionOf.length - 1);
-  if (hi < 0) return null;
-  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (offsets[mid] <= target) lo = mid; else hi = mid - 1; }
-  if (offsets[lo] > target) return null;
-  const sec = sectionOf[lo];
-  return sec != null && sec >= 0 ? sec : null;
+export function pinnedSectionAt(headerTops: ReadonlyMap<number, number>, pinnedBottom: number): number | null {
+  let best: number | null = null;
+  for (const [index, top] of headerTops) {
+    if (top <= pinnedBottom + 0.5 && (best == null || index > best)) best = index;
+  }
+  return best;
 }
 
 export interface SmartListLabels extends SearchLabels, IndustryJumpLabels {
@@ -150,11 +149,6 @@ export function SmartList({
     rowsAndGroups.forEach((it, index) => { if (it.type === 'group') m.set(it.group, index); });
     return m;
   }, [rowsAndGroups]);
-  /** For every list index, the index of the section it belongs to. */
-  const sectionOf = useMemo(() => {
-    let cur = -1;
-    return rowsAndGroups.map((it, index) => { if (it.type === 'group') cur = index; return cur; });
-  }, [rowsAndGroups]);
   const industries = useMemo<IndustryGroup[]>(
     () => rowsAndGroups.flatMap((it) => (it.type === 'group' ? [{ key: it.group, title: it.title, count: it.total }] : [])),
     [rowsAndGroups],
@@ -171,18 +165,29 @@ export function SmartList({
     listRef.current?.scrollToIndex({ index, animated: false, viewOffset: pinTop + chipsH });
   }, [groupIndex, chipsH, pinTop]);
 
-  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 1 }).current;
-  const sectionOfRef = useRef(sectionOf);
-  sectionOfRef.current = sectionOf;
-  const fixedRef = useRef(fixedRows);
-  fixedRef.current = fixedRows;
-  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
-    if (fixedRef.current) return; // exact offsets are used instead (onScroll)
-    const first = viewableItems.find((v) => v.index != null);
-    if (!first || first.index == null) return;
-    const sec = sectionOfRef.current[first.index];
-    setCurrentGroup(sec != null && sec >= 0 ? sec : null);
-  }).current;
+  // Measured top of every rendered section header cell (content offsets). Heights
+  // are estimates before layout (and differ per platform/font), so the pinned
+  // title follows the real positions instead.
+  const headerTops = useRef(new Map<number, number>());
+  useEffect(() => { headerTops.current = new Map(); }, [rowsAndGroups]);
+  const isHeaderRef = useRef<(index: number) => boolean>(() => false);
+  isHeaderRef.current = (index) => rowsAndGroups[index]?.type === 'group';
+  const CellRenderer = useMemo(() => {
+    function SmartListCell({ index, onLayout, children, ...rest }: CellRendererProps<Item>) {
+      return (
+        <View
+          {...(rest as object)}
+          onLayout={(e: LayoutChangeEvent) => {
+            (onLayout as ((ev: LayoutChangeEvent) => void) | undefined)?.(e);
+            if (isHeaderRef.current(index)) headerTops.current.set(index, e.nativeEvent.layout.y);
+          }}
+        >
+          {children}
+        </View>
+      );
+    }
+    return SmartListCell;
+  }, []);
 
   // Hand the filter and scroll offset back (debounced by the caller's store being cheap).
   useEffect(() => { onStateChange?.(f.filter, offset.current); }, [f.filter]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -205,16 +210,12 @@ export function SmartList({
     if (showIndustries) {
       const pin = chipsY != null && y > headerY + chipsY;
       setPinned(pin);
-      // The section under the pinned row's bottom edge is the current one. With
-      // fixed rows the offsets are exact; otherwise viewability is the fallback.
-      if (pin && fixedRows) {
-        // List offset at the bottom edge of the pinned chip row.
-        setCurrentGroup(currentSectionAt(offsets, sectionOf, y + pinTop + chipsH - (headerY + headerHeight)));
-      }
+      // The section whose header has reached the pinned row's bottom edge (content offset y + pinTop + chipsH).
+      if (pin) setCurrentGroup(pinnedSectionAt(headerTops.current, y + pinTop + chipsH));
     }
     else setCompact(y > headerHeight && (chrome ? chrome.state.direction !== 'up' : down));
     onScrollExtra?.(e);
-  }, [headerHeight, onScrollExtra, showIndustries, chipsY, headerY, fixedRows, pinTop, chipsH, offsets, sectionOf, chrome]);
+  }, [headerHeight, onScrollExtra, showIndustries, chipsY, headerY, fixedRows, pinTop, chipsH, chrome]);
   const onScrollEnd = useCallback(() => { onStateChange?.(f.filter, offset.current); }, [onStateChange, f.filter]);
 
   const toggleGroup = useCallback((group: string) => {
@@ -329,8 +330,7 @@ export function SmartList({
         onMomentumScrollEnd={() => { chrome?.onMomentumScrollEnd(); onScrollEnd(); }}
         onScrollEndDrag={() => { chrome?.onScrollEndDrag(); onScrollEnd(); }}
         onContentSizeChange={onContentSizeChange}
-        onViewableItemsChanged={onViewableItemsChanged}
-        viewabilityConfig={viewabilityConfig}
+        CellRendererComponent={CellRenderer}
         scrollEventThrottle={32}
         initialNumToRender={14}
         maxToRenderPerBatch={20}
