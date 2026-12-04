@@ -1,3 +1,10 @@
+## 0.45.0
+
+- `mobile/valuation/lenses`: the trend / options / volume lens parser all three apps carried, as one superset: TW `chips` (five-day institutional flow, streaks, margin) and Options `options.volatility` + `ivRank` read as `unknown` / `null` when a payload has none.
+- `mobile/valuation/zone-keys`: `ZONE_LABEL_KEY`, `ZONE_SHORT_KEY`.
+- `ValuationBandChart` (kit): the price-over-model-range chart. The app passes `formatPrice` (US `$`, TW none), `zoneColor` (TW's palette differs), `formatNumber` and `formatDate`; payload days render in UTC. Kit strings `valuationPro.chart.*`, `valuationPro.gapVsMedian`, `valuationPro.zone.*`.
+- `AdNoticeOverlay` and `AdFreeSheetView` (kit): the "ad coming up" notice and the shell around the native RevenueCat Paywall, unchanged in look. `AdFreeSheetView` takes `bottomInset` and `successColor` from the app. Kit strings `adNotice.upcoming`, `adFree.*`.
+
 ## 0.44.0
 
 - `SwipeToDeleteCard` (kit): the swipe-left delete row all three apps carried. Button mode reveals a fixed action; `swipeToConfirm` fills the row and calls `onDelete(resetSwipe)` so the row stays red until the caller cancels or removes the item. The app passes its destructive surface as `actionColor`; the label is white (TW light used dark text on red, which read worse). Kit string `common.delete`. The card's own text stays readable to VoiceOver (Options had labelled the whole card "Close").
