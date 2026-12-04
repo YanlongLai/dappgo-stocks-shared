@@ -72,7 +72,16 @@ export interface ScrollChrome {
   goBack: () => void;
 }
 
-export function useScrollChrome(): ScrollChrome {
+export interface ScrollChromeOptions {
+  /**
+   * Top inset iOS adds to the scroll view (contentInsetAdjustmentBehavior
+   * "automatic"): the resting top is at y = -topInset, so 「回到頂部」 goes there.
+   * Default 0.
+   */
+  topInset?: number;
+}
+
+export function useScrollChrome({ topInset = 0 }: ScrollChromeOptions = {}): ScrollChrome {
   const ref = useRef<Scrollable | null>(null);
   const [state, setState] = useState<ChromeState>(INITIAL_CHROME);
   const [viewport, setViewport] = useState(0);
@@ -156,12 +165,12 @@ export function useScrollChrome(): ScrollChrome {
     programmatic.current = true;
     const { jumpTo } = scrollToTopPlan(from, viewport);
     if (jumpTo !== null) scrollTo(ref.current, jumpTo, false);
-    scrollTo(ref.current, 0, true);
+    scrollTo(ref.current, topInset > 0 ? -topInset : 0, true);
     offerReturn(from);
     restY.current = 0;
     setState((s) => ({ ...s, showTop: false, direction: 'up' }));
     setTimeout(() => { programmatic.current = false; }, 700);
-  }, [viewport, offerReturn]);
+  }, [viewport, offerReturn, topInset]);
 
   const goBack = useCallback(() => {
     const y = returnTo;
@@ -388,12 +397,14 @@ export const ScreenScroll = React.forwardRef<ScrollView, ScrollViewProps & {
   /** Lets the screen reach the chrome (e.g. JS tab re-tap → scrollToTop). */
   chromeRef?: React.MutableRefObject<ScrollChrome | null>;
   returnTop?: number;
+  /** Top inset iOS adds (contentInsetAdjustmentBehavior "automatic"); see ScrollChromeOptions. */
+  topInset?: number;
   /** Told when 「↑」 takes the floating slot, so a screen-level CTA elsewhere can step aside. */
   onShowTopChange?: (showTop: boolean) => void;
   /** Wrap the scroll view (e.g. Animated.ScrollView for a collapsible header). */
   ScrollComponent?: React.ComponentType<ScrollViewProps & { ref?: unknown }>;
-}>(function ScreenScroll({ theme, labels, bottom, cta, compactTitle, returnTop, chromeRef, onShowTopChange, ScrollComponent, onScroll, onLayout, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd, onScrollToTop, onContentSizeChange, style, ...rest }, forwarded) {
-  const chrome = useScrollChrome();
+}>(function ScreenScroll({ theme, labels, bottom, cta, compactTitle, returnTop, topInset, chromeRef, onShowTopChange, ScrollComponent, onScroll, onLayout, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd, onScrollToTop, onContentSizeChange, style, ...rest }, forwarded) {
+  const chrome = useScrollChrome({ topInset });
   if (chromeRef) chromeRef.current = chrome;
   const [suppressed, setSuppressed] = useState(false);
   // Regions (e.g. the chart card) the slot must not cover: 「↑」 hides while one is under it.
