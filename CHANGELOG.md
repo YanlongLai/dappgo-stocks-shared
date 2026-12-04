@@ -1,3 +1,7 @@
+## 0.42.0
+
+- Settings parts each app carried as an identical copy: `AnalyticsIdLine` (analytics instance id with Copy at the bottom of About), `AppUserIdRow` (purchases App User ID, tap to copy, confirms in the app modal), `FollowDappGoCard` (Follow DappGo links, 44-pt rows as Options had) and `SwitchRow` (labelled switch with switch role and checked state, as Options had). App wiring comes in as props: `loadId`, `copy` (expo-clipboard), `onOpen(link)` (open + log). Kit strings `about.analyticsId*`, `settings.appUserId*`, `settings.follow*`.
+
 ## 0.41.2
 
 - `SmartList`: the pinned section title now follows the measured position of each section header cell (`CellRendererComponent` layout), for fixed and self-sizing rows alike. 0.41.1 removed the early switch, but positions still came from estimated heights (fixed rows) or from the first "viewable" item hidden under the pinned bar (self-sizing rows, e.g. TW Signals), so on Android the title could lag a section behind. `pinnedSectionAt()` is the pure rule; `currentSectionAt()` is removed.
