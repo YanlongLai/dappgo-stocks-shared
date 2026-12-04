@@ -53,3 +53,14 @@ test('storage or apply failures never throw into the app', async () => {
   await expect(tester.setTester(true)).resolves.toBeUndefined();
   expect(tester.isTester()).toBe(true);
 });
+
+test('listeners see the label already applied', async () => {
+  const { storage } = memoryStorage();
+  let label = 'production';
+  const tester = createTesterDevice({ storage: () => storage, apply: (on) => { label = on ? 'internal' : 'production'; } });
+  const seen: string[] = [];
+  tester.subscribe(() => seen.push(label));
+  await tester.setTester(true);
+  await tester.setTester(false);
+  expect(seen).toEqual(['internal', 'production']);
+});

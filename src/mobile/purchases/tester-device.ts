@@ -39,12 +39,15 @@ export function createTesterDevice(deps: { storage: () => Storage; apply: (on: b
     await hydrate();
     if (next === on) return;
     on = next;
+    // Apply first (the label changes synchronously; a RevenueCat re-tag continues in the background),
+    // so listeners that read the label see the new value.
+    const applying = applySafely(next);
     notify();
     try {
       if (next) await deps.storage().setItem(TESTER_DEVICE_KEY, '1');
       else await deps.storage().removeItem(TESTER_DEVICE_KEY);
     } catch { /* this launch still uses the new value */ }
-    await applySafely(next);
+    await applying;
   }
 
   return {
