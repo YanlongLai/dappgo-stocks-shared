@@ -13,9 +13,9 @@
  * themselves and are recognised from the offset; JS tabs call `scrollToTop`
  * through `useScrollToTop`. Each then offers 「回到剛才」 for 3 seconds.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import React, { cloneElement, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import {
-  Animated, Keyboard, Pressable, ScrollView, StyleSheet, Text, View,
+  Animated, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View,
   type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps, type TextStyle,
 } from 'react-native';
 import {
@@ -24,8 +24,10 @@ import {
 } from '../../mobile/scroll/scroll-chrome';
 import { tapHaptic } from '../tiles/PressableCard';
 import { FloatingSlotContext, type Measurable } from './FloatingSlotContext';
+import { systemSafeAreaPlan, type SystemSafeArea } from './system-safe-area';
 
 export { FloatingSlotContext, type FloatingSlotControl, type Measurable } from './FloatingSlotContext';
+export { systemSafeAreaPlan, type SystemSafeArea, type SystemSafeAreaPlan } from './system-safe-area';
 
 function measure(target: Measurable): Promise<WinRect> {
   return new Promise((resolve) => {
@@ -387,6 +389,24 @@ export function ScrollChromeOverlay({ chrome, theme, labels, bottom, cta, compac
   );
 }
 
+type RefreshElement = ReactElement<{ progressViewOffset?: number }>;
+
+/** Applies systemSafeAreaPlan to the ScrollView props (see ScreenScroll.systemSafeArea). */
+function applySystemSafeArea<P extends ScrollViewProps>(safeArea: SystemSafeArea | undefined, props: P): P {
+  const { contentContainerStyle, refreshControl } = props;
+  const refresh = isValidElement(refreshControl) ? (refreshControl as RefreshElement) : null;
+  const plan = safeArea ? systemSafeAreaPlan(Platform.OS, safeArea, contentContainerStyle, refresh?.props.progressViewOffset) : null;
+  if (!plan) return props;
+  return {
+    ...props,
+    contentInsetAdjustmentBehavior: plan.contentInsetAdjustmentBehavior,
+    contentContainerStyle: plan.contentContainerStyle,
+    refreshControl: refresh && plan.progressViewOffset !== undefined
+      ? cloneElement(refresh, { progressViewOffset: plan.progressViewOffset })
+      : refreshControl,
+  };
+}
+
 /** A ScrollView with the scroll chrome built in. Only this view takes the iOS status-bar tap. */
 export const ScreenScroll = React.forwardRef<ScrollView, ScrollViewProps & {
   theme: ScrollChromeTheme;
@@ -399,11 +419,21 @@ export const ScreenScroll = React.forwardRef<ScrollView, ScrollViewProps & {
   returnTop?: number;
   /** Top inset iOS adds (contentInsetAdjustmentBehavior "automatic"); see ScrollChromeOptions. */
   topInset?: number;
+  /**
+   * Full-screen pages: the safe areas the screen's padding includes. On iOS the
+   * system then adds them ("automatic") and they are taken out of
+   * contentContainerStyle's top/bottom padding and the RefreshControl's
+   * progressViewOffset; topInset follows. Android keeps "never" and the padding.
+   * Screens write their padding as if they owned the safe areas.
+   */
+  systemSafeArea?: SystemSafeArea;
   /** Told when 「↑」 takes the floating slot, so a screen-level CTA elsewhere can step aside. */
   onShowTopChange?: (showTop: boolean) => void;
   /** Wrap the scroll view (e.g. Animated.ScrollView for a collapsible header). */
   ScrollComponent?: React.ComponentType<ScrollViewProps & { ref?: unknown }>;
-}>(function ScreenScroll({ theme, labels, bottom, cta, compactTitle, returnTop, topInset, chromeRef, onShowTopChange, ScrollComponent, onScroll, onLayout, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd, onScrollToTop, onContentSizeChange, style, ...rest }, forwarded) {
+}>(function ScreenScroll({ theme, labels, bottom, cta, compactTitle, returnTop, topInset: topInsetProp, systemSafeArea, chromeRef, onShowTopChange, ScrollComponent, onScroll, onLayout, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd, onScrollToTop, onContentSizeChange, style, ...restProps }, forwarded) {
+  const rest = applySystemSafeArea(systemSafeArea, restProps);
+  const topInset = systemSafeArea ? (Platform.OS === 'ios' ? systemSafeArea.top : 0) : topInsetProp;
   const chrome = useScrollChrome({ topInset });
   if (chromeRef) chromeRef.current = chrome;
   const [suppressed, setSuppressed] = useState(false);
