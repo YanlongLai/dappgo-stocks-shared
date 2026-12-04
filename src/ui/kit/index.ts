@@ -44,6 +44,7 @@ export {
 export { LoadingOverlay, overlayScale, LOADING_FADE_OUT_MS, type LoadingOverlayProps } from './LoadingOverlay';
 export { AppStartupSurface, STARTUP_REVEAL_MS, type AppStartupSurfaceProps } from './AppStartupSurface';
 export { PoweredByDappGo } from './PoweredByDappGo';
+export { AnalyticsIdLine, AppUserIdRow, SwitchRow, type CopyText } from './SettingsParts';
 export { AiSummaryTile, estimateReadMinutes, OFFER_RECHECK_MS, OFFER_RECHECK_TIMES, type AiSummaryTileProps, type AiSummaryReveal, type AiSummaryBodyStyles } from './AiSummaryTile';
 export { DappGoModal, DappGoModalHost, type DappGoModalProps } from './Modal';
 export {

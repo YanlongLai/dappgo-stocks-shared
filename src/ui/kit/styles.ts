@@ -9,6 +9,14 @@ import { TILE_ROW_MIN_HEIGHT, TILE_TYPE } from '../../tokens/tile-type';
 // ── Strings and scale ───────────────────────────────────────────────────────
 
 export const UI_STRINGS_EN = {
+  'about.analyticsId': "Analytics ID: {id}",
+  'about.analyticsIdCopy': "Copy",
+  'about.analyticsIdCopied': "Copied",
+  'settings.appUserId': "App User ID",
+  'settings.appUserIdUnavailable': "Unavailable",
+  'settings.appUserIdCopyHint': "Double-tap to copy",
+  'settings.appUserIdCopiedTitle': "Copied",
+  'settings.appUserIdCopied': "App User ID copied to the clipboard.",
   'aiSummary.collapse': "Fold AI summary",
   'aiSummary.hideFull': "Hide full text",
   'aiSummary.keyPoints': "Key points",
