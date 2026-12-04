@@ -1,3 +1,9 @@
+## 0.44.0
+
+- `SwipeToDeleteCard` (kit): the swipe-left delete row all three apps carried. Button mode reveals a fixed action; `swipeToConfirm` fills the row and calls `onDelete(resetSwipe)` so the row stays red until the caller cancels or removes the item. The app passes its destructive surface as `actionColor`; the label is white (TW light used dark text on red, which read worse). Kit string `common.delete`. The card's own text stays readable to VoiceOver (Options had labelled the whole card "Close").
+- `mobile/favorites/labels` `favoritesLabels(t, formatters, zoneKey)`: the 我的最愛 label set, identical in all three apps.
+- `mobile/personalization/for-you-refresh` `refreshForYou()`: the 今日提醒 roll-and-compare step (favorites + often viewed → stored two-day marks → changes), with storage injected.
+
 ## 0.43.0
 
 - `PriceTrendChart` (+ `recentCloses`, `chartDomain`): the 30-day trend chart at the top of the stock page, which US and TW carried as identical copies (with an identical test). The app passes its number formatter (`formatNumber`) and its three alert-line colours (`alertColors`); strings `chart.trend.*` are kit strings.

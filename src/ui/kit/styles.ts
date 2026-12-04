@@ -52,6 +52,7 @@ export const UI_STRINGS_EN = {
   'brand.poweredBy': 'Powered by',
   'common.back': 'Back',
   'common.close': 'Close',
+  'common.delete': 'Delete',
   'common.loading': 'Loading…',
   'common.showExplanation': 'Show explanation',
 } as const;
