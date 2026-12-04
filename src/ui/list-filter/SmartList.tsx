@@ -168,18 +168,17 @@ export function SmartList({
   // Measured top of every rendered section header cell (content offsets). Heights
   // are estimates before layout (and differ per platform/font), so the pinned
   // title follows the real positions instead.
-  const headerTops = useRef(new Map<number, number>());
-  useEffect(() => { headerTops.current = new Map(); }, [rowsAndGroups]);
-  const isHeaderRef = useRef<(index: number) => boolean>(() => false);
-  isHeaderRef.current = (index) => rowsAndGroups[index]?.type === 'group';
+  // Keyed by item key, not index: the list array is rebuilt on every data/filter change,
+  // and cells that did not move never report their layout again.
+  const headerTopsByKey = useRef(new Map<string, number>());
   const CellRenderer = useMemo(() => {
-    function SmartListCell({ index, onLayout, children, ...rest }: CellRendererProps<Item>) {
+    function SmartListCell({ item, onLayout, children, ...rest }: CellRendererProps<Item>) {
       return (
         <View
           {...(rest as object)}
           onLayout={(e: LayoutChangeEvent) => {
             (onLayout as ((ev: LayoutChangeEvent) => void) | undefined)?.(e);
-            if (isHeaderRef.current(index)) headerTops.current.set(index, e.nativeEvent.layout.y);
+            if (item?.type === 'group') headerTopsByKey.current.set(item.key, e.nativeEvent.layout.y);
           }}
         >
           {children}
@@ -211,11 +210,18 @@ export function SmartList({
       const pin = chipsY != null && y > headerY + chipsY;
       setPinned(pin);
       // The section whose header has reached the pinned row's bottom edge (content offset y + pinTop + chipsH).
-      if (pin) setCurrentGroup(pinnedSectionAt(headerTops.current, y + pinTop + chipsH));
+      if (pin) {
+        const tops = new Map<number, number>();
+        rowsAndGroups.forEach((it, index) => {
+          const top = it.type === 'group' ? headerTopsByKey.current.get(it.key) : undefined;
+          if (top != null) tops.set(index, top);
+        });
+        setCurrentGroup(pinnedSectionAt(tops, y + pinTop + chipsH));
+      }
     }
     else setCompact(y > headerHeight && (chrome ? chrome.state.direction !== 'up' : down));
     onScrollExtra?.(e);
-  }, [headerHeight, onScrollExtra, showIndustries, chipsY, headerY, fixedRows, pinTop, chipsH, chrome]);
+  }, [headerHeight, onScrollExtra, showIndustries, chipsY, headerY, fixedRows, pinTop, chipsH, chrome, rowsAndGroups]);
   const onScrollEnd = useCallback(() => { onStateChange?.(f.filter, offset.current); }, [onStateChange, f.filter]);
 
   const toggleGroup = useCallback((group: string) => {
