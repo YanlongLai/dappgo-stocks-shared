@@ -1,3 +1,7 @@
+## 0.32.0
+
+- `ScreenScroll` / `useScrollChrome`: a `topInset` option. When iOS adds the top safe area to a scroll view (`contentInsetAdjustmentBehavior="automatic"`), the resting top is y = -topInset, so 「回到頂部」 now scrolls there instead of y = 0, which left the first 62 pt under the header. Default 0 keeps the old behaviour. (Options dashboard blank-band fix.)
+
 ## 0.28.0
 
 - `LoadingOverlay`: the cold-start loading layer (wordmark that breathes, gold underline sweep, tagline) that each app carried. It now runs on React Native `Animated` with the native driver instead of Reanimated, so the kit gains no dependency. It respects Reduce Motion, fades out over 320 ms, then unmounts. It is a polite progress region for screen readers and ignores touches while fading. Sizes follow the reading scale; the mark grows up to 1.25× on wide screens (`overlayScale`), and `viewportWidth` lets foldables pass their pane width.
