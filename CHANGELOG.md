@@ -1,3 +1,9 @@
+## 0.41.0
+
+- `AiSummaryTile`: the AI summary tile each app carried as a near-identical `AiSummarySection` (with near-identical tests). One tile with a label, a one-line teaser over a faded placeholder (no AI text is mounted before the reveal) and one explicit button; when a rewarded ad is ready the button says "Watch ad to unlock" and the ad starts only from that tap. Readiness is rechecked every 2 s, at most 30 times. After the reveal the tile unfolds (320 ms, instant with Reduce Motion) and folds back; a new identity, language or text closes it at once, and a late reward completion for old content cannot open new content. Chinese summaries open on up to three key points with the full text one tap further.
+- The app keeps its ad and purchase wiring: `reveal` ({ offersAd, request, onRevealed } — the app's ad module or adapter), `removeAds` (read at tap time; null when purchases are off), `removeAdsLink`, `footer` (content-language note) and `renderBody` (the app's markdown renderer). The kit imports no ad module; the ad-policy-guarded files are unchanged.
+- Kit strings `aiSummary.*` (English defaults; apps translate through their own keys).
+
 ## 0.40.0
 
 - `TapHint`: the tap affordance on every tappable card (kit `Tile`, `ActionCard`, signals, options-flow and favorites cards) is now a 22-pt dot tinted with the app's accent (14 % on dark cards, 10 % on light) with an accent chevron, instead of a grey 「›」 glyph. The chevron nudges 1.5 pt right while the card is pressed. It stays decorative: hidden from screen readers, never takes the touch, and overhangs its row by 3 pt so rows keep their height. `color` is now optional and means the accent (default: the kit theme's accent); callers no longer pass `textMuted`. `tapHintFill()`, `TAP_HINT_SIZE`, `TAP_HINT_NUDGE` are exported.
