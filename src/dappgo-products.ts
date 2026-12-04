@@ -15,7 +15,7 @@ export const DAPPGO_PRODUCTS = [
     icon: 'trending-up-outline',
     ios: 'https://apps.apple.com/app/id6768116720',
     android: 'https://play.google.com/store/apps/details?id=com.dappgo.optionsapp',
-    web: 'https://options.dappgo.com/us/',
+    web: 'https://dappgo.com/options/',
   },
   {
     id: 'us-stocks',
@@ -27,7 +27,7 @@ export const DAPPGO_PRODUCTS = [
     icon: 'pulse-outline',
     ios: 'https://apps.apple.com/us/app/us-stocks/id6768116546',
     android: 'https://play.google.com/store/apps/details?id=com.dappgo.usstocksapp',
-    web: 'https://stocks.dappgo.com/us/',
+    web: 'https://dappgo.com/us-stocks/',
   },
   {
     id: 'tw-stocks',
@@ -39,21 +39,21 @@ export const DAPPGO_PRODUCTS = [
     icon: 'analytics-outline',
     ios: 'https://apps.apple.com/app/id6768116538',
     android: 'https://play.google.com/store/apps/details?id=com.dappgo.twstocksapp',
-    web: 'https://stocks.dappgo.com/tw/',
+    web: 'https://dappgo.com/tw-stocks/',
   },
 ] as const;
 
 export const DAPPGO_PROMOTION_COPY = {
   en: {
     title: 'More DappGo apps',
-    web: 'Web app',
+    web: 'Website',
     errorTitle: 'Unable to open link',
     errorMessage: 'Please try again or visit dappgo.com for all download links.',
     open: (name: string, destination: string) => `Open ${name} in ${destination}`,
   },
   zh: {
     title: '更多 DappGo App',
-    web: '網頁版',
+    web: '官方網站',
     errorTitle: '無法開啟連結',
     errorMessage: '請稍後再試，或前往 dappgo.com 查看下載連結。',
     open: (name: string, destination: string) => `在 ${destination} 開啟 ${name}`,
