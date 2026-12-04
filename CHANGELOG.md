@@ -4,6 +4,7 @@
 - `mobile/purchases/testing/fake-revenuecat` `createFakeRevenueCat()`: one in-memory RevenueCat for every app's tests (scripted success, late grant, cancel 1, pending 20, receipt 8, network 10, restore, refund, stale cache). It has no payment path.
 - Contract tests: each app profile × iOS/Android × every test-or-real label (`dev`, `test_device`, `internal`, `testflight`, `production`).
 - Kit `ProPurchaseCardView`, `RemoveAdsLinkView`, `RemoveAdsStripView`, `AdFreeNudgeCardView`: the Settings Pro card, the "Remove ads" link/strip and the post-interstitial card, unchanged in look; the app keeps the allowed-device check and what a tap opens. Kit strings `adFree.removeAdsLink`, `adFree.nudge*`, `pro.settings*`, `valuationPro.locked.cta`.
+- `mobile/purchases/tester-device` `createTesterDevice({ storage, apply })`: the hidden "team phone" switch (Developer tools), saved on the device; `apply` is `setTesterDevice` from @dappgo/revenuecat-env 0.2.0, so the phone is `internal` in RevenueCat and analytics.
 - `release/purchases-config` (CommonJS, `dappgo-stocks-shared/release/purchases-config`): the purchase release key gate (appl_/goog_ keys; Test Store and placeholder keys refused).
 - `release/revenuecat-config` + `scripts/revenuecat-snapshot.mjs`: read-only check that production RevenueCat (apps, entitlements, current and `pro` offerings) matches what the app sells and unlocks.
 
