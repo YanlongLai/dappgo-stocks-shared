@@ -26,3 +26,27 @@ describe('backWithHaptic', () => {
     expect(haptics.lightHaptic).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('backWithHaptic with a home route', () => {
+  const stack = (canGoBack: boolean) => ({ back: jest.fn(), replace: jest.fn(), canGoBack: () => canGoBack });
+
+  it('goes back when there is a previous screen', () => {
+    const router = stack(true);
+    backWithHaptic(router, '/home')();
+    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('goes home when the screen was opened first (notification or link)', () => {
+    const router = stack(false);
+    backWithHaptic(router, '/home')();
+    expect(router.replace).toHaveBeenCalledWith('/home');
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it('still goes back when no home route is given', () => {
+    const router = stack(false);
+    backWithHaptic(router)();
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+});
