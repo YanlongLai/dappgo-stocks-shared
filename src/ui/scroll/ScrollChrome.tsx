@@ -22,6 +22,8 @@ import {
   CHROME_ANIM_MS, INITIAL_CHROME, RETURN_PILL_MS, TOP_SLOP, isExternalReturnToTop, nextChrome, scrollToTopPlan, slotBlocked, slotRect,
   type ChromeState, type WinRect,
 } from '../../mobile/scroll/scroll-chrome';
+import { HEADER_ROW_HEIGHT } from '../kit/header-scroll';
+import { BackButton } from '../kit/IconButton';
 import { tapHaptic } from '../tiles/PressableCard';
 import { FloatingSlotContext, type Measurable } from './FloatingSlotContext';
 import { systemSafeAreaPlan, type SystemSafeArea } from './system-safe-area';
@@ -306,7 +308,11 @@ export function FloatingPill({ label, onPress, theme, accessibilityHint, testID 
   );
 }
 
-/** Thin bar pinned at the top of a sub-page once its large title has scrolled away. */
+/**
+ * Bar pinned at the top of a sub-page once its large title has scrolled away.
+ * Same row height, inset and round back button as the kit's ScreenHeader, so
+ * the back control does not change shape or place while the page scrolls.
+ */
 export function CompactTitleBar({ title, onBack, onTitlePress, top, theme, labels, testID = 'scroll-chrome-title' }: {
   title: string;
   onBack?: () => void;
@@ -319,9 +325,9 @@ export function CompactTitleBar({ title, onBack, onTitlePress, top, theme, label
   return (
     <View style={[styles.bar, { paddingTop: top, backgroundColor: theme.background, borderBottomColor: theme.border }]} testID={testID}>
       {onBack ? (
-        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={labels.back} hitSlop={12} style={styles.barBack} testID={`${testID}-back`}>
-          <Text style={[styles.barChevron, { color: theme.accent }]} accessible={false}>‹</Text>
-        </Pressable>
+        <View style={styles.barBack}>
+          <BackButton onPress={onBack} accessibilityLabel={labels.back} testID={`${testID}-back`} />
+        </View>
       ) : <View style={styles.barBack} />}
       <Pressable onPress={onTitlePress} accessibilityRole="button" accessibilityHint={labels.backToTop} style={styles.barTitleWrap} testID={`${testID}-text`}>
         <Text style={[theme.text.body, styles.barTitle, { color: theme.textHeading }]} numberOfLines={1} maxFontSizeMultiplier={1.4}>{title}</Text>
@@ -517,9 +523,8 @@ const styles = StyleSheet.create({
   },
   pillText: { fontWeight: '700' },
   barWrap: { position: 'absolute', top: 0, left: 0, right: 0 },
-  bar: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, minHeight: 44 },
-  barBack: { width: 48, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  barChevron: { fontSize: 30, lineHeight: 34, fontWeight: '300' },
+  bar: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12 },
+  barBack: { width: 68, height: HEADER_ROW_HEIGHT, alignItems: 'flex-start', justifyContent: 'center' },
   barTitleWrap: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   barTitle: { fontWeight: '700' },
 });
