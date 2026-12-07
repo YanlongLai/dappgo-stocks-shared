@@ -39,6 +39,11 @@ export const IconButton = memo(function IconButton({
 export interface BackButtonProps {
   accessibilityLabel: string;
   onPress: () => void;
+  /**
+   * Set false where Liquid Glass cannot draw (inside a fading layer it shows
+   * the chevron with no circle): the solid `surface` circle is used instead.
+   */
+  glass?: boolean;
   testID?: string;
 }
 
@@ -46,11 +51,11 @@ export interface BackButtonProps {
  * Round back button: Liquid Glass when the app provides it on iOS and Reduce
  * Transparency is off, otherwise the `surface` icon button. Mirrors for RTL.
  */
-export const BackButton = memo(function BackButton({ accessibilityLabel, onPress, testID = 'nav-back-button' }: BackButtonProps) {
+export const BackButton = memo(function BackButton({ accessibilityLabel, onPress, glass = true, testID = 'nav-back-button' }: BackButtonProps) {
   const theme = useUITheme();
   const reduceTransparency = useReduceTransparency();
   const chevron = I18nManager.isRTL ? 'chevron-forward' : 'chevron-back';
-  if (theme.glass == null || Platform.OS !== 'ios' || reduceTransparency) {
+  if (!glass || theme.glass == null || Platform.OS !== 'ios' || reduceTransparency) {
     return <IconButton icon={chevron} iconSize={24} accessibilityLabel={accessibilityLabel} onPress={onPress} testID={testID} />;
   }
   return (

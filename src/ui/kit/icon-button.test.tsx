@@ -41,4 +41,12 @@ describe('BackButton', () => {
     await act(async () => {});
     expect(screen.queryByTestId('glass')).toBeNull();
   });
+
+  it('draws the solid circle when glass is turned off for a place it cannot draw', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceTransparencyEnabled').mockResolvedValue(false);
+    renderWithTheme(<BackButton glass={false} accessibilityLabel="Back" onPress={jest.fn()} />, { glass });
+    await act(async () => {});
+    expect(screen.queryByTestId('glass')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Back' })).toHaveStyle({ width: 44, height: 44, borderRadius: 22 });
+  });
 });
