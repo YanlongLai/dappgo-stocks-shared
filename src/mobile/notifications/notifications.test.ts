@@ -1,4 +1,4 @@
-import { createBackgroundCheck } from './background-check';
+import { createBackgroundCheck, withZeroDelayTimers } from './background-check';
 import { createNewItemNotifier, dashboardReportDate } from './new-item-notifier';
 import { createPushOptIn, shouldOfferPushOptIn, type PushOptInState } from './push-opt-in';
 import { createPushRegistration, prefsPatch } from './push-registration';
@@ -477,6 +477,39 @@ describe('background check', () => {
     const bad = background({ run: async () => { throw new Error('network'); } });
     bad.check.define();
     expect(await bad.defined.get('dappgo-test')!({})).toBe('failed');
+  });
+
+  test('Android: a check that waits on a zero-delay timer finishes although timers are paused', async () => {
+    // A paused host: the real timer never fires. The built-in fetch resolves inside setTimeout(…, 0).
+    const paused = jest.spyOn(globalThis, 'setTimeout').mockImplementation((() => 0) as unknown as typeof setTimeout);
+    try {
+      const fetchLike = () => new Promise<string>((resolve) => { setTimeout(() => resolve('data'), 0); });
+      const android = background({ platform: 'android', run: async () => fetchLike() });
+      android.check.define();
+      expect(await android.defined.get('dappgo-test')!({})).toBe('success');
+      expect(globalThis.setTimeout).toBe(paused); // restored to what it was
+    } finally { paused.mockRestore(); }
+  });
+
+  test('zero-delay timers become microtasks; real delays and overlapping runs keep the original timer', async () => {
+    const calls: Array<[unknown, unknown]> = [];
+    const original = (handler: unknown, delay?: number) => { calls.push([typeof handler, delay]); return 7; };
+    const scope = { setTimeout: original as (...args: any[]) => unknown };
+    let ran = '';
+    const inner = withZeroDelayTimers(async () => {
+      expect(scope.setTimeout(() => { ran += 'a'; })).toBe(0);
+      expect(scope.setTimeout((x: string) => { ran += x; }, 0, 'b')).toBe(0);
+      expect(scope.setTimeout(() => { ran += 'late'; }, 15000)).toBe(7);
+      await withZeroDelayTimers(async () => undefined, scope);
+      expect(scope.setTimeout).not.toBe(original); // still patched while the outer run is going
+      await Promise.resolve();
+      return ran;
+    }, scope);
+    expect(await inner).toBe('ab');
+    expect(calls).toEqual([['function', 15000]]);
+    expect(scope.setTimeout).toBe(original);
+    await expect(withZeroDelayTimers(async () => { throw new Error('x'); }, scope)).rejects.toThrow('x');
+    expect(scope.setTimeout).toBe(original);
   });
 
   test('registers once at 15 minutes, even when started twice at the same moment', async () => {

@@ -37,3 +37,10 @@ Number RPG already has its own adapter-based reminder system (lives full, expedi
 a 3-hour gap) on a newer Expo SDK. Its planner is game logic and stays in the game. `service` has the
 same shape as its adapter (schedule at a date with an id, cancel by id, permission), so it can move
 onto `service` and the fake when that code is next touched; nothing forces it now.
+
+## Android background note
+
+While the app is in the background but still alive, React Native pauses JS timers. `background-check`
+runs the task with zero-delay timers as microtasks so the built-in fetch still resolves. Anything in a
+check that waits on a real delay (a retry back-off) still waits until the app is opened: keep checks
+to one attempt.

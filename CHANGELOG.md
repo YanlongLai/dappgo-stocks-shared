@@ -1,3 +1,7 @@
+## 0.47.1
+
+- `mobile/notifications/background-check`: on Android the periodic check now finishes when the app is in the background but still alive. React Native pauses JS timers there and the built-in fetch resolves inside `setTimeout(…, 0)`, so every app's check fetched its data and then hung without notifying. The task now runs with zero-delay timers as microtasks (`withZeroDelayTimers`); real delays are untouched and iOS is unchanged. No app code change needed.
+
 ## 0.47.0
 
 Notification kit (`mobile/notifications/*`): one notification stack for every app. It has no native imports: each app hands in expo-notifications, expo-task-manager and its gateway, so it works across library versions and in apps without server push.
