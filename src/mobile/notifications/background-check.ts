@@ -20,6 +20,38 @@ type BackgroundTaskLike = {
 
 export const BACKGROUND_CHECK_MINIMUM_INTERVAL_MINUTES = 15;
 
+type TimerScope = { setTimeout: (...args: any[]) => unknown };
+let patchDepth = 0;
+let originalSetTimeout: TimerScope['setTimeout'] | null = null;
+
+/**
+ * Run `work` with zero-delay timers turned into microtasks.
+ *
+ * Why: on Android, while the app is in the background but still alive, React Native pauses JS
+ * timers. The built-in fetch hands back its response inside `setTimeout(…, 0)`, so a background
+ * check fetched its data and then waited forever (found on device, 2026-12-06). Zero-delay timers
+ * only mean "right after this", so running them as microtasks keeps their meaning. Real delays
+ * (timeouts, back-off) are left alone. The original timer is restored when the last run ends.
+ */
+export async function withZeroDelayTimers<T>(work: () => Promise<T>, scope: TimerScope = globalThis as unknown as TimerScope): Promise<T> {
+  if (patchDepth++ === 0) {
+    const original = scope.setTimeout;
+    originalSetTimeout = original;
+    scope.setTimeout = (handler: unknown, delay?: number, ...args: unknown[]) => {
+      if (typeof handler === 'function' && !(Number(delay) > 0)) {
+        void Promise.resolve().then(() => (handler as (...a: unknown[]) => void)(...args));
+        return 0;
+      }
+      return original.call(scope, handler, delay, ...args);
+    };
+  }
+  try {
+    return await work();
+  } finally {
+    if (--patchDepth === 0 && originalSetTimeout) { scope.setTimeout = originalSetTimeout; originalSetTimeout = null; }
+  }
+}
+
 export type BackgroundCheckDeps<Result> = {
   taskName: string;
   platform: () => string;
@@ -41,7 +73,8 @@ export function createBackgroundCheck<Result>(deps: BackgroundCheckDeps<Result>)
     deps.taskManager.defineTask(deps.taskName, async ({ error }) => {
       if (error) return deps.backgroundTask.BackgroundTaskResult.Failed;
       try {
-        await deps.run();
+        // Android pauses JS timers in the background; see withZeroDelayTimers.
+        await (deps.platform() === 'android' ? withZeroDelayTimers(deps.run) : deps.run());
         return deps.backgroundTask.BackgroundTaskResult.Success;
       } catch {
         return deps.backgroundTask.BackgroundTaskResult.Failed;
