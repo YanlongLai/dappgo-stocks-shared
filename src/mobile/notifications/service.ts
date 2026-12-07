@@ -171,6 +171,17 @@ export function createNotificationService(deps: NotificationServiceDeps) {
   }
 
   /**
+   * Route the tap that launched the app (cold start), if any. `onOpened` already does this; call it
+   * directly only to wait for it. The same notification is never routed twice.
+   */
+  async function openLaunchNotification(onOpen: (data: NotificationData) => void): Promise<void> {
+    try {
+      const initial = await notifications()?.getLastNotificationResponseAsync?.();
+      if (initial) route(initial, onOpen);
+    } catch { /* no pending tap */ }
+  }
+
+  /**
    * Route notification taps to the app: the tap that launched the app (cold start) and every later
    * tap, each exactly once. Call once after the navigator has mounted. Returns the cleanup.
    */
@@ -183,12 +194,7 @@ export function createNotificationService(deps: NotificationServiceDeps) {
     if (!responded && n.addNotificationResponseReceivedListener) {
       responded = n.addNotificationResponseReceivedListener((response) => route(response, onOpen));
     }
-    void (async () => {
-      try {
-        const initial = await n.getLastNotificationResponseAsync?.();
-        if (initial) route(initial, onOpen);
-      } catch { /* no pending tap */ }
-    })();
+    void openLaunchNotification(onOpen);
     return () => {
       received?.remove(); responded?.remove();
       received = null; responded = null;
@@ -199,7 +205,7 @@ export function createNotificationService(deps: NotificationServiceDeps) {
     isAvailable: () => notifications() !== null,
     permission, permissionStatus, requestPermission,
     schedule, notify, cancel, cancelAll,
-    devicePushToken, ensureAndroidChannel, onOpened,
+    devicePushToken, ensureAndroidChannel, onOpened, openLaunchNotification,
   };
 }
 

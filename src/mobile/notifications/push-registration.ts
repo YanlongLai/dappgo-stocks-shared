@@ -20,7 +20,7 @@ export interface PushRegisterOptions {
 
 type SendResult = { status: 'sent' | 'queued' };
 
-export type PushRegistrationDeps<Device extends Record<string, unknown>> = {
+export type PushRegistrationDeps<Device extends object> = {
   service: NotificationService;
   platform: () => string;
   /** False while push registration is switched off for this build (privacy config). */
@@ -56,7 +56,7 @@ export function prefsPatch(
   return Object.keys(patch).length > 0 ? patch : null;
 }
 
-export function createPushRegistration<Device extends Record<string, unknown>>(deps: PushRegistrationDeps<Device>) {
+export function createPushRegistration<Device extends object>(deps: PushRegistrationDeps<Device>) {
   const log = deps.log ?? (() => undefined);
 
   /**
@@ -76,8 +76,8 @@ export function createPushRegistration<Device extends Record<string, unknown>>(d
     try {
       // Android 13+ POST_NOTIFICATIONS goes through the same permission call.
       await deps.service.ensureAndroidChannel();
-      let status = await deps.service.permissionStatus();
-      if (status !== 'granted' && prompt) status = await deps.service.requestPermission();
+      // One permission read per attempt: requestPermission reads first and prompts only when needed.
+      const status = prompt ? await deps.service.requestPermission() : await deps.service.permissionStatus();
       if (status !== 'granted') return 'denied';
 
       const token = await deps.service.devicePushToken();
