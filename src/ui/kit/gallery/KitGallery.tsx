@@ -96,6 +96,7 @@ function Samples() {
           { key: 'c', label: '融資一週增幅居前', met: false, verdict: 'edge', verdictLabel: '有效', hint: '回測中，之後 5 日報酬較低' },
           { key: 'd', label: '投信連買 3 日以上', met: false, verdict: 'reverse', verdictLabel: '反向' },
         ]}
+        market={{ title: '大盤環境', rows: [{ key: 'm', label: 'VIX 高於三個月 VIX', met: true, verdict: 'edge', verdictLabel: '有效', hint: '之後 20 日大盤報酬較高；回測僅 10 次' }] }}
         invalidation={{ label: '跌破後情況改變', value: '960.5 (-3.9%)', note: '依 2 倍日均波幅 (ATR)' }}
         footnote="標籤為引擎回測結果（截至 2026-12-03）。過去結果不代表未來走勢。"
         disclaimer="僅供研究參考，非投資建議。"

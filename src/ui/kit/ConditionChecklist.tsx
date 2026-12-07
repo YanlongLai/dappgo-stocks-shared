@@ -39,6 +39,12 @@ export interface ConditionChecklistCardProps {
   rows: readonly ConditionChecklistRow[];
   /** Spoken state of a row. */
   labels: { met: string; notMet: string };
+  /**
+   * Market-wide conditions, the same for every stock that day (e.g. VIX),
+   * shown as their own titled group above the stock's rows. They are not
+   * part of the "N of M" headline, which counts the stock's own conditions.
+   */
+  market?: { title: string; rows: readonly ConditionChecklistRow[] } | null;
   /** App-specific blocks (metrics, levels) between the headline and the list. */
   children?: ReactNode;
   /** The level at which the current picture stops holding. */
@@ -120,11 +126,32 @@ export const ConditionMetricRow = memo(function ConditionMetricRow({
 });
 
 function ConditionChecklistCardImpl({
-  title, asOf, rows, labels, children, invalidation, footnote, disclaimer, testID = 'signal-board',
+  title, asOf, rows, labels, market, children, invalidation, footnote, disclaimer, testID = 'signal-board',
 }: ConditionChecklistCardProps) {
   const theme = useUITheme();
   const s = useChecklistStyles(theme);
   const { colors } = theme;
+  const renderRow = (c: ConditionChecklistRow) => (
+    <View
+      key={c.key}
+      style={s.row}
+      testID={`${testID}-cond-${c.key}`}
+      accessible
+      accessibilityLabel={[c.label, c.met ? labels.met : labels.notMet, c.verdictLabel, c.hint].filter(Boolean).join(', ')}
+    >
+      {theme.icon({
+        name: c.met ? 'checkmark-circle' : 'ellipse-outline',
+        size: scaleSize(16, theme.readingScale),
+        color: c.met ? colors.accent : colors.textMuted,
+      })}
+      <View style={s.rowText}>
+        <Text style={[s.rowLabel, { color: c.met ? colors.textHeading : colors.textMuted }]}>{c.label}</Text>
+        {c.hint ? <Text style={s.small}>{c.hint}</Text> : null}
+      </View>
+      <Text style={[s.tag, (c.verdict === 'edge' || c.verdict === 'reverse') && s.tagStrong, { color: conditionVerdictColor(c.verdict, colors) }]}>{c.verdictLabel}</Text>
+    </View>
+  );
+
   return (
     <Card testID={`${testID}-card`}>
       <View style={s.headRow}>
@@ -134,30 +161,14 @@ function ConditionChecklistCardImpl({
 
       {children}
 
-      {rows.length > 0 ? (
-        <View style={s.block}>
-          {rows.map((c) => (
-            <View
-              key={c.key}
-              style={s.row}
-              testID={`${testID}-cond-${c.key}`}
-              accessible
-              accessibilityLabel={[c.label, c.met ? labels.met : labels.notMet, c.verdictLabel, c.hint].filter(Boolean).join(', ')}
-            >
-              {theme.icon({
-                name: c.met ? 'checkmark-circle' : 'ellipse-outline',
-                size: scaleSize(16, theme.readingScale),
-                color: c.met ? colors.accent : colors.textMuted,
-              })}
-              <View style={s.rowText}>
-                <Text style={[s.rowLabel, { color: c.met ? colors.textHeading : colors.textMuted }]}>{c.label}</Text>
-                {c.hint ? <Text style={s.small}>{c.hint}</Text> : null}
-              </View>
-              <Text style={[s.tag, (c.verdict === 'edge' || c.verdict === 'reverse') && s.tagStrong, { color: conditionVerdictColor(c.verdict, colors) }]}>{c.verdictLabel}</Text>
-            </View>
-          ))}
+      {market && market.rows.length > 0 ? (
+        <View style={s.block} testID={`${testID}-market`}>
+          <Text style={s.metricLabel}>{market.title}</Text>
+          {market.rows.map(renderRow)}
         </View>
       ) : null}
+
+      {rows.length > 0 ? <View style={s.block}>{rows.map(renderRow)}</View> : null}
 
       {invalidation ? (
         <View style={s.block} testID={`${testID}-invalidation`}>

@@ -59,6 +59,21 @@ export interface ConditionInvalidation {
   basis: string;
 }
 
+/** A market-wide condition: the same for every stock that day (e.g. VIX). */
+export interface MarketConditionItem<K extends string = string> extends ConditionItem<K> {
+  /** How many times the condition was true in the backtest; such conditions are rare. */
+  samples: number | null;
+  /** The backtest horizon in trading days. */
+  horizonDays: number | null;
+}
+
+export interface ConditionMarketView<K extends string = string> {
+  asOfDate: string | null;
+  conditions: MarketConditionItem<K>[];
+  /** The engine's market block, for app-specific numbers (VIX levels). */
+  raw: Record<string, unknown>;
+}
+
 export interface ConditionBoardRow<K extends string = string> {
   asOfDate: string | null;
   evidenceAsOf: string | null;
@@ -136,6 +151,42 @@ export function readConditionBoard<K extends string>(
     invalidation: readInvalidation(row.invalidation),
     raw: row,
   };
+}
+
+/**
+ * The block's optional market-wide part, or null when the payload has none,
+ * the block is a newer shape, or no condition the app has wording for is in it.
+ */
+export function readConditionMarket<K extends string>(
+  data: Record<string, unknown> | null | undefined,
+  keys: readonly K[],
+): ConditionMarketView<K> | null {
+  const block = asRecord(data?.signal_board);
+  if (!block) return null;
+  const version = finiteNumber(block.schema_version);
+  if (version != null && version > CONDITION_BOARD_SCHEMA_VERSION) return null;
+  const market = asRecord(block.market);
+  if (!market) return null;
+  const items = asRecord(market.checklist)?.items;
+  const byKey = new Map<string, Record<string, unknown>>();
+  if (Array.isArray(items)) {
+    for (const item of items) {
+      const r = asRecord(item);
+      if (r && typeof r.key === 'string' && !byKey.has(r.key)) byKey.set(r.key, r);
+    }
+  }
+  const conditions = readConditions(market.checklist, keys).map((c) => {
+    const r = byKey.get(c.key);
+    const samples = finiteNumber(r?.samples);
+    const horizon = finiteNumber(r?.horizon_days);
+    return {
+      ...c,
+      samples: samples != null && samples >= 0 ? Math.round(samples) : null,
+      horizonDays: horizon != null && horizon > 0 ? Math.round(horizon) : null,
+    };
+  });
+  if (conditions.length === 0) return null;
+  return { asOfDate: asString(market.as_of_date) ?? asString(block.as_of_date), conditions, raw: market };
 }
 
 /** Signed fixed-decimal string ("+2.4", "-3.9", "0.0"). */
