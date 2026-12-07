@@ -1,0 +1,79 @@
+import React from 'react';
+import { screen } from '@testing-library/react-native';
+import { ConditionBlock, ConditionChecklistCard, ConditionMetricRow, conditionVerdictColor, type ConditionChecklistRow } from './index';
+import { renderWithTheme, TEST_LIGHT_COLORS } from './testing';
+
+const rows: ConditionChecklistRow[] = [
+  { key: 'trend_up', label: 'Above 20- and 50-day averages', met: true, verdict: 'no_evidence', verdictLabel: 'No edge' },
+  { key: 'margin_rising', label: 'Margin balance up most', met: false, verdict: 'edge', verdictLabel: 'Has edge' },
+];
+const labels = { met: 'Met', notMet: 'Not met' };
+
+describe('ConditionChecklistCard', () => {
+  it('shows the headline, date and one spoken row per condition', () => {
+    renderWithTheme(<ConditionChecklistCard title="1 of 2 conditions met" asOf="2026-12-07" rows={rows} labels={labels} />);
+    expect(screen.getByTestId('signal-board-count').props.children).toBe('1 of 2 conditions met');
+    expect(screen.getByText('2026-12-07')).toBeTruthy();
+    expect(screen.getByTestId('signal-board-cond-trend_up').props.accessibilityLabel).toBe('Above 20- and 50-day averages, Met, No edge');
+    expect(screen.getByTestId('signal-board-cond-margin_rising').props.accessibilityLabel).toBe('Margin balance up most, Not met, Has edge');
+    expect(screen.getByText('icon:checkmark-circle')).toBeTruthy();
+    expect(screen.getByText('icon:ellipse-outline')).toBeTruthy();
+  });
+
+  it('colours the verdict tag: edge accent, reverse negative, the rest quiet', () => {
+    const c = TEST_LIGHT_COLORS;
+    expect(conditionVerdictColor('edge', c)).toBe(c.accent);
+    expect(conditionVerdictColor('reverse', c)).toBe(c.negative);
+    expect(conditionVerdictColor('weak', c)).toBe(c.text);
+    for (const v of ['no_evidence', 'too_little_data', 'untested'] as const) expect(conditionVerdictColor(v, c)).toBe(c.textMuted);
+    renderWithTheme(<ConditionChecklistCard title="t" rows={rows} labels={labels} />);
+    expect(screen.getByText('Has edge').props.style).toEqual(expect.arrayContaining([{ color: c.accent }]));
+  });
+
+  it('renders the level, its note, the footnote and the disclaimer only when given', () => {
+    const { rerenderWithTheme } = renderWithTheme(<ConditionChecklistCard title="t" rows={rows} labels={labels} />);
+    expect(screen.queryByTestId('signal-board-invalidation')).toBeNull();
+    rerenderWithTheme(
+      <ConditionChecklistCard
+        title="t" rows={rows} labels={labels} testID="tw-conditions"
+        invalidation={{ label: 'Picture changes below', value: '960.5 (-3.9%)', note: 'Based on 2x daily range' }}
+        footnote="Tags show the backtest." disclaimer="Not investment advice."
+      />,
+    );
+    expect(screen.getByTestId('tw-conditions-invalidation')).toBeTruthy();
+    expect(screen.getByText('960.5 (-3.9%)')).toBeTruthy();
+    expect(screen.getByText('Based on 2x daily range')).toBeTruthy();
+    expect(screen.getByText('Tags show the backtest.')).toBeTruthy();
+    expect(screen.getByText('Not investment advice.')).toBeTruthy();
+  });
+
+  it('places app blocks above the list and hides an empty list', () => {
+    renderWithTheme(
+      <ConditionChecklistCard title="t" rows={[]} labels={labels}>
+        <ConditionBlock testID="extras">
+          <ConditionMetricRow items={[{ label: 'IV / RV', value: '36 / 28' }]} />
+        </ConditionBlock>
+      </ConditionChecklistCard>,
+    );
+    expect(screen.getByTestId('extras')).toBeTruthy();
+    expect(screen.getByLabelText('IV / RV, 36 / 28')).toBeTruthy();
+    expect(screen.queryByText('icon:checkmark-circle')).toBeNull();
+  });
+
+  it('adds a row hint to the text and to what is spoken', () => {
+    renderWithTheme(
+      <ConditionChecklistCard
+        title="t" labels={labels}
+        rows={[{ ...rows[1], met: true, hint: 'Lower 5-day return followed' }]}
+      />,
+    );
+    expect(screen.getByText('Lower 5-day return followed')).toBeTruthy();
+    expect(screen.getByTestId('signal-board-cond-margin_rising').props.accessibilityLabel)
+      .toBe('Margin balance up most, Met, Has edge, Lower 5-day return followed');
+  });
+
+  it('renders nothing for an empty metric row', () => {
+    renderWithTheme(<ConditionMetricRow items={[]} />);
+    expect(screen.toJSON()).toBeNull();
+  });
+});

@@ -1,0 +1,146 @@
+/**
+ * 條件清單 (conditions checklist) — one reader for US, TW and Options.
+ *
+ * Every engine may publish an optional top-level `signal_board` block in its
+ * dashboard payload (first shipped by options-core `pipeline/signal_board.py`,
+ * schema_version 1):
+ *
+ *   "signal_board": {
+ *     "schema_version": 1,
+ *     "as_of_date": "2026-12-03",
+ *     "evidence_as_of": "2026-12-03",
+ *     "tickers": {
+ *       "GOOG": {
+ *         "price": 287.74,
+ *         "checklist": { "items": [{ "key", "met", "evidence" }] },
+ *         "invalidation": { "level": 276.4, "distance_pct": -3.9, "basis": "2x_atr14" },
+ *         ...engine-specific numbers (IV, gamma, chips)
+ *       }
+ *     }
+ *   }
+ *
+ * Each app passes the condition keys it has wording for; unknown keys are
+ * dropped, so an engine can add a condition before an app update ships.
+ * Every field is optional and anything that is not a finite number is
+ * dropped, so a card never renders NaN or "0". Pure logic, no React.
+ */
+
+export type ConditionVerdict =
+  | 'edge'
+  | 'weak'
+  | 'no_evidence'
+  | 'reverse'
+  | 'too_little_data'
+  | 'untested';
+
+export const CONDITION_VERDICTS: readonly ConditionVerdict[] = [
+  'edge',
+  'weak',
+  'no_evidence',
+  'reverse',
+  'too_little_data',
+  'untested',
+];
+
+/** The newest block shape this reader understands. */
+export const CONDITION_BOARD_SCHEMA_VERSION = 1;
+
+export interface ConditionItem<K extends string = string> {
+  key: K;
+  met: boolean;
+  /** Backtest verdict for this condition; 'untested' when the engine sent none. */
+  evidence: ConditionVerdict;
+}
+
+export interface ConditionInvalidation {
+  level: number;
+  distancePct: number | null;
+  /** 'atr' for any ATR floor ("2x_atr14"); otherwise the engine's own name. */
+  basis: string;
+}
+
+export interface ConditionBoardRow<K extends string = string> {
+  asOfDate: string | null;
+  evidenceAsOf: string | null;
+  price: number | null;
+  conditions: ConditionItem<K>[];
+  met: number;
+  total: number;
+  invalidation: ConditionInvalidation | null;
+  /** The engine's row, for app-specific numbers (IV, gamma, chips). */
+  raw: Record<string, unknown>;
+}
+
+export function finiteNumber(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+export function asRecord(v: unknown): Record<string, unknown> | null {
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+}
+
+const asString = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 ? v : null);
+
+function readConditions<K extends string>(raw: unknown, keys: readonly K[]): ConditionItem<K>[] {
+  const items = asRecord(raw)?.items;
+  if (!Array.isArray(items)) return [];
+  const out: ConditionItem<K>[] = [];
+  const seen = new Set<string>();
+  for (const item of items) {
+    const r = asRecord(item);
+    const key = r?.key;
+    if (!r || typeof key !== 'string' || !(keys as readonly string[]).includes(key) || seen.has(key)) continue;
+    if (typeof r.met !== 'boolean') continue;
+    seen.add(key);
+    const evidence = CONDITION_VERDICTS.includes(r.evidence as ConditionVerdict)
+      ? (r.evidence as ConditionVerdict)
+      : 'untested';
+    out.push({ key: key as K, met: r.met, evidence });
+  }
+  return out;
+}
+
+function readInvalidation(raw: unknown): ConditionInvalidation | null {
+  const r = asRecord(raw);
+  const level = finiteNumber(r?.level);
+  if (!r || level == null || level <= 0) return null;
+  const name = typeof r.basis === 'string' ? r.basis : '';
+  // Engines write "2x_atr14" (multiple x ATR period) for the ATR floor.
+  const basis = /(^|_)atr/.test(name) ? 'atr' : name || 'other';
+  return { level, distancePct: finiteNumber(r.distance_pct), basis };
+}
+
+/**
+ * One symbol's row, or null when the payload has no block, the block is a
+ * newer shape than this build can read, or the symbol is not in it.
+ */
+export function readConditionBoard<K extends string>(
+  data: Record<string, unknown> | null | undefined,
+  symbol: string,
+  keys: readonly K[],
+): ConditionBoardRow<K> | null {
+  const block = asRecord(data?.signal_board);
+  if (!block) return null;
+  const version = finiteNumber(block.schema_version);
+  if (version != null && version > CONDITION_BOARD_SCHEMA_VERSION) return null;
+  const row = asRecord(asRecord(block.tickers)?.[symbol]);
+  if (!row) return null;
+  const conditions = readConditions(row.checklist, keys);
+  return {
+    asOfDate: asString(block.as_of_date),
+    evidenceAsOf: asString(block.evidence_as_of),
+    price: finiteNumber(row.price),
+    conditions,
+    met: conditions.filter((c) => c.met).length,
+    total: conditions.length,
+    invalidation: readInvalidation(row.invalidation),
+    raw: row,
+  };
+}
+
+/** Signed fixed-decimal string ("+2.4", "-3.9", "0.0"). */
+export function signedFixed(n: number, digits = 1): string {
+  const rounded = Number(n.toFixed(digits));
+  if (rounded === 0) return (0).toFixed(digits);
+  return rounded > 0 ? `+${rounded.toFixed(digits)}` : rounded.toFixed(digits);
+}
