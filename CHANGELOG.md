@@ -1,3 +1,7 @@
+## 0.47.2
+
+- `mobile/notifications/background-check`: on Android a background check that fails its first attempt now retries right away instead of waiting on a paused back-off timer (the US and TW dashboard fetch retries after 1 s, 2 s, 4 s). `withZeroDelayTimers` is now `withBackgroundTimers`: timers of up to 5 s run immediately during the task, longer ones (request timeouts) are untouched.
+
 ## 0.47.1
 
 - `mobile/notifications/background-check`: on Android the periodic check now finishes when the app is in the background but still alive. React Native pauses JS timers there and the built-in fetch resolves inside `setTimeout(…, 0)`, so every app's check fetched its data and then hung without notifying. The task now runs with zero-delay timers as microtasks (`withZeroDelayTimers`); real delays are untouched and iOS is unchanged. No app code change needed.

@@ -24,21 +24,29 @@ type TimerScope = { setTimeout: (...args: any[]) => unknown };
 let patchDepth = 0;
 let originalSetTimeout: TimerScope['setTimeout'] | null = null;
 
+/** A retry back-off is short; a request timeout is long. Waits up to this long are skipped in the background. */
+export const BACKGROUND_SKIPPED_WAIT_MS = 5000;
+
 /**
- * Run `work` with zero-delay timers turned into microtasks.
+ * Run `work` with short timers turned into microtasks.
  *
  * Why: on Android, while the app is in the background but still alive, React Native pauses JS
- * timers. The built-in fetch hands back its response inside `setTimeout(…, 0)`, so a background
- * check fetched its data and then waited forever (found on device, 2026-12-06). Zero-delay timers
- * only mean "right after this", so running them as microtasks keeps their meaning. Real delays
- * (timeouts, back-off) are left alone. The original timer is restored when the last run ends.
+ * timers (found on device, 2026-12-06). Two things then waited forever:
+ *   - the built-in fetch, which hands back its response inside `setTimeout(…, 0)`;
+ *   - a retry back-off (`await sleep(1000)`) after a failed attempt.
+ * So timers of up to `skipWaitsUpToMs` run right away: a zero delay keeps its meaning, and a retry
+ * simply happens without the pause. Longer timers (request timeouts) are left alone: they must not
+ * fire early, and they run again when the app is opened. The original timer is restored when the
+ * last run ends.
  */
-export async function withZeroDelayTimers<T>(work: () => Promise<T>, scope: TimerScope = globalThis as unknown as TimerScope): Promise<T> {
+export async function withBackgroundTimers<T>(
+  work: () => Promise<T>, scope: TimerScope = globalThis as unknown as TimerScope, skipWaitsUpToMs: number = BACKGROUND_SKIPPED_WAIT_MS,
+): Promise<T> {
   if (patchDepth++ === 0) {
     const original = scope.setTimeout;
     originalSetTimeout = original;
     scope.setTimeout = (handler: unknown, delay?: number, ...args: unknown[]) => {
-      if (typeof handler === 'function' && !(Number(delay) > 0)) {
+      if (typeof handler === 'function' && !(Number(delay) > skipWaitsUpToMs)) {
         void Promise.resolve().then(() => (handler as (...a: unknown[]) => void)(...args));
         return 0;
       }
@@ -73,8 +81,8 @@ export function createBackgroundCheck<Result>(deps: BackgroundCheckDeps<Result>)
     deps.taskManager.defineTask(deps.taskName, async ({ error }) => {
       if (error) return deps.backgroundTask.BackgroundTaskResult.Failed;
       try {
-        // Android pauses JS timers in the background; see withZeroDelayTimers.
-        await (deps.platform() === 'android' ? withZeroDelayTimers(deps.run) : deps.run());
+        // Android pauses JS timers in the background; see withBackgroundTimers.
+        await (deps.platform() === 'android' ? withBackgroundTimers(deps.run) : deps.run());
         return deps.backgroundTask.BackgroundTaskResult.Success;
       } catch {
         return deps.backgroundTask.BackgroundTaskResult.Failed;

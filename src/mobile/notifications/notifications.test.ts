@@ -1,4 +1,4 @@
-import { createBackgroundCheck, withZeroDelayTimers } from './background-check';
+import { createBackgroundCheck, withBackgroundTimers } from './background-check';
 import { createNewItemNotifier, dashboardReportDate } from './new-item-notifier';
 import { createPushOptIn, shouldOfferPushOptIn, type PushOptInState } from './push-opt-in';
 import { createPushRegistration, prefsPatch } from './push-registration';
@@ -491,16 +491,31 @@ describe('background check', () => {
     } finally { paused.mockRestore(); }
   });
 
-  test('zero-delay timers become microtasks; real delays and overlapping runs keep the original timer', async () => {
+  test('Android: a failed attempt retries without waiting for its back-off', async () => {
+    const paused = jest.spyOn(globalThis, 'setTimeout').mockImplementation((() => 0) as unknown as typeof setTimeout);
+    try {
+      let attempts = 0;
+      const sleep = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
+      const android = background({ platform: 'android', run: async () => {
+        for (const wait of [1000, 2000, 4000]) { attempts += 1; if (attempts === 3) return 'ok'; await sleep(wait); }
+        throw new Error('gave up');
+      } });
+      android.check.define();
+      expect(await android.defined.get('dappgo-test')!({})).toBe('success');
+      expect(attempts).toBe(3);
+    } finally { paused.mockRestore(); }
+  });
+
+  test('short timers become microtasks; long timers (timeouts) and overlapping runs keep the original timer', async () => {
     const calls: Array<[unknown, unknown]> = [];
     const original = (handler: unknown, delay?: number) => { calls.push([typeof handler, delay]); return 7; };
     const scope = { setTimeout: original as (...args: any[]) => unknown };
     let ran = '';
-    const inner = withZeroDelayTimers(async () => {
+    const inner = withBackgroundTimers(async () => {
       expect(scope.setTimeout(() => { ran += 'a'; })).toBe(0);
       expect(scope.setTimeout((x: string) => { ran += x; }, 0, 'b')).toBe(0);
       expect(scope.setTimeout(() => { ran += 'late'; }, 15000)).toBe(7);
-      await withZeroDelayTimers(async () => undefined, scope);
+      await withBackgroundTimers(async () => undefined, scope);
       expect(scope.setTimeout).not.toBe(original); // still patched while the outer run is going
       await Promise.resolve();
       return ran;
@@ -508,7 +523,7 @@ describe('background check', () => {
     expect(await inner).toBe('ab');
     expect(calls).toEqual([['function', 15000]]);
     expect(scope.setTimeout).toBe(original);
-    await expect(withZeroDelayTimers(async () => { throw new Error('x'); }, scope)).rejects.toThrow('x');
+    await expect(withBackgroundTimers(async () => { throw new Error('x'); }, scope)).rejects.toThrow('x');
     expect(scope.setTimeout).toBe(original);
   });
 
