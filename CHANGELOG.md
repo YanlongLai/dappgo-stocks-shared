@@ -1,3 +1,16 @@
+## 0.47.0
+
+Notification kit (`mobile/notifications/*`): one notification stack for every app. It has no native imports: each app hands in expo-notifications, expo-task-manager and its gateway, so it works across library versions and in apps without server push.
+
+- `service` `createNotificationService()`: permission (never prompts by itself), show / schedule / replace / cancel local notifications, Android channel, device token, and tap routing where the launch tap and later taps each open exactly once.
+- `push-registration` `createPushRegistration()`: permission → token → gateway device registration → fill only missing preference defaults (a token refresh never resets the user's choices).
+- `push-opt-in` `createPushOptIn()`: silent launch sync, one pre-prompt at the first meaningful use, one re-ask after 7 days, stop for good after a system denial, "Delete my data" pause.
+- `threshold-alerts` `createThresholdAlertRunner()`: "above / below X" alerts on any number the app can read (stock price, option credit). Cooldown 60 min, claim saved before notifying, serialized so foreground and background checks never double-notify. `alertList` holds the list rules (3 per item, history 20).
+- `new-item-notifier` `createNewItemNotifier()`: "something new was published" with a silent first-sight baseline (new report today; new digest or season later).
+- `background-check` `createBackgroundCheck()`: define and register the periodic OS task once.
+- `testing/fake-notifications`: in-memory expo-notifications (permission script, shown / scheduled lists, launch tap, live tap) and an in-memory storage.
+- Kit `ThresholdAlertSheet`: the add-alert form US and TW carried, with the wording passed in.
+
 ## 0.46.0
 
 - `mobile/purchases/ad-free-runtime` `createAdFreeRuntime(deps)`: the ad-free / Pro purchase runtime all three apps carried (290 lines each): configure once, customer listener, purchase, restore, Apple receipt recovery, post-purchase reconciliation, and `getActiveEntitlement` (for the confirmed purchase_result work). The app injects the SDK, platform, keys, the `@dappgo/revenuecat-env` guard, Pro state and the version gate. Options' Pro offering retry is `proOfferingRecovery` (opt-in). Purchase and restore no longer call an SDK that was loaded but not configured.

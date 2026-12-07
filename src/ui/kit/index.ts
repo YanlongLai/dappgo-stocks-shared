@@ -53,6 +53,9 @@ export {
   RemoveAdsLinkView, RemoveAdsStripView,
   type AdFreeNudgeCardViewProps, type ProPurchaseCardViewProps, type RemoveAdsLinkViewProps, type RemoveAdsStripViewProps,
 } from './PurchaseEntries';
+export {
+  ThresholdAlertSheet, type ThresholdAlertDraft, type ThresholdAlertSheetLabels, type ThresholdAlertSheetProps,
+} from './ThresholdAlertSheet';
 export { AdNoticeOverlay } from './AdNoticeOverlay';
 export { ValuationBandChart, type BandChartNumberFormat, type ValuationBandChartProps } from './ValuationBandChart';
 export { AnalyticsIdLine, AppUserIdRow, SwitchRow, type CopyText } from './SettingsParts';
