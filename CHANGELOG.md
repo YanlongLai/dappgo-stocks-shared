@@ -1,3 +1,7 @@
+## 0.49.1
+
+- `ui/kit` `ConditionChecklistCard`: the met tick and the verdict tags no longer use the palette's positive / negative colours. Those mean price up / down and are swapped in the TW app, where a met row showed a red tick and 「反向」 showed in green (emulator check 2026-12-07). The tick and an edge use the accent, a reverse the heading colour; edge and reverse are bold.
+
 ## 0.49.0
 
 條件清單 (conditions checklist) for every app.

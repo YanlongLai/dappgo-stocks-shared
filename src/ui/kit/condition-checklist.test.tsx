@@ -20,14 +20,18 @@ describe('ConditionChecklistCard', () => {
     expect(screen.getByText('icon:ellipse-outline')).toBeTruthy();
   });
 
-  it('colours the verdict tag: edge accent, reverse negative, the rest quiet', () => {
+  it('colours the verdict tag without price colours: edge accent, reverse heading, the rest quiet', () => {
     const c = TEST_LIGHT_COLORS;
     expect(conditionVerdictColor('edge', c)).toBe(c.accent);
-    expect(conditionVerdictColor('reverse', c)).toBe(c.negative);
+    expect(conditionVerdictColor('reverse', c)).toBe(c.textHeading);
     expect(conditionVerdictColor('weak', c)).toBe(c.text);
     for (const v of ['no_evidence', 'too_little_data', 'untested'] as const) expect(conditionVerdictColor(v, c)).toBe(c.textMuted);
     renderWithTheme(<ConditionChecklistCard title="t" rows={rows} labels={labels} />);
     expect(screen.getByText('Has edge').props.style).toEqual(expect.arrayContaining([{ color: c.accent }]));
+    // The palette's positive / negative mean price up / down (swapped in Taiwan): never used here.
+    const used = JSON.stringify(screen.toJSON());
+    expect(used).not.toContain(c.positive);
+    expect(used).not.toContain(c.negative);
   });
 
   it('renders the level, its note, the footnote and the disclaimer only when given', () => {
