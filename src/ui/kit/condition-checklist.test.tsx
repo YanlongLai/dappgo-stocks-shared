@@ -76,6 +76,24 @@ describe('ConditionChecklistCard', () => {
       .toBe('Margin balance up most, Met, Has edge, Lower 5-day return followed');
   });
 
+  it('shows market-wide conditions as their own titled group above the stock rows', () => {
+    const { rerenderWithTheme } = renderWithTheme(
+      <ConditionChecklistCard
+        title="1 of 2 conditions met" rows={rows} labels={labels}
+        market={{ title: 'Market', rows: [{ key: 'vix_backwardation', label: 'VIX above 3-month VIX', met: true, verdict: 'edge', verdictLabel: 'Has edge', hint: '20-day S&P 500 return; true 10 times' }] }}
+      />,
+    );
+    expect(screen.getByTestId('signal-board-market')).toBeTruthy();
+    expect(screen.getByText('Market')).toBeTruthy();
+    expect(screen.getByTestId('signal-board-cond-vix_backwardation').props.accessibilityLabel)
+      .toBe('VIX above 3-month VIX, Met, Has edge, 20-day S&P 500 return; true 10 times');
+    // the headline still counts the stock's own conditions only
+    expect(screen.getByTestId('signal-board-count').props.children).toBe('1 of 2 conditions met');
+    rerenderWithTheme(<ConditionChecklistCard title="t" rows={rows} labels={labels} market={{ title: 'Market', rows: [] }} />);
+    expect(screen.queryByTestId('signal-board-market')).toBeNull();
+    expect(screen.queryByText('Market')).toBeNull();
+  });
+
   it('renders nothing for an empty metric row', () => {
     renderWithTheme(<ConditionMetricRow items={[]} />);
     expect(screen.toJSON()).toBeNull();
