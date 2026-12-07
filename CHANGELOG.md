@@ -2,7 +2,7 @@
 
 條件清單 (conditions checklist) for every app.
 
-- `ui/kit` `ConditionChecklistCard`: the card Options shows on a ticker page (how many conditions hold today, one row per condition with its backtest tag, the level at which the picture changes, how to read the tags). Apps pass translated rows; `ConditionBlock` and `ConditionMetricRow` hold app-specific numbers above the list (Options: IV, gamma levels). `conditionVerdictColor` gives the tag colour.
+- `ui/kit` `ConditionChecklistCard`: the card Options shows on a ticker page (how many conditions hold today, one row per condition with its backtest tag, the level at which the picture changes, how to read the tags). Apps pass translated rows (a row may carry a one-line `hint`, e.g. what the backtest found); `ConditionBlock` and `ConditionMetricRow` hold app-specific numbers above the list (Options: IV, gamma levels). `conditionVerdictColor` gives the tag colour.
 - `mobile/signals/condition-board` `readConditionBoard(data, symbol, keys)`: reads the engines' optional `signal_board` block (schema 1) for one symbol. An app lists the condition keys it has wording for; unknown keys, bad numbers and newer block shapes are dropped. `signedFixed` formats signed numbers.
 
 ## 0.48.1

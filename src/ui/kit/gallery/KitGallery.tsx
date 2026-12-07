@@ -93,7 +93,7 @@ function Samples() {
         rows={[
           { key: 'a', label: '站上 20 日與 50 日均線', met: true, verdict: 'no_evidence', verdictLabel: '無效' },
           { key: 'b', label: '20 日報酬勝過大盤', met: true, verdict: 'weak', verdictLabel: '偏弱' },
-          { key: 'c', label: '融資一週增幅居前', met: false, verdict: 'edge', verdictLabel: '有效' },
+          { key: 'c', label: '融資一週增幅居前', met: false, verdict: 'edge', verdictLabel: '有效', hint: '回測中，之後 5 日報酬較低' },
           { key: 'd', label: '投信連買 3 日以上', met: false, verdict: 'reverse', verdictLabel: '反向' },
         ]}
         invalidation={{ label: '跌破後情況改變', value: '960.5 (-3.9%)', note: '依 2 倍日均波幅 (ATR)' }}

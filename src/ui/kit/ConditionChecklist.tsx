@@ -27,6 +27,8 @@ export interface ConditionChecklistRow {
   verdict: ConditionVerdict;
   /** Translated verdict tag, e.g. "Has edge". */
   verdictLabel: string;
+  /** Optional second line, e.g. what the backtest found ("Lower 5-day return followed"). */
+  hint?: string;
 }
 
 export interface ConditionChecklistCardProps {
@@ -75,7 +77,8 @@ const useChecklistStyles = createThemedStyles(({ colors, isDark, readingScale: r
     metricLabel: { ...tile.label, color: colors.textMuted },
     metricValue: { marginTop: 2, fontSize: scaleSize(14, r), fontWeight: '600', fontVariant: ['tabular-nums'], color: colors.textHeading },
     row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: scaleSize(24, r) },
-    rowLabel: { flex: 1, fontSize: scaleSize(14, r), lineHeight: scaleSize(19, r) },
+    rowText: { flex: 1, minWidth: 0 },
+    rowLabel: { fontSize: scaleSize(14, r), lineHeight: scaleSize(19, r) },
     tag: { fontSize: scaleSize(12, r), fontWeight: '500' },
     invRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
     invLabel: { flexShrink: 1, fontSize: scaleSize(14, r), color: colors.textMuted },
@@ -133,14 +136,17 @@ function ConditionChecklistCardImpl({
               style={s.row}
               testID={`${testID}-cond-${c.key}`}
               accessible
-              accessibilityLabel={`${c.label}, ${c.met ? labels.met : labels.notMet}, ${c.verdictLabel}`}
+              accessibilityLabel={[c.label, c.met ? labels.met : labels.notMet, c.verdictLabel, c.hint].filter(Boolean).join(', ')}
             >
               {theme.icon({
                 name: c.met ? 'checkmark-circle' : 'ellipse-outline',
                 size: scaleSize(16, theme.readingScale),
                 color: c.met ? colors.positive : colors.textMuted,
               })}
-              <Text style={[s.rowLabel, { color: c.met ? colors.textHeading : colors.textMuted }]}>{c.label}</Text>
+              <View style={s.rowText}>
+                <Text style={[s.rowLabel, { color: c.met ? colors.textHeading : colors.textMuted }]}>{c.label}</Text>
+                {c.hint ? <Text style={s.small}>{c.hint}</Text> : null}
+              </View>
               <Text style={[s.tag, { color: conditionVerdictColor(c.verdict, colors) }]}>{c.verdictLabel}</Text>
             </View>
           ))}

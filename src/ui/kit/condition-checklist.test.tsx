@@ -60,6 +60,18 @@ describe('ConditionChecklistCard', () => {
     expect(screen.queryByText('icon:checkmark-circle')).toBeNull();
   });
 
+  it('adds a row hint to the text and to what is spoken', () => {
+    renderWithTheme(
+      <ConditionChecklistCard
+        title="t" labels={labels}
+        rows={[{ ...rows[1], met: true, hint: 'Lower 5-day return followed' }]}
+      />,
+    );
+    expect(screen.getByText('Lower 5-day return followed')).toBeTruthy();
+    expect(screen.getByTestId('signal-board-cond-margin_rising').props.accessibilityLabel)
+      .toBe('Margin balance up most, Met, Has edge, Lower 5-day return followed');
+  });
+
   it('renders nothing for an empty metric row', () => {
     renderWithTheme(<ConditionMetricRow items={[]} />);
     expect(screen.toJSON()).toBeNull();
