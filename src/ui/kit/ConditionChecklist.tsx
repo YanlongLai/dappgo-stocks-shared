@@ -51,13 +51,18 @@ export interface ConditionChecklistCardProps {
   testID?: string;
 }
 
-/** Tag colour: an edge stands out, a reverse warns, the rest stay quiet. */
+/**
+ * Tag colour. Never the palette's positive / negative: those mean price up /
+ * down and are swapped between markets (red is up in Taiwan), so a red or
+ * green tag would read as a price direction. An edge takes the accent, a
+ * reverse the heading colour (both in bold); the rest stay quiet.
+ */
 export function conditionVerdictColor(
   verdict: ConditionVerdict,
-  colors: Pick<UIColors, 'accent' | 'negative' | 'text' | 'textMuted'>,
+  colors: Pick<UIColors, 'accent' | 'textHeading' | 'text' | 'textMuted'>,
 ): string {
   if (verdict === 'edge') return colors.accent;
-  if (verdict === 'reverse') return colors.negative;
+  if (verdict === 'reverse') return colors.textHeading;
   if (verdict === 'weak') return colors.text;
   return colors.textMuted;
 }
@@ -80,6 +85,7 @@ const useChecklistStyles = createThemedStyles(({ colors, isDark, readingScale: r
     rowText: { flex: 1, minWidth: 0 },
     rowLabel: { fontSize: scaleSize(14, r), lineHeight: scaleSize(19, r) },
     tag: { fontSize: scaleSize(12, r), fontWeight: '500' },
+    tagStrong: { fontWeight: '700' },
     invRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
     invLabel: { flexShrink: 1, fontSize: scaleSize(14, r), color: colors.textMuted },
     invValue: { fontSize: scaleSize(14, r), fontWeight: '600', fontVariant: ['tabular-nums'], color: colors.textHeading },
@@ -141,13 +147,13 @@ function ConditionChecklistCardImpl({
               {theme.icon({
                 name: c.met ? 'checkmark-circle' : 'ellipse-outline',
                 size: scaleSize(16, theme.readingScale),
-                color: c.met ? colors.positive : colors.textMuted,
+                color: c.met ? colors.accent : colors.textMuted,
               })}
               <View style={s.rowText}>
                 <Text style={[s.rowLabel, { color: c.met ? colors.textHeading : colors.textMuted }]}>{c.label}</Text>
                 {c.hint ? <Text style={s.small}>{c.hint}</Text> : null}
               </View>
-              <Text style={[s.tag, { color: conditionVerdictColor(c.verdict, colors) }]}>{c.verdictLabel}</Text>
+              <Text style={[s.tag, (c.verdict === 'edge' || c.verdict === 'reverse') && s.tagStrong, { color: conditionVerdictColor(c.verdict, colors) }]}>{c.verdictLabel}</Text>
             </View>
           ))}
         </View>
