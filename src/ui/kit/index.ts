@@ -57,6 +57,10 @@ export {
   ThresholdAlertSheet, type ThresholdAlertDraft, type ThresholdAlertSheetLabels, type ThresholdAlertSheetProps,
 } from './ThresholdAlertSheet';
 export { AdNoticeOverlay } from './AdNoticeOverlay';
+export {
+  ConditionChecklistCard, ConditionBlock, ConditionMetricRow, conditionVerdictColor,
+  type ConditionChecklistCardProps, type ConditionChecklistRow,
+} from './ConditionChecklist';
 export { ValuationBandChart, type BandChartNumberFormat, type ValuationBandChartProps } from './ValuationBandChart';
 export { AnalyticsIdLine, AppUserIdRow, SwitchRow, type CopyText } from './SettingsParts';
 export { AiSummaryTile, estimateReadMinutes, OFFER_RECHECK_MS, OFFER_RECHECK_TIMES, type AiSummaryTileProps, type AiSummaryReveal, type AiSummaryBodyStyles } from './AiSummaryTile';

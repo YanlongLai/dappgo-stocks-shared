@@ -7,6 +7,7 @@ import React, { useEffect, useState, type ReactNode } from 'react';
 import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card } from '../Card';
 import { Chip, ChipRow, SegmentedControl } from '../Chip';
+import { ConditionBlock, ConditionChecklistCard, ConditionMetricRow } from '../ConditionChecklist';
 import { EmptyState } from '../EmptyState';
 import { Skeleton } from '../Skeleton';
 import { DisclaimerNote, StaleNote } from '../QuietNotes';
@@ -83,6 +84,26 @@ function Samples() {
         <MetricCard label="IV 中位數" value="42.2%" subLabel="ATM · 36 檔" />
         <MetricCard label="CP" value="8.4" tone="accent" size="sm" />
       </MetricGrid>
+
+      <Label>ConditionChecklistCard（條件清單）</Label>
+      <ConditionChecklistCard
+        title="符合 2 / 4 項條件"
+        asOf="2026-12-07"
+        labels={{ met: '符合', notMet: '未符合' }}
+        rows={[
+          { key: 'a', label: '站上 20 日與 50 日均線', met: true, verdict: 'no_evidence', verdictLabel: '無效' },
+          { key: 'b', label: '20 日報酬勝過大盤', met: true, verdict: 'weak', verdictLabel: '偏弱' },
+          { key: 'c', label: '融資一週增幅居前', met: false, verdict: 'edge', verdictLabel: '有效' },
+          { key: 'd', label: '投信連買 3 日以上', met: false, verdict: 'reverse', verdictLabel: '反向' },
+        ]}
+        invalidation={{ label: '跌破後情況改變', value: '960.5 (-3.9%)', note: '依 2 倍日均波幅 (ATR)' }}
+        footnote="標籤為引擎回測結果（截至 2026-12-03）。過去結果不代表未來走勢。"
+        disclaimer="僅供研究參考，非投資建議。"
+      >
+        <ConditionBlock>
+          <ConditionMetricRow items={[{ label: '相對大盤 (20日)', value: '+2.4%' }, { label: '量比', value: '1.6×' }]} />
+        </ConditionBlock>
+      </ConditionChecklistCard>
 
       <Label>Skeleton（載入中：掃光為各 app 主色）</Label>
       <View style={{ gap: 8 }}>
