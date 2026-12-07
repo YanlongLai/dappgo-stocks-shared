@@ -1,3 +1,7 @@
+## 0.48.1
+
+- `ui/scroll` `CompactTitleBar`: on iOS the pinned bar showed the back chevron with no circle, because Liquid Glass does not draw inside the bar's fading layer (simulator check 2026-12-07). It now uses the solid round button there. Kit `BackButton` takes `glass={false}` for such places.
+
 ## 0.48.0
 
 One back control for every screen.

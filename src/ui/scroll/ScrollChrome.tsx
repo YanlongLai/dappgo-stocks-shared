@@ -326,7 +326,8 @@ export function CompactTitleBar({ title, onBack, onTitlePress, top, theme, label
     <View style={[styles.bar, { paddingTop: top, backgroundColor: theme.background, borderBottomColor: theme.border }]} testID={testID}>
       {onBack ? (
         <View style={styles.barBack}>
-          <BackButton onPress={onBack} accessibilityLabel={labels.back} testID={`${testID}-back`} />
+          {/* The bar fades in: Liquid Glass does not draw in a fading layer on iOS, so use the solid circle. */}
+          <BackButton glass={false} onPress={onBack} accessibilityLabel={labels.back} testID={`${testID}-back`} />
         </View>
       ) : <View style={styles.barBack} />}
       <Pressable onPress={onTitlePress} accessibilityRole="button" accessibilityHint={labels.backToTop} style={styles.barTitleWrap} testID={`${testID}-text`}>
