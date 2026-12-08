@@ -58,6 +58,10 @@ export {
 } from './ThresholdAlertSheet';
 export { AdNoticeOverlay } from './AdNoticeOverlay';
 export {
+  ReportEntryTile, CollapsibleListHeader, reportEntryToneColor,
+  type ReportEntryTileProps, type ReportEntryLabels, type ReportEntryTone, type CollapsibleListHeaderProps,
+} from './ReportEntry';
+export {
   ConditionChecklistCard, ConditionBlock, ConditionMetricRow, conditionVerdictColor,
   type ConditionChecklistCardProps, type ConditionChecklistRow,
 } from './ConditionChecklist';

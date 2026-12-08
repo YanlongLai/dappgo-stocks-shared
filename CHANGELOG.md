@@ -1,3 +1,10 @@
+## 0.51.0
+
+One way into today's report.
+
+- `ui/kit` `ReportEntryTile`: the dashboard tile that opens today's report (market regime, one summary line, footer). US and TW each had their own copy. With no report to open, the tile goes to the app's fallback and the footer says so. `reportEntryToneColor` gives the regime colour from the app palette.
+- `ui/kit` `CollapsibleListHeader`: one 44-pt row 「title (N)」 with a chevron that opens and closes a long list, for a report's per-stock details.
+
 ## 0.50.0
 
 - `ui/kit` `ConditionChecklistCard` takes `market={{ title, rows }}`: market-wide conditions (the same for every stock that day, e.g. VIX above 3-month VIX) shown as their own titled group above the stock's rows. They do not count in the "N of M" headline.
