@@ -66,6 +66,7 @@ export {
   type VerdictTileProps, type VerdictBenchmark, type MyStocksListProps, type MyStocksListRow,
   type MarketQuadTile, type DashboardBlocksProps,
 } from './SummaryDashboard';
+export { Gauge, gaugeSegmentColor, type GaugeProps, type GaugeSize } from './Gauge';
 export {
   ConditionChecklistCard, ConditionBlock, ConditionMetricRow, conditionVerdictColor,
   type ConditionChecklistCardProps, type ConditionChecklistRow,

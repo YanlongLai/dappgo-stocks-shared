@@ -17,6 +17,7 @@ import { CollapsibleHeader, ScreenHeader } from '../Header';
 import { Tile, TileGrid, TileRow, TileSection } from '../Tiles';
 import { CollapsibleListHeader, ReportEntryTile } from '../ReportEntry';
 import { MarketQuad, MyStocksList, VerdictTile } from '../SummaryDashboard';
+import { gaugeAt, percentGauge, shareGauge, toneGauge, verdictGauge } from '../../../mobile/gauge/gauge';
 import { BackButton, IconButton } from '../IconButton';
 import { MetricCard, MetricGrid } from '../MetricCard';
 import { KIT_PALETTES } from '../palettes';
@@ -161,6 +162,7 @@ function Samples() {
                 width={w} label="市場狀態" regime="風險規避" tone="negative" noData="資料不足"
                 line="波動偏高，34% 的股票站上月線。不過今天 26 檔上漲、18 檔下跌。"
                 benchmark={{ text: 'QQQ 650.05', change: '▲ +0.91%', changeColor: colors.positive, onPress: noop }}
+                gauge={toneGauge('negative')} gaugeEnds={{ low: '弱', high: '強' }}
                 onPress={noop} footer="查看今日報告 ›" accessibilityHint="打開今日報告"
               />
             ),
@@ -169,13 +171,14 @@ function Samples() {
       />
       <MyStocksList
         rows={[
-          { symbol: 'MSFT', meta: '訊號 中性 → 偏多', price: '476.85', change: '▲ +3.46%', changeColor: colors.positive, onPress: noop },
-          { symbol: 'TSLA', meta: 'Tesla Inc.', price: '361.22', change: '▼ -1.88%', changeColor: colors.negative, onPress: noop },
+          { symbol: 'MSFT', meta: '訊號 中性 → 偏多', price: '476.85', change: '▲ +3.46%', changeColor: colors.positive, gauge: verdictGauge('HOLD'), onPress: noop },
+          { symbol: 'TSLA', meta: 'Tesla Inc.', price: '361.22', change: '▼ -1.88%', changeColor: colors.negative, gauge: verdictGauge('WATCH'), onPress: noop },
         ]}
       />
       <MarketQuad
         tiles={[
-          { key: 'breadth', label: '漲跌家數', value: '26 : 18', sub: '34% 站上月線' },
+          { key: 'updown', label: '上漲家數', value: '漲跌相當', gauge: shareGauge(26, 44), second: { text: '26 漲 18 跌' } },
+          { key: 'breadth', label: '站上月線', value: '偏少', gauge: percentGauge(34), second: { text: '34%' } },
           { key: 'signals', label: '訊號', value: '6 : 0', sub: '偏多 : 偏空，中性 37 檔', onPress: noop },
           { key: 'sectors', label: '類股', value: '工業', sub: '▲ +5.61%', subColor: colors.positive, second: { text: '金融', value: '▼ -1.14%', valueColor: colors.negative }, onPress: noop },
           { key: 'own', label: '選擇權 Put/Call', value: '0.64', sub: '買權成交較多' },

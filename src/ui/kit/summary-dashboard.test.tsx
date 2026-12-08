@@ -1,7 +1,8 @@
 import React from 'react';
 import { Text } from 'react-native';
 import { fireEvent, screen } from '@testing-library/react-native';
-import { DashboardBlocks, MarketQuad, MyStocksList, VerdictTile } from './index';
+import { DashboardBlocks, Gauge, MarketQuad, MyStocksList, VerdictTile, gaugeSegmentColor } from './index';
+import { gaugeAt, percentGauge, toneGauge, verdictGauge } from '../../mobile/gauge/gauge';
 import { renderWithTheme, TEST_LIGHT_COLORS } from './testing';
 
 const layout = (width: number) => ({ nativeEvent: { layout: { width, height: 0, x: 0, y: 0 } } });
@@ -109,5 +110,60 @@ describe('DashboardBlocks', () => {
   it('follows a configured order and never drops a block', () => {
     renderWithTheme(<DashboardBlocks order={['market', 'nope', 'market']} blocks={blocks} />);
     expect(order()).toEqual(['market', 'verdict', 'mine']);
+  });
+});
+
+// A gauge without its own label is hidden from screen readers (the word is in the parent's label).
+const hidden = { includeHiddenElements: true };
+
+describe('Gauge', () => {
+  it('puts the marker at the position and colours only its segment', () => {
+    renderWithTheme(<Gauge reading={percentGauge(34)} accessibilityLabel="偏少" />);
+    const marker = screen.getByTestId('gauge-marker', hidden);
+    expect(JSON.stringify(marker.props.style)).toContain('"left":"34%"');
+    expect(screen.getAllByTestId('gauge-lit', hidden)).toHaveLength(1);
+    expect(JSON.stringify(screen.getByTestId('gauge-lit', hidden).props.style)).toContain(TEST_LIGHT_COLORS.negative);
+    const root = screen.getByTestId('gauge', hidden);
+    expect(root.props.accessibilityLabel).toBe('偏少');
+    expect(root.props.accessible).toBe(true);
+  });
+
+  it('leaves the middle uncoloured and hides itself from screen readers without a label', () => {
+    renderWithTheme(<Gauge reading={gaugeAt(0.5)} />);
+    expect(screen.queryByTestId('gauge-lit', hidden)).toBeNull();
+    expect(screen.getByTestId('gauge-marker', hidden)).toBeTruthy();
+    expect(screen.getByTestId('gauge', hidden).props.importantForAccessibility).toBe('no-hide-descendants');
+  });
+
+  it('draws an empty scale without a reading, and end labels when given', () => {
+    renderWithTheme(<Gauge reading={null} size="lg" ends={{ low: '弱', high: '強' }} />);
+    expect(screen.queryByTestId('gauge-marker', hidden)).toBeNull();
+    expect(screen.getByText('弱', hidden)).toBeTruthy();
+    expect(screen.getByText('強', hidden)).toBeTruthy();
+  });
+
+  it('uses the app price colours, full strength at the ends and softer next to the middle', () => {
+    const c = TEST_LIGHT_COLORS;
+    expect(gaugeSegmentColor(toneGauge('positive')!, c)).toEqual({ color: c.positive, opacity: 1 });
+    expect(gaugeSegmentColor(toneGauge('mild_positive')!, c)).toEqual({ color: c.positive, opacity: 0.55 });
+    expect(gaugeSegmentColor(toneGauge('mild_negative')!, c)).toEqual({ color: c.negative, opacity: 0.55 });
+    expect(gaugeSegmentColor(toneGauge('negative')!, c)).toEqual({ color: c.negative, opacity: 1 });
+    expect(gaugeSegmentColor(toneGauge('neutral')!, c)).toBeNull();
+  });
+
+  it('is drawn by the verdict, the market tiles and the stock rows when they get a reading', () => {
+    renderWithTheme(
+      <>
+        <VerdictTile width={340} label="市場狀態" noData="—" regime="風險規避" tone="negative" gauge={toneGauge('negative')} gaugeEnds={{ low: '弱', high: '強' }} onPress={jest.fn()} footer="查看 ›" accessibilityHint="x" />
+        <MyStocksList rows={[{ symbol: 'MSFT', gauge: verdictGauge('HOLD'), onPress: jest.fn() }, { symbol: 'TSLA', onPress: jest.fn() }]} />
+        <MarketQuad tiles={[{ key: 'up', label: '上漲家數', value: '上漲較多', gauge: gaugeAt(0.6), second: { text: '26 漲 18 跌' } }, { key: 'plain', label: '訊號', value: '6 : 0' }]} />
+      </>,
+    );
+    fireEvent(screen.getByTestId('market-quad'), 'layout', layout(343));
+    expect(screen.getByTestId('tile-verdict-gauge', hidden)).toBeTruthy();
+    expect(screen.getByTestId('my-stocks-list-gauge-MSFT', hidden)).toBeTruthy();
+    expect(screen.queryByTestId('my-stocks-list-gauge-TSLA', hidden)).toBeNull();
+    expect(screen.getByTestId('market-quad-up-gauge', hidden)).toBeTruthy();
+    expect(screen.queryByTestId('market-quad-plain-gauge', hidden)).toBeNull();
   });
 });

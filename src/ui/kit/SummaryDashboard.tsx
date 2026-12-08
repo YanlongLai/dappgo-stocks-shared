@@ -1,6 +1,8 @@
 import React, { memo } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { normalizeBlockOrder, type DashboardBlock } from '../../mobile/dashboard/summary-first';
+import type { GaugeReading } from '../../mobile/gauge/gauge';
+import { Gauge } from './Gauge';
 import { CardFooter, PressableCard, TapHint } from '../tiles/PressableCard';
 import { reportEntryToneColor, type ReportEntryTone } from './ReportEntry';
 import { TILE_RADIUS } from './styles';
@@ -31,6 +33,10 @@ export interface VerdictTileProps {
   /** The verdict sentences, already joined: the reason, then what happened today. */
   line?: string | null;
   benchmark?: VerdictBenchmark | null;
+  /** Where today's market sits on the weak–strong scale; leave out for no gauge. */
+  gauge?: GaugeReading | null;
+  /** Words under the gauge's two ends, e.g. 「弱」「強」. */
+  gaugeEnds?: { low: string; high: string } | null;
   onPress: () => void;
   /** Where the tap goes, e.g. 「查看今日報告 ›」. */
   footer: string;
@@ -45,7 +51,7 @@ export interface VerdictTileProps {
  * the sentence gets three lines so it is never cut mid-thought.
  */
 export const VerdictTile = memo(function VerdictTile({
-  width, label, regime, tone, noData, line, benchmark, onPress, footer, accessibilityHint, testID = 'tile-verdict',
+  width, label, regime, tone, noData, line, benchmark, gauge, gaugeEnds, onPress, footer, accessibilityHint, testID = 'tile-verdict',
 }: VerdictTileProps) {
   const { colors, readingScale: r } = useUITheme();
   const text = useTileText();
@@ -89,6 +95,7 @@ export const VerdictTile = memo(function VerdictTile({
         >
           {value}
         </Text>
+        {gauge !== undefined ? <View style={styles.verdictGauge}><Gauge reading={gauge} size="lg" ends={gaugeEnds} testID={`${testID}-gauge`} /></View> : null}
         {line ? <Text style={[text.sub, { color: colors.textMuted }]} numberOfLines={big ? 5 : 3} testID={`${testID}-line`}>{line}</Text> : null}
         <CardFooter text={footer} color={colors.accent} borderColor={colors.border} />
       </View>
@@ -105,6 +112,8 @@ export interface MyStocksListRow {
   price?: string | null;
   change?: string | null;
   changeColor?: string;
+  /** The stock's own reading (its signal), drawn as a small gauge before the price; leave out for none. */
+  gauge?: GaugeReading | null;
   onPress: () => void;
 }
 
@@ -127,6 +136,7 @@ export function MyStocksList({ rows, rowHint, testID = 'my-stocks-list' }: MySto
           value={row.price ?? '—'}
           valueSub={row.change ?? null}
           valueSubColor={row.changeColor}
+          middle={row.gauge !== undefined ? <Gauge reading={row.gauge} size="sm" testID={`${testID}-gauge-${row.symbol}`} /> : undefined}
           onPress={row.onPress}
           accessibilityHint={rowHint}
           testID={`${testID}-row-${row.symbol}`}
@@ -144,6 +154,8 @@ export interface MarketQuadTile {
   value: string;
   sub?: string | null;
   subColor?: string;
+  /** A gauge under the value: the value is then the word for the reading and `second` carries the numbers. */
+  gauge?: GaugeReading | null;
   /** A second line under `sub`, e.g. the weakest sector: plain text and a coloured number. */
   second?: { text: string; value?: string | null; valueColor?: string } | null;
   onPress?: () => void;
@@ -179,6 +191,7 @@ export function MarketQuad({ tiles, testID = 'market-quad' }: { tiles: readonly 
             accessibilityHint={tile.accessibilityHint}
             testID={`${testID}-${tile.key}`}
           >
+            {tile.gauge !== undefined ? <View style={styles.tileGauge}><Gauge reading={tile.gauge} testID={`${testID}-${tile.key}-gauge`} /></View> : null}
             {tile.second ? (
               <Text style={[text.sub, { color: colors.textMuted }]} numberOfLines={1} testID={`${testID}-${tile.key}-second`}>
                 {tile.second.text}
@@ -222,4 +235,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   full: { width: '100%' },
   body: { marginTop: 8, gap: 2 },
+  verdictGauge: { marginTop: 6, marginBottom: 4 },
+  tileGauge: { marginTop: 4, marginBottom: 2 },
 });

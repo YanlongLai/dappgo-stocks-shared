@@ -3,6 +3,7 @@
 A summary-first dashboard, shared.
 
 - `mobile/dashboard/summary-first`: pure models for the dashboard that leads with one verdict. `buildVerdict` gives the reason (volatility, share above the 20-day average) and today's advance/decline as translation keys, and marks when today disagrees with the regime; `buildMyStocks` orders a user's stocks (changes today first, then the biggest moves); `normalizeBlockOrder` lets the block order come from configuration without ever dropping a block; `putCallLean`, `neutralSignals`, `median` for the tiles.
+- `mobile/gauge/gauge` and `ui/kit` `Gauge`: one shared indicator, five segments and a marker, left always weak/few/bearish and right strong/many/bullish; only the marker's segment takes colour (the app's price colours) and the middle never does. Readings come from a share, a percentage, a tone or a signal verdict. `VerdictTile`, `MarketQuad` tiles and `MyStocksList` rows draw one when given a reading.
 - `ui/kit` `VerdictTile`, `MyStocksList`, `MarketQuad`, `DashboardBlocks`: the four blocks and the skeleton. Apps pass their own wording, colours and navigation; ads, the AI summary and news stay with each screen.
 
 ## 0.51.0
