@@ -15,6 +15,7 @@ import { NoticeBar, Toast } from '../StatusNotices';
 import { LoadingOverlay } from '../LoadingOverlay';
 import { CollapsibleHeader, ScreenHeader } from '../Header';
 import { Tile, TileGrid, TileRow, TileSection } from '../Tiles';
+import { CollapsibleListHeader, ReportEntryTile } from '../ReportEntry';
 import { BackButton, IconButton } from '../IconButton';
 import { MetricCard, MetricGrid } from '../MetricCard';
 import { KIT_PALETTES } from '../palettes';
@@ -134,6 +135,20 @@ function Samples() {
           { key: 'mv', size: 'wide', render: (w) => <Tile width={w} label="市場狀態" value="風險規避" sub="站上月線 14% · 跌多於漲" kind="detail" footer="查看今日報告 ›" onPress={noop} accessibilityHint="打開今日報告" accentColor="#2E9E5B" /> },
         ]}
       />
+      <Label>ReportEntryTile · CollapsibleListHeader（今日報告入口與可收合清單）</Label>
+      <TileGrid
+        items={[
+          {
+            key: 'report', size: 'wide', render: (w) => (
+              <ReportEntryTile
+                width={w} regime="風險規避" tone="negative" line="站上月線 14% · 跌多於漲" onOpenReport={noop} onFallback={noop}
+                labels={{ title: '市場狀態', noData: '資料不足', reportFooter: '查看今日報告 ›', reportHint: '打開今日報告', fallbackFooter: '打開 ›', fallbackHint: '打開個股訊號' }}
+              />
+            ),
+          },
+        ]}
+      />
+      <CollapsibleListHeader title="個股詳細" count={44} expanded={false} onToggle={noop} />
       <View style={{ height: 8 }} />
       <TileSection label="我的最愛" actionLabel="看全部" onAction={noop}>
         <TileRow title="2330" meta="台積電" value="1,050" valueSub="▲ +1.2%" valueSubColor="#16a34a" onPress={noop} />
