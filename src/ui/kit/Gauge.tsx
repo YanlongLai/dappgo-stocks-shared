@@ -83,7 +83,8 @@ export const Gauge = memo(function Gauge({ reading, size = 'md', ends, accessibi
                 {
                   left: `${reading.position * 100}%`, marginLeft: -d.marker / 2,
                   width: d.marker, height: d.marker, borderRadius: d.marker / 2,
-                  backgroundColor: colors.textHeading, borderColor: colors.card,
+                  // Small gauges: the marker covers its whole segment, so the marker carries the colour.
+                  backgroundColor: size === 'sm' && fill ? fill.color : colors.textHeading, borderColor: colors.card,
                 },
               ]}
               testID={`${testID}-marker`}

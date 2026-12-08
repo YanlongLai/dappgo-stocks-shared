@@ -114,6 +114,8 @@ export interface MyStocksListRow {
   changeColor?: string;
   /** The stock's own reading (its signal), drawn as a small gauge before the price; leave out for none. */
   gauge?: GaugeReading | null;
+  /** The word for that reading, e.g. 「溫和偏多」, shown above the small gauge. */
+  gaugeLabel?: string | null;
   onPress: () => void;
 }
 
@@ -122,6 +124,20 @@ export interface MyStocksListProps {
   /** Hint for every row, e.g. 「打開個股頁」. */
   rowHint?: string;
   testID?: string;
+}
+
+/** A row's reading: the word above, the small gauge under it, both right-aligned before the price. */
+function RowGauge({ reading, label, testID }: { reading: GaugeReading | null; label?: string | null; testID: string }) {
+  const { colors } = useUITheme();
+  const text = useTileText();
+  return (
+    <View style={styles.rowGauge}>
+      {label ? (
+        <Text style={[text.label, styles.rowGaugeLabel, { color: colors.textMuted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</Text>
+      ) : null}
+      <Gauge reading={reading} size="sm" testID={testID} />
+    </View>
+  );
 }
 
 /** The user's own stocks as one framed list: symbol and what changed on the left, price and change on the right. */
@@ -136,7 +152,7 @@ export function MyStocksList({ rows, rowHint, testID = 'my-stocks-list' }: MySto
           value={row.price ?? '—'}
           valueSub={row.change ?? null}
           valueSubColor={row.changeColor}
-          middle={row.gauge !== undefined ? <Gauge reading={row.gauge} size="sm" testID={`${testID}-gauge-${row.symbol}`} /> : undefined}
+          middle={row.gauge !== undefined ? <RowGauge reading={row.gauge} label={row.gaugeLabel} testID={`${testID}-gauge-${row.symbol}`} /> : undefined}
           onPress={row.onPress}
           accessibilityHint={rowHint}
           testID={`${testID}-row-${row.symbol}`}
@@ -237,4 +253,6 @@ const styles = StyleSheet.create({
   body: { marginTop: 8, gap: 2 },
   verdictGauge: { marginTop: 6, marginBottom: 4 },
   tileGauge: { marginTop: 4, marginBottom: 2 },
+  rowGauge: { width: 88, alignItems: 'flex-end', gap: 3 },
+  rowGaugeLabel: { alignSelf: 'stretch', textAlign: 'right' },
 });

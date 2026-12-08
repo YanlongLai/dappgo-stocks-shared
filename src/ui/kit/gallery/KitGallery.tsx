@@ -171,8 +171,8 @@ function Samples() {
       />
       <MyStocksList
         rows={[
-          { symbol: 'MSFT', meta: '訊號 中性 → 偏多', price: '476.85', change: '▲ +3.46%', changeColor: colors.positive, gauge: verdictGauge('HOLD'), onPress: noop },
-          { symbol: 'TSLA', meta: 'Tesla Inc.', price: '361.22', change: '▼ -1.88%', changeColor: colors.negative, gauge: verdictGauge('WATCH'), onPress: noop },
+          { symbol: 'MSFT', meta: '訊號 中性 → 偏多', price: '476.85', change: '▲ +3.46%', changeColor: colors.positive, gauge: verdictGauge('HOLD'), gaugeLabel: '溫和偏多', onPress: noop },
+          { symbol: 'TSLA', meta: 'Tesla Inc.', price: '361.22', change: '▼ -1.88%', changeColor: colors.negative, gauge: verdictGauge('WATCH'), gaugeLabel: '中性', onPress: noop },
         ]}
       />
       <MarketQuad

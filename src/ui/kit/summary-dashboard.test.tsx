@@ -155,13 +155,16 @@ describe('Gauge', () => {
     renderWithTheme(
       <>
         <VerdictTile width={340} label="市場狀態" noData="—" regime="風險規避" tone="negative" gauge={toneGauge('negative')} gaugeEnds={{ low: '弱', high: '強' }} onPress={jest.fn()} footer="查看 ›" accessibilityHint="x" />
-        <MyStocksList rows={[{ symbol: 'MSFT', gauge: verdictGauge('HOLD'), onPress: jest.fn() }, { symbol: 'TSLA', onPress: jest.fn() }]} />
+        <MyStocksList rows={[{ symbol: 'MSFT', gauge: verdictGauge('HOLD'), gaugeLabel: '溫和偏多', onPress: jest.fn() }, { symbol: 'TSLA', onPress: jest.fn() }]} />
         <MarketQuad tiles={[{ key: 'up', label: '上漲家數', value: '上漲較多', gauge: gaugeAt(0.6), second: { text: '26 漲 18 跌' } }, { key: 'plain', label: '訊號', value: '6 : 0' }]} />
       </>,
     );
     fireEvent(screen.getByTestId('market-quad'), 'layout', layout(343));
     expect(screen.getByTestId('tile-verdict-gauge', hidden)).toBeTruthy();
     expect(screen.getByTestId('my-stocks-list-gauge-MSFT', hidden)).toBeTruthy();
+    expect(screen.getByText('溫和偏多')).toBeTruthy();
+    // Small gauge: the marker itself takes the colour.
+    expect(JSON.stringify(screen.getByTestId('my-stocks-list-gauge-MSFT-marker', hidden).props.style)).toContain(TEST_LIGHT_COLORS.positive);
     expect(screen.queryByTestId('my-stocks-list-gauge-TSLA', hidden)).toBeNull();
     expect(screen.getByTestId('market-quad-up-gauge', hidden)).toBeTruthy();
     expect(screen.queryByTestId('market-quad-plain-gauge', hidden)).toBeNull();
