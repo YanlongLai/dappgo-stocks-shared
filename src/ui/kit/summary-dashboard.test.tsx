@@ -2,7 +2,7 @@ import React from 'react';
 import { Text } from 'react-native';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { DashboardBlocks, Gauge, MarketQuad, MyStocksList, VerdictTile, gaugeSegmentColor } from './index';
-import { gaugeAt, percentGauge, toneGauge, verdictGauge } from '../../mobile/gauge/gauge';
+import { gaugeAt, gaugeTrend, percentGauge, toneGauge, verdictGauge, verdictTrend } from '../../mobile/gauge/gauge';
 import { renderWithTheme, TEST_LIGHT_COLORS } from './testing';
 
 const layout = (width: number) => ({ nativeEvent: { layout: { width, height: 0, x: 0, y: 0 } } });
@@ -168,5 +168,45 @@ describe('Gauge', () => {
     expect(screen.queryByTestId('my-stocks-list-gauge-TSLA', hidden)).toBeNull();
     expect(screen.getByTestId('market-quad-up-gauge', hidden)).toBeTruthy();
     expect(screen.queryByTestId('market-quad-plain-gauge', hidden)).toBeNull();
+  });
+});
+
+describe('Gauge trend', () => {
+  it('draws where the reading was and a line to the marker', () => {
+    renderWithTheme(<Gauge reading={percentGauge(35)} trend={gaugeTrend(0.35, 0.63)} />);
+    expect(JSON.stringify(screen.getByTestId('gauge-ghost', hidden).props.style)).toContain('"left":"63%"');
+    const trail = JSON.stringify(screen.getByTestId('gauge-trail', hidden).props.style);
+    expect(trail).toContain('"left":"35%"');
+    expect(trail).toContain('"width":"28%"');
+  });
+
+  it('draws nothing extra when steady, without a reading, or on a small gauge', () => {
+    renderWithTheme(
+      <>
+        <Gauge reading={percentGauge(35)} trend={gaugeTrend(0.35, 0.3)} testID="steady" />
+        <Gauge reading={null} trend={gaugeTrend(0.35, 0.8)} testID="empty" />
+        <Gauge reading={percentGauge(35)} trend={gaugeTrend(0.35, 0.8)} size="sm" testID="small" />
+      </>,
+    );
+    for (const id of ['steady', 'empty', 'small']) expect(screen.queryByTestId(`${id}-ghost`, hidden)).toBeNull();
+  });
+
+  it('rows show arrows after the word, in the direction of the scale', () => {
+    renderWithTheme(
+      <MyStocksList
+        rows={[
+          { symbol: 'MSFT', gauge: verdictGauge('HOLD'), gaugeLabel: '溫和偏多', trend: verdictTrend('WATCH', 'HOLD'), onPress: jest.fn() },
+          { symbol: 'TSLA', gauge: verdictGauge('WATCH'), gaugeLabel: '中性', trend: verdictTrend('BUY', 'WATCH'), onPress: jest.fn() },
+          { symbol: 'NET', gauge: verdictGauge('WATCH'), gaugeLabel: '中性', onPress: jest.fn() },
+        ]}
+      />,
+    );
+    const up = screen.getByTestId('my-stocks-list-gauge-MSFT-arrows');
+    expect(up.props.children).toBe(' ›');
+    expect(JSON.stringify(up.props.style)).toContain(TEST_LIGHT_COLORS.positive);
+    const down = screen.getByTestId('my-stocks-list-gauge-TSLA-arrows');
+    expect(down.props.children).toBe(' ‹‹');
+    expect(JSON.stringify(down.props.style)).toContain(TEST_LIGHT_COLORS.negative);
+    expect(screen.queryByTestId('my-stocks-list-gauge-NET-arrows')).toBeNull();
   });
 });

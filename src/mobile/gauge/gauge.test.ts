@@ -1,4 +1,6 @@
-import { gaugeAt, gaugeSegment, percentGauge, shareGauge, toneGauge, verdictGauge } from './gauge';
+import {
+  gaugeAt, gaugeSegment, gaugeTrend, gaugeTrendArrows, percentGauge, shareAboveAverage, shareGauge, toneGauge, verdictGauge, verdictTrend,
+} from './gauge';
 
 describe('gauge model', () => {
   it('splits the scale into five equal segments', () => {
@@ -39,5 +41,59 @@ describe('gauge model', () => {
     expect(verdictGauge('buy')?.tone).toBe('positive');
     expect(verdictGauge('UNKNOWN')).toBeNull();
     expect(verdictGauge(null)).toBeNull();
+  });
+});
+
+describe('gauge trend', () => {
+  it('is steady below the turn distance, moving at it, fast at twice it', () => {
+    expect(gaugeTrend(0.35, 0.3)).toEqual({ from: 0.3, direction: 'steady', pace: 0 });
+    expect(gaugeTrend(0.45, 0.3)).toEqual({ from: 0.3, direction: 'up', pace: 1 });
+    expect(gaugeTrend(0.35, 0.63)).toEqual({ from: 0.63, direction: 'down', pace: 1 });
+    expect(gaugeTrend(0.14, 0.69)).toEqual({ from: 0.69, direction: 'down', pace: 2 });
+    expect(gaugeTrend(0.61, 0.11)?.pace).toBe(2);
+    expect(gaugeTrend(1.5, -1)).toEqual({ from: 0, direction: 'up', pace: 2 });
+    expect(gaugeTrend(0.5, null)).toBeNull();
+    expect(gaugeTrend(Number.NaN, 0.5)).toBeNull();
+    expect(gaugeTrend(0.5, 0.42, { turn: 0.05, fast: 0.5 })?.direction).toBe('up');
+  });
+
+  it('reads a verdict change by steps', () => {
+    expect(verdictTrend('WATCH', 'HOLD')).toEqual({ from: 0.5, direction: 'up', pace: 1 });
+    expect(verdictTrend('BUY', 'WATCH')).toEqual({ from: 0.9, direction: 'down', pace: 2 });
+    expect(verdictTrend('HOLD', 'HOLD')).toBeNull();
+    expect(verdictTrend(null, 'BUY')).toBeNull();
+    expect(verdictTrend('BUY', 'nope')).toBeNull();
+  });
+
+  it('draws arrows along the scale', () => {
+    expect(gaugeTrendArrows(gaugeTrend(0.45, 0.3))).toBe('›');
+    expect(gaugeTrendArrows(gaugeTrend(0.9, 0.3))).toBe('››');
+    expect(gaugeTrendArrows(gaugeTrend(0.3, 0.45))).toBe('‹');
+    expect(gaugeTrendArrows(gaugeTrend(0.1, 0.8))).toBe('‹‹');
+    expect(gaugeTrendArrows(gaugeTrend(0.3, 0.3))).toBe('');
+    expect(gaugeTrendArrows(null)).toBe('');
+  });
+});
+
+describe('shareAboveAverage', () => {
+  const flat = Array.from({ length: 25 }, () => 10);
+  const risingAtEnd = [...flat.slice(0, 24), 12];
+  const fallingAtEnd = [...flat.slice(0, 24), 8];
+  const risingEarlier = [...flat.slice(0, 19), 12, 10, 10, 10, 10, 10];
+
+  it('counts stocks above their own 20-day average, today and days back', () => {
+    expect(shareAboveAverage([risingAtEnd, fallingAtEnd, flat, risingAtEnd])).toBe(50);
+    expect(shareAboveAverage([risingAtEnd, risingEarlier], 0)).toBe(50);
+    expect(shareAboveAverage([risingAtEnd, risingEarlier], 5)).toBe(50);
+    expect(shareAboveAverage([risingAtEnd, fallingAtEnd], 1)).toBe(0);
+  });
+
+  it('skips stocks with too little history and bad values', () => {
+    expect(shareAboveAverage([[1, 2, 3], risingAtEnd])).toBe(100);
+    expect(shareAboveAverage([[...flat.slice(0, 24), null, 12, 'x']])).toBe(100);
+    expect(shareAboveAverage([[1, 2, 3]])).toBeNull();
+    expect(shareAboveAverage([flat], 6)).toBeNull();
+    expect(shareAboveAverage([flat], -1)).toBeNull();
+    expect(shareAboveAverage([])).toBeNull();
   });
 });

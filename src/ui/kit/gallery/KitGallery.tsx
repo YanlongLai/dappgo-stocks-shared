@@ -17,7 +17,7 @@ import { CollapsibleHeader, ScreenHeader } from '../Header';
 import { Tile, TileGrid, TileRow, TileSection } from '../Tiles';
 import { CollapsibleListHeader, ReportEntryTile } from '../ReportEntry';
 import { MarketQuad, MyStocksList, VerdictTile } from '../SummaryDashboard';
-import { gaugeAt, percentGauge, shareGauge, toneGauge, verdictGauge } from '../../../mobile/gauge/gauge';
+import { gaugeTrend, percentGauge, shareGauge, toneGauge, verdictGauge, verdictTrend } from '../../../mobile/gauge/gauge';
 import { BackButton, IconButton } from '../IconButton';
 import { MetricCard, MetricGrid } from '../MetricCard';
 import { KIT_PALETTES } from '../palettes';
@@ -171,14 +171,14 @@ function Samples() {
       />
       <MyStocksList
         rows={[
-          { symbol: 'MSFT', meta: '訊號 中性 → 偏多', price: '476.85', change: '▲ +3.46%', changeColor: colors.positive, gauge: verdictGauge('HOLD'), gaugeLabel: '溫和偏多', onPress: noop },
+          { symbol: 'MSFT', meta: '訊號 中性 → 偏多', price: '476.85', change: '▲ +3.46%', changeColor: colors.positive, gauge: verdictGauge('HOLD'), gaugeLabel: '溫和偏多', trend: verdictTrend('WATCH', 'HOLD'), onPress: noop },
           { symbol: 'TSLA', meta: 'Tesla Inc.', price: '361.22', change: '▼ -1.88%', changeColor: colors.negative, gauge: verdictGauge('WATCH'), gaugeLabel: '中性', onPress: noop },
         ]}
       />
       <MarketQuad
         tiles={[
           { key: 'updown', label: '上漲家數', value: '漲跌相當', gauge: shareGauge(26, 44), second: { text: '26 漲 18 跌' } },
-          { key: 'breadth', label: '站上月線', value: '偏少', gauge: percentGauge(34), second: { text: '34%' } },
+          { key: 'breadth', label: '站上月線', value: '偏少', gauge: percentGauge(34), trend: gaugeTrend(0.34, 0.63), second: { text: '34% · 5 天前 63%' } },
           { key: 'signals', label: '訊號', value: '6 : 0', sub: '偏多 : 偏空，中性 37 檔', onPress: noop },
           { key: 'sectors', label: '類股', value: '工業', sub: '▲ +5.61%', subColor: colors.positive, second: { text: '金融', value: '▼ -1.14%', valueColor: colors.negative }, onPress: noop },
           { key: 'own', label: '選擇權 Put/Call', value: '0.64', sub: '買權成交較多' },

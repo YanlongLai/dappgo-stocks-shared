@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { normalizeBlockOrder, type DashboardBlock } from '../../mobile/dashboard/summary-first';
-import type { GaugeReading } from '../../mobile/gauge/gauge';
+import { gaugeTrendArrows, type GaugeReading, type GaugeTrend } from '../../mobile/gauge/gauge';
 import { Gauge } from './Gauge';
 import { CardFooter, PressableCard, TapHint } from '../tiles/PressableCard';
 import { reportEntryToneColor, type ReportEntryTone } from './ReportEntry';
@@ -116,6 +116,10 @@ export interface MyStocksListRow {
   gauge?: GaugeReading | null;
   /** The word for that reading, e.g. 「溫和偏多」, shown above the small gauge. */
   gaugeLabel?: string | null;
+  /** How the reading moved (e.g. the signal changed today): arrows after the word, right is stronger. */
+  trend?: GaugeTrend | null;
+  /** Colours for the arrows; defaults to the theme's positive and negative. */
+  trendColors?: { up: string; down: string };
   onPress: () => void;
 }
 
@@ -126,14 +130,21 @@ export interface MyStocksListProps {
   testID?: string;
 }
 
-/** A row's reading: the word above, the small gauge under it, both right-aligned before the price. */
-function RowGauge({ reading, label, testID }: { reading: GaugeReading | null; label?: string | null; testID: string }) {
+/** A row's reading: the word (and arrows when it moved) above, the small gauge under it, right-aligned before the price. */
+function RowGauge({ reading, label, trend, changeColors, testID }: {
+  reading: GaugeReading | null; label?: string | null; trend?: GaugeTrend | null; changeColors?: { up: string; down: string }; testID: string;
+}) {
   const { colors } = useUITheme();
   const text = useTileText();
+  const arrows = gaugeTrendArrows(trend);
+  const arrowColor = trend?.direction === 'up' ? changeColors?.up ?? colors.positive : changeColors?.down ?? colors.negative;
   return (
     <View style={styles.rowGauge}>
-      {label ? (
-        <Text style={[text.label, styles.rowGaugeLabel, { color: colors.textMuted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</Text>
+      {label || arrows ? (
+        <Text style={[text.label, styles.rowGaugeLabel, { color: colors.textMuted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          {label}
+          {arrows ? <Text style={{ color: arrowColor, fontWeight: '700' }} testID={`${testID}-arrows`}>{` ${arrows}`}</Text> : null}
+        </Text>
       ) : null}
       <Gauge reading={reading} size="sm" testID={testID} />
     </View>
@@ -152,7 +163,7 @@ export function MyStocksList({ rows, rowHint, testID = 'my-stocks-list' }: MySto
           value={row.price ?? '—'}
           valueSub={row.change ?? null}
           valueSubColor={row.changeColor}
-          middle={row.gauge !== undefined ? <RowGauge reading={row.gauge} label={row.gaugeLabel} testID={`${testID}-gauge-${row.symbol}`} /> : undefined}
+          middle={row.gauge !== undefined ? <RowGauge reading={row.gauge} label={row.gaugeLabel} trend={row.trend} changeColors={row.trendColors} testID={`${testID}-gauge-${row.symbol}`} /> : undefined}
           onPress={row.onPress}
           accessibilityHint={rowHint}
           testID={`${testID}-row-${row.symbol}`}
@@ -172,6 +183,8 @@ export interface MarketQuadTile {
   subColor?: string;
   /** A gauge under the value: the value is then the word for the reading and `second` carries the numbers. */
   gauge?: GaugeReading | null;
+  /** Where that reading was: the gauge draws the earlier position and a line to the marker. */
+  trend?: GaugeTrend | null;
   /** A second line under `sub`, e.g. the weakest sector: plain text and a coloured number. */
   second?: { text: string; value?: string | null; valueColor?: string } | null;
   onPress?: () => void;
@@ -207,7 +220,7 @@ export function MarketQuad({ tiles, testID = 'market-quad' }: { tiles: readonly 
             accessibilityHint={tile.accessibilityHint}
             testID={`${testID}-${tile.key}`}
           >
-            {tile.gauge !== undefined ? <View style={styles.tileGauge}><Gauge reading={tile.gauge} testID={`${testID}-${tile.key}-gauge`} /></View> : null}
+            {tile.gauge !== undefined ? <View style={styles.tileGauge}><Gauge reading={tile.gauge} trend={tile.trend} testID={`${testID}-${tile.key}-gauge`} /></View> : null}
             {tile.second ? (
               <Text style={[text.sub, { color: colors.textMuted }]} numberOfLines={1} testID={`${testID}-${tile.key}-second`}>
                 {tile.second.text}
