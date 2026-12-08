@@ -1,3 +1,10 @@
+## 0.52.0
+
+A summary-first dashboard, shared.
+
+- `mobile/dashboard/summary-first`: pure models for the dashboard that leads with one verdict. `buildVerdict` gives the reason (volatility, share above the 20-day average) and today's advance/decline as translation keys, and marks when today disagrees with the regime; `buildMyStocks` orders a user's stocks (changes today first, then the biggest moves); `normalizeBlockOrder` lets the block order come from configuration without ever dropping a block; `putCallLean`, `neutralSignals`, `median` for the tiles.
+- `ui/kit` `VerdictTile`, `MyStocksList`, `MarketQuad`, `DashboardBlocks`: the four blocks and the skeleton. Apps pass their own wording, colours and navigation; ads, the AI summary and news stay with each screen.
+
 ## 0.51.0
 
 One way into today's report.

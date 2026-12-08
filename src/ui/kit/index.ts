@@ -62,6 +62,11 @@ export {
   type ReportEntryTileProps, type ReportEntryLabels, type ReportEntryTone, type CollapsibleListHeaderProps,
 } from './ReportEntry';
 export {
+  VerdictTile, MyStocksList, MarketQuad, DashboardBlocks, MARKET_QUAD_TILES,
+  type VerdictTileProps, type VerdictBenchmark, type MyStocksListProps, type MyStocksListRow,
+  type MarketQuadTile, type DashboardBlocksProps,
+} from './SummaryDashboard';
+export {
   ConditionChecklistCard, ConditionBlock, ConditionMetricRow, conditionVerdictColor,
   type ConditionChecklistCardProps, type ConditionChecklistRow,
 } from './ConditionChecklist';

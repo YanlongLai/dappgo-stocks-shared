@@ -16,6 +16,7 @@ import { LoadingOverlay } from '../LoadingOverlay';
 import { CollapsibleHeader, ScreenHeader } from '../Header';
 import { Tile, TileGrid, TileRow, TileSection } from '../Tiles';
 import { CollapsibleListHeader, ReportEntryTile } from '../ReportEntry';
+import { MarketQuad, MyStocksList, VerdictTile } from '../SummaryDashboard';
 import { BackButton, IconButton } from '../IconButton';
 import { MetricCard, MetricGrid } from '../MetricCard';
 import { KIT_PALETTES } from '../palettes';
@@ -36,6 +37,7 @@ function Label({ children }: { children: ReactNode }) {
 }
 
 function Samples() {
+  const { colors } = useUITheme();
   const [seg, setSeg] = useState(0);
   const [chip, setChip] = useState('all');
   const [added, setAdded] = useState<ReadonlySet<string>>(new Set(['MSFT']));
@@ -149,6 +151,36 @@ function Samples() {
         ]}
       />
       <CollapsibleListHeader title="個股詳細" count={44} expanded={false} onToggle={noop} />
+
+      <Label>VerdictTile · MyStocksList · MarketQuad（摘要優先的首頁）</Label>
+      <TileGrid
+        items={[
+          {
+            key: 'verdict', size: 'wide', render: (w) => (
+              <VerdictTile
+                width={w} label="市場狀態" regime="風險規避" tone="negative" noData="資料不足"
+                line="波動偏高，34% 的股票站上月線。不過今天 26 檔上漲、18 檔下跌。"
+                benchmark={{ text: 'QQQ 650.05', change: '▲ +0.91%', changeColor: colors.positive, onPress: noop }}
+                onPress={noop} footer="查看今日報告 ›" accessibilityHint="打開今日報告"
+              />
+            ),
+          },
+        ]}
+      />
+      <MyStocksList
+        rows={[
+          { symbol: 'MSFT', meta: '訊號 中性 → 偏多', price: '476.85', change: '▲ +3.46%', changeColor: colors.positive, onPress: noop },
+          { symbol: 'TSLA', meta: 'Tesla Inc.', price: '361.22', change: '▼ -1.88%', changeColor: colors.negative, onPress: noop },
+        ]}
+      />
+      <MarketQuad
+        tiles={[
+          { key: 'breadth', label: '漲跌家數', value: '26 : 18', sub: '34% 站上月線' },
+          { key: 'signals', label: '訊號', value: '6 : 0', sub: '偏多 : 偏空，中性 37 檔', onPress: noop },
+          { key: 'sectors', label: '類股', value: '工業', sub: '▲ +5.61%', subColor: colors.positive, second: { text: '金融', value: '▼ -1.14%', valueColor: colors.negative }, onPress: noop },
+          { key: 'own', label: '選擇權 Put/Call', value: '0.64', sub: '買權成交較多' },
+        ]}
+      />
       <View style={{ height: 8 }} />
       <TileSection label="我的最愛" actionLabel="看全部" onAction={noop}>
         <TileRow title="2330" meta="台積電" value="1,050" valueSub="▲ +1.2%" valueSubColor="#16a34a" onPress={noop} />
