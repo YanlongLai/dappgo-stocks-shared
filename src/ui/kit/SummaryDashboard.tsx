@@ -1,9 +1,11 @@
 import React, { memo } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { normalizeBlockOrder, type DashboardBlock } from '../../mobile/dashboard/summary-first';
+import { CardFooter, PressableCard, TapHint } from '../tiles/PressableCard';
 import { reportEntryToneColor, type ReportEntryTone } from './ReportEntry';
+import { TILE_RADIUS } from './styles';
 import { Tile, TileGrid, TileRow, TileSection, useTileText } from './Tiles';
-import { useUITheme } from './theme';
+import { scaleSize, useUITheme } from './theme';
 
 // ── Verdict ─────────────────────────────────────────────────────────────────
 
@@ -38,42 +40,59 @@ export interface VerdictTileProps {
 
 /**
  * First block of the summary-first dashboard: the regime word, why it reads
- * that way and what happened today, the market proxy, and the way into the
- * report. The sentence gets three lines so it is never cut mid-thought.
+ * that way and what happened today, and the way into the report. The market
+ * proxy sits on the label line, so the tile is no taller than it has to be;
+ * the sentence gets three lines so it is never cut mid-thought.
  */
 export const VerdictTile = memo(function VerdictTile({
   width, label, regime, tone, noData, line, benchmark, onPress, footer, accessibilityHint, testID = 'tile-verdict',
 }: VerdictTileProps) {
-  const { colors } = useUITheme();
+  const { colors, readingScale: r } = useUITheme();
   const text = useTileText();
+  // Large text: the benchmark takes its own line instead of squeezing the label.
+  const big = useWindowDimensions().fontScale >= 1.5;
+  const value = regime || noData;
+  const benchmarkText = benchmark ? [benchmark.text, benchmark.change].filter(Boolean).join(' ') : null;
+  const a11y = [label, value, line, benchmarkText, footer.replace(/\s*›$/, '')].filter(Boolean).join(', ');
   return (
-    <Tile
-      width={width}
-      label={label}
-      value={regime || noData}
-      valueColor={regime ? reportEntryToneColor(tone, colors) : colors.textHeading}
-      sub={line || null}
-      subLines={3}
+    <PressableCard
+      style={[styles.verdict, { width, minHeight: scaleSize(84, r), backgroundColor: colors.card }]}
       onPress={onPress}
-      kind="detail"
-      footer={footer}
+      pressedColor={colors.cardElevated}
+      accessibilityLabel={a11y}
       accessibilityHint={accessibilityHint}
       testID={testID}
     >
-      {benchmark ? (
+      <View style={[styles.top, big ? styles.topBig : null]}>
+        <Text style={[text.label, { fontSize: scaleSize(12, r) }, styles.flex, { color: colors.textMuted }]} numberOfLines={big ? 3 : 1}>{label}</Text>
+        {benchmark ? (
+          <Text
+            style={[text.sub, big ? styles.full : null, { color: colors.textMuted }]}
+            numberOfLines={1}
+            onPress={benchmark.onPress}
+            accessibilityRole={benchmark.onPress ? 'link' : undefined}
+            accessibilityHint={benchmark.onPress ? benchmark.accessibilityHint : undefined}
+            testID={`${testID}-benchmark`}
+          >
+            {benchmark.text}
+            {benchmark.change ? <Text style={{ color: benchmark.changeColor ?? colors.textMuted }}>{`  ${benchmark.change}`}</Text> : null}
+          </Text>
+        ) : null}
+        <TapHint />
+      </View>
+      <View style={styles.body}>
         <Text
-          style={[text.sub, styles.benchmark, { color: colors.textMuted }]}
+          style={[text.value, { color: regime ? reportEntryToneColor(tone, colors) : colors.textHeading }]}
           numberOfLines={1}
-          onPress={benchmark.onPress}
-          accessibilityRole={benchmark.onPress ? 'link' : undefined}
-          accessibilityHint={benchmark.onPress ? benchmark.accessibilityHint : undefined}
-          testID={`${testID}-benchmark`}
+          adjustsFontSizeToFit
+          minimumFontScale={big ? 0.45 : 0.7}
         >
-          {benchmark.text}
-          {benchmark.change ? <Text style={{ color: benchmark.changeColor ?? colors.textMuted }}>{`  ${benchmark.change}`}</Text> : null}
+          {value}
         </Text>
-      ) : null}
-    </Tile>
+        {line ? <Text style={[text.sub, { color: colors.textMuted }]} numberOfLines={big ? 5 : 3} testID={`${testID}-line`}>{line}</Text> : null}
+        <CardFooter text={footer} color={colors.accent} borderColor={colors.border} />
+      </View>
+    </PressableCard>
   );
 });
 
@@ -197,5 +216,10 @@ export function DashboardBlocks({ order, blocks }: DashboardBlocksProps) {
 }
 
 const styles = StyleSheet.create({
-  benchmark: { marginTop: 4 },
+  verdict: { borderRadius: TILE_RADIUS, paddingHorizontal: 12, paddingVertical: 12 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  topBig: { flexWrap: 'wrap', rowGap: 2 },
+  flex: { flex: 1, minWidth: 0 },
+  full: { width: '100%' },
+  body: { marginTop: 8, gap: 2 },
 });
