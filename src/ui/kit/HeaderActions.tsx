@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, Platform, Pressable, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { FavoriteToggle } from '../favorites/FavoriteToggle';
 import { tapHaptic } from '../tiles/PressableCard';
 import { TILE_RADIUS } from './styles';
@@ -54,7 +54,9 @@ export function HeaderActions({ favorite, items, moreLabel, moreIcon = 'ellipsis
     setMenu({ top: BUTTON + 52, right: 12 });
     anchor.current?.measureInWindow?.((x, y, width, height) => {
       if (!Number.isFinite(x) || !Number.isFinite(y) || !(width > 0) || !(height > 0)) return;
-      setMenu((current) => (current ? { top: y + height + 4, right: Math.max(8, window.width - (x + width)) } : current));
+      // The menu's Modal draws under the status bar on Android, but the measured position starts below it.
+      const statusBar = Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0;
+      setMenu((current) => (current ? { top: y + height + 4 + statusBar, right: Math.max(8, window.width - (x + width)) } : current));
     });
   }, [window.width]);
   const close = useCallback(() => setMenu(null), []);
