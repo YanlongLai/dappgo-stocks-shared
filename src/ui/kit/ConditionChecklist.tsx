@@ -29,6 +29,13 @@ export interface ConditionChecklistRow {
   verdictLabel: string;
   /** Optional second line, e.g. what the backtest found ("Lower 5-day return followed"). */
   hint?: string;
+  /**
+   * The condition holds but points down (「不利條件」): drawn with a neutral
+   * warning mark and `labels.adverse`, never the check. Not the palette's
+   * positive/negative (price up/down, swapped in Taiwan).
+   * Pass `ConditionItem.adverse`. Keep `met` false for such a row.
+   */
+  adverse?: boolean;
 }
 
 export interface ConditionChecklistCardProps {
@@ -37,8 +44,8 @@ export interface ConditionChecklistCardProps {
   /** Data date shown at the right of the headline. */
   asOf?: string | null;
   rows: readonly ConditionChecklistRow[];
-  /** Spoken state of a row. */
-  labels: { met: string; notMet: string };
+  /** Spoken state of a row; `adverse` is also shown under an adverse row. */
+  labels: { met: string; notMet: string; adverse?: string };
   /**
    * Market-wide conditions, the same for every stock that day (e.g. VIX),
    * shown as their own titled group above the stock's rows. They are not
@@ -77,6 +84,7 @@ const useChecklistStyles = createThemedStyles(({ colors, isDark, readingScale: r
   const tile = tileTextStyles(r);
   return {
     headRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
+    adverse: { fontWeight: '600', color: colors.textHeading },
     title: { flexShrink: 1, fontSize: scaleSize(17, r), fontWeight: '700', color: colors.textHeading },
     asOf: { fontSize: scaleSize(12, r), fontVariant: ['tabular-nums'], color: colors.textMuted },
     block: {
@@ -137,15 +145,23 @@ function ConditionChecklistCardImpl({
       style={s.row}
       testID={`${testID}-cond-${c.key}`}
       accessible
-      accessibilityLabel={[c.label, c.met ? labels.met : labels.notMet, c.verdictLabel, c.hint].filter(Boolean).join(', ')}
+      accessibilityLabel={[
+        c.label,
+        c.adverse ? labels.adverse ?? labels.notMet : c.met ? labels.met : labels.notMet,
+        c.verdictLabel,
+        c.hint,
+      ].filter(Boolean).join(', ')}
     >
       {theme.icon({
-        name: c.met ? 'checkmark-circle' : 'ellipse-outline',
+        name: c.adverse ? 'alert-circle-outline' : c.met ? 'checkmark-circle' : 'ellipse-outline',
         size: scaleSize(16, theme.readingScale),
-        color: c.met ? colors.accent : colors.textMuted,
+        color: c.adverse ? colors.textHeading : c.met ? colors.accent : colors.textMuted,
       })}
       <View style={s.rowText}>
-        <Text style={[s.rowLabel, { color: c.met ? colors.textHeading : colors.textMuted }]}>{c.label}</Text>
+        <Text style={[s.rowLabel, { color: c.met || c.adverse ? colors.textHeading : colors.textMuted }]}>{c.label}</Text>
+        {c.adverse && labels.adverse ? (
+          <Text style={[s.small, s.adverse]} testID={`${testID}-adverse-${c.key}`}>{labels.adverse}</Text>
+        ) : null}
         {c.hint ? <Text style={s.small}>{c.hint}</Text> : null}
       </View>
       <Text style={[s.tag, (c.verdict === 'edge' || c.verdict === 'reverse') && s.tagStrong, { color: conditionVerdictColor(c.verdict, colors) }]}>{c.verdictLabel}</Text>

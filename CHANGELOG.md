@@ -1,3 +1,10 @@
+## 0.52.1
+
+Adverse conditions are never shown as support.
+
+- `mobile/signals/condition-board`: items carry `direction` (`up` / `down` / null) from the engine. A condition that holds but points down (TW `margin_rising`, `trust_streak_3`) reads as `met: false, adverse: true`; the row's `met` excludes it and the new `adverseMet` counts it. Counts come from the items the app shows, so keys an app has no wording for never change them; when every key is shown they equal the engine's `met` / `adverse_met`. Data without `direction` reads exactly as before.
+- `ui/kit` `ConditionChecklistCard`: a row with `adverse` gets a neutral warning mark and the app's `labels.adverse` text (「不利條件」), never the check and never the price colours. An app that has not passed `adverse` yet still shows such a row as not met.
+
 ## 0.52.0
 
 A summary-first dashboard, shared.

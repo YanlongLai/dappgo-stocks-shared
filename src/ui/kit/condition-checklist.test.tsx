@@ -98,4 +98,36 @@ describe('ConditionChecklistCard', () => {
     renderWithTheme(<ConditionMetricRow items={[]} />);
     expect(screen.toJSON()).toBeNull();
   });
+
+  it('draws a held adverse condition with a neutral mark and its label, never the check', () => {
+    const adverseRows: ConditionChecklistRow[] = [
+      { key: 'trend_up', label: 'Above 20- and 50-day averages', met: true, verdict: 'edge', verdictLabel: 'Has edge' },
+      { key: 'margin_rising', label: 'Margin balance up most', met: false, adverse: true, verdict: 'edge', verdictLabel: 'Has edge' },
+    ];
+    const c = TEST_LIGHT_COLORS;
+    renderWithTheme(
+      <ConditionChecklistCard title="1 of 2 conditions met" rows={adverseRows} labels={{ ...labels, adverse: 'Adverse condition' }} />,
+    );
+    expect(screen.getByTestId('signal-board-cond-margin_rising').props.accessibilityLabel).toBe(
+      'Margin balance up most, Adverse condition, Has edge',
+    );
+    expect(screen.getByTestId('signal-board-adverse-margin_rising').props.children).toBe('Adverse condition');
+    expect(screen.getAllByText('icon:checkmark-circle')).toHaveLength(1); // trend_up only
+    expect(screen.getByText('icon:alert-circle-outline')).toBeTruthy();
+    const used = JSON.stringify(screen.toJSON());
+    expect(used).not.toContain(c.positive);
+    expect(used).not.toContain(c.negative);
+  });
+
+  it('without an adverse label an adverse row still never shows the check', () => {
+    renderWithTheme(
+      <ConditionChecklistCard
+        title="t"
+        rows={[{ key: 'margin_rising', label: 'Margin', met: false, adverse: true, verdict: 'edge', verdictLabel: 'Has edge' }]}
+        labels={labels}
+      />,
+    );
+    expect(screen.queryByText('icon:checkmark-circle')).toBeNull();
+    expect(screen.getByTestId('signal-board-cond-margin_rising').props.accessibilityLabel).toBe('Margin, Not met, Has edge');
+  });
 });
