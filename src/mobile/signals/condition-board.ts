@@ -12,7 +12,8 @@
  *     "tickers": {
  *       "GOOG": {
  *         "price": 287.74,
- *         "checklist": { "items": [{ "key", "met", "evidence" }] },
+ *         "checklist": { "items": [{ "key", "met", "evidence", "direction"? }],
+ *                        "met", "adverse_met"?, "total" },
  *         "invalidation": { "level": 276.4, "distance_pct": -3.9, "basis": "2x_atr14" },
  *         ...engine-specific numbers (IV, gamma, chips)
  *       }
@@ -45,11 +46,23 @@ export const CONDITION_VERDICTS: readonly ConditionVerdict[] = [
 /** The newest block shape this reader understands. */
 export const CONDITION_BOARD_SCHEMA_VERSION = 1;
 
+/** Which way the backtest says a condition points (engine field `direction`). */
+export type ConditionDirection = 'up' | 'down';
+
 export interface ConditionItem<K extends string = string> {
   key: K;
+  /**
+   * The condition holds AND counts as support. A condition that holds but
+   * points down (e.g. TW `margin_rising`, `trust_streak_3`) is `met: false`
+   * with `adverse: true`, so a card never shows it as support.
+   */
   met: boolean;
   /** Backtest verdict for this condition; 'untested' when the engine sent none. */
   evidence: ConditionVerdict;
+  /** From the engine; null when the engine sends none (older data). */
+  direction: ConditionDirection | null;
+  /** The condition holds and points down: an adverse condition (「不利條件」). */
+  adverse: boolean;
 }
 
 export interface ConditionInvalidation {
@@ -79,7 +92,10 @@ export interface ConditionBoardRow<K extends string = string> {
   evidenceAsOf: string | null;
   price: number | null;
   conditions: ConditionItem<K>[];
+  /** Held conditions that count as support (adverse ones excluded). */
   met: number;
+  /** Held conditions that point down. 0 for data without `direction`. */
+  adverseMet: number;
   total: number;
   invalidation: ConditionInvalidation | null;
   /** The engine's row, for app-specific numbers (IV, gamma, chips). */
@@ -110,7 +126,10 @@ function readConditions<K extends string>(raw: unknown, keys: readonly K[]): Con
     const evidence = CONDITION_VERDICTS.includes(r.evidence as ConditionVerdict)
       ? (r.evidence as ConditionVerdict)
       : 'untested';
-    out.push({ key: key as K, met: r.met, evidence });
+    const direction: ConditionDirection | null =
+      r.direction === 'up' || r.direction === 'down' ? r.direction : null;
+    const adverse = r.met && direction === 'down';
+    out.push({ key: key as K, met: r.met && !adverse, evidence, direction, adverse });
   }
   return out;
 }
@@ -146,7 +165,13 @@ export function readConditionBoard<K extends string>(
     evidenceAsOf: asString(block.evidence_as_of),
     price: finiteNumber(row.price),
     conditions,
+    // Counted from the items shown, by direction. The engine's own `met` /
+    // `adverse_met` also count keys this app has no wording for (dropped
+    // above), so they can disagree with the rows on screen; for the keys
+    // shown both rules give the same count. Without `direction` (older
+    // data) nothing is adverse and this is the old count.
     met: conditions.filter((c) => c.met).length,
+    adverseMet: conditions.filter((c) => c.adverse).length,
     total: conditions.length,
     invalidation: readInvalidation(row.invalidation),
     raw: row,
