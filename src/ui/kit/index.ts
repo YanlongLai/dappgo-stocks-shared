@@ -67,6 +67,7 @@ export {
   type MarketQuadTile, type DashboardBlocksProps,
 } from './SummaryDashboard';
 export { Gauge, gaugeSegmentColor, type GaugeProps, type GaugeSize } from './Gauge';
+export { HeaderActions, type HeaderActionsProps, type HeaderMenuItem } from './HeaderActions';
 export {
   SignalGlance, GaugeRows, PeriodStrip, TurnBadge,
   type SignalGlanceProps, type GaugeRow, type GlanceDirection, type PeriodCell, type PeriodStripProps, type TurnBadgeProps,
