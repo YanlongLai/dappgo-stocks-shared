@@ -191,4 +191,3 @@ describe('readConditionBoard with direction (tw #73 db238c8 shape)', () => {
     expect(view?.conditions.every((c) => c.direction === null && !c.adverse)).toBe(true);
   });
 });
-

@@ -130,4 +130,18 @@ describe('ConditionChecklistCard', () => {
     expect(screen.queryByText('icon:checkmark-circle')).toBeNull();
     expect(screen.getByTestId('signal-board-cond-margin_rising').props.accessibilityLabel).toBe('Margin, Not met, Has edge');
   });
+
+  it('an adverse row never shows the check, even if a caller passes met: true', () => {
+    renderWithTheme(
+      <ConditionChecklistCard
+        title="t"
+        rows={[{ key: 'margin_rising', label: 'Margin', met: true, adverse: true, verdict: 'edge', verdictLabel: 'Has edge' }]}
+        labels={{ ...labels, adverse: 'Adverse condition' }}
+      />,
+    );
+    expect(screen.queryByText('icon:checkmark-circle')).toBeNull();
+    expect(screen.getByText('icon:alert-circle-outline')).toBeTruthy();
+    expect(screen.getByTestId('signal-board-cond-margin_rising').props.accessibilityLabel).toBe('Margin, Adverse condition, Has edge');
+  });
 });
+
