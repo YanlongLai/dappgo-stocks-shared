@@ -17,7 +17,7 @@ import { CollapsibleHeader, ScreenHeader } from '../Header';
 import { Tile, TileGrid, TileRow, TileSection } from '../Tiles';
 import { CollapsibleListHeader, ReportEntryTile } from '../ReportEntry';
 import { MarketQuad, MyStocksList, VerdictTile } from '../SummaryDashboard';
-import { GlanceCard } from '../Glance';
+import { GaugeRows, PeriodStrip, SignalGlance } from '../Glance';
 import { gaugeTrend, percentGauge, shareGauge, toneGauge, verdictGauge, verdictTrend } from '../../../mobile/gauge/gauge';
 import { BackButton, IconButton } from '../IconButton';
 import { MetricCard, MetricGrid } from '../MetricCard';
@@ -154,14 +154,22 @@ function Samples() {
       />
       <CollapsibleListHeader title="個股詳細" count={44} expanded={false} onToggle={noop} />
 
-      <Label>GlanceCard（個股三個問題：現在、剛發生、放長看）</Label>
-      <GlanceCard
-        now={{ label: '現在在哪裡', word: '溫和偏多', reading: verdictGauge('HOLD'), trend: verdictTrend('WATCH', 'HOLD'), ends: { low: '弱', high: '強' } }}
-        recent={{ label: '剛發生什麼', turn: { label: '3 天前轉強', direction: 'up', detail: '收盤站回月線並維持 3 天' }, quiet: '最近沒有轉向' }}
-        periods={{ label: '放長一點看', cells: [
-          { key: 'w', label: '1 週', value: '+0.3%', direction: 'up' }, { key: 'm', label: '1 月', value: '-10.5%', direction: 'down' },
-          { key: 'q', label: '3 月', value: '+2.6%', direction: 'up' }, { key: 'y', label: '今年', value: '+0.8%', direction: 'up' },
-        ] }}
+      <Label>SignalGlance · PeriodStrip · GaugeRows（個股頁第一屏）</Label>
+      <SignalGlance
+        label="訊號" word="溫和偏多" reading={verdictGauge('HOLD')} trend={verdictTrend('WATCH', 'HOLD')} ends={{ low: '弱', high: '強' }}
+        turn={{ label: '7 天前轉強', direction: 'up', detail: '收盤站回月線，並已維持 3 天以上。' }}
+      />
+      <PeriodStrip
+        cells={[
+          { key: 'w', label: '5 日', value: '+13.1%', direction: 'up' }, { key: 'm', label: '30 日', value: '-10.5%', direction: 'down' },
+          { key: 'q', label: '90 日', value: '+34.8%', direction: 'up' }, { key: 'y', label: '今年', value: null },
+        ]}
+      />
+      <GaugeRows
+        rows={[
+          { key: 'range', label: '一年區間', word: '接近高點', reading: percentGauge(94) },
+          { key: 'valuation', label: '估值', word: '無資料', reading: null },
+        ]}
       />
 
       <Label>VerdictTile · MyStocksList · MarketQuad（摘要優先的首頁）</Label>

@@ -1,5 +1,5 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { GaugeReading, GaugeTrend } from '../../mobile/gauge/gauge';
 import { Gauge } from './Gauge';
 import { TILE_RADIUS } from './styles';
@@ -79,75 +79,104 @@ export function PeriodStrip({ cells, testID = 'period-strip' }: PeriodStripProps
   );
 }
 
-// ── Glance card ─────────────────────────────────────────────────────────────
+// ── Signal glance ───────────────────────────────────────────────────────────
 
-export interface GlanceCardProps {
-  /** Question 1: where it is now. */
-  now: {
-    label: string;
-    /** The word for the reading, e.g. 「溫和偏多」. */
-    word: string;
-    reading: GaugeReading | null;
-    trend?: GaugeTrend | null;
-    ends?: { low: string; high: string } | null;
-  };
-  /** Question 2: what just happened. `turn` null shows `quiet` in plain text. */
-  recent: {
-    label: string;
-    turn: { label: string; direction: 'up' | 'down'; detail?: string | null } | null;
-    quiet: string;
-  };
-  /** Question 3: the longer view. */
-  periods: { label: string; cells: readonly PeriodCell[] };
-  /** App-specific rows after the three questions (e.g. TW monthly revenue). */
-  extra?: readonly { key: string; label: string; node: React.ReactNode }[];
+export interface SignalGlanceProps {
+  /** e.g. 「訊號」. */
+  label: string;
+  /** The word for the reading, e.g. 「溫和偏多」. */
+  word: string;
+  reading: GaugeReading | null;
+  trend?: GaugeTrend | null;
+  ends?: { low: string; high: string } | null;
+  /** A recent turn: a badge beside the word. Tapping it shows or hides `detail`. Null draws no badge. */
+  turn?: { label: string; direction: 'up' | 'down'; detail?: string | null; accessibilityHint?: string } | null;
   testID?: string;
 }
 
 /**
- * A stock in three questions, always in the same order: where it is now (a
- * gauge), what just happened (a turn badge, or a quiet line when nothing
- * did), and the longer view (a period strip). Same card in every app.
+ * The first thing under a stock's price: its signal as a word and a gauge,
+ * and a badge when something recently turned. Short on purpose, so the price
+ * chart stays on the first screen; the badge's explanation opens on tap.
  */
-export function GlanceCard({ now, recent, periods, extra, testID = 'glance-card' }: GlanceCardProps) {
+export function SignalGlance({ label, word, reading, trend, ends, turn, testID = 'signal-glance' }: SignalGlanceProps) {
   const { colors } = useUITheme();
   const text = useTileText();
-  const rule = { borderTopColor: colors.border };
+  const [open, setOpen] = useState(false);
+  const canExplain = !!turn?.detail;
   return (
     <View style={[styles.card, { backgroundColor: colors.card }]} testID={testID}>
-      <View
-        accessible
-        accessibilityLabel={`${now.label}, ${now.word}`}
-        testID={`${testID}-now`}
-      >
-        <Text style={[text.label, { color: colors.textMuted }]} numberOfLines={1}>{now.label}</Text>
-        <Text style={[text.value, { color: colors.textHeading }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{now.word}</Text>
-        <View style={styles.gauge}><Gauge reading={now.reading} trend={now.trend} size="lg" ends={now.ends} testID={`${testID}-gauge`} /></View>
-      </View>
-
-      <View style={[styles.row, rule]} testID={`${testID}-recent`}>
-        <Text style={[text.label, { color: colors.textMuted }]} numberOfLines={1}>{recent.label}</Text>
-        {recent.turn ? (
-          <View style={styles.turnLine}>
-            <TurnBadge label={recent.turn.label} direction={recent.turn.direction} testID={`${testID}-turn`} />
-            {recent.turn.detail ? <Text style={[text.sub, styles.flex, { color: colors.textMuted }]} numberOfLines={2}>{recent.turn.detail}</Text> : null}
-          </View>
-        ) : (
-          <Text style={[text.sub, styles.quiet, { color: colors.textMuted }]} numberOfLines={2} testID={`${testID}-quiet`}>{recent.quiet}</Text>
-        )}
-      </View>
-
-      <View style={[styles.row, rule]}>
-        <Text style={[text.label, { color: colors.textMuted }]} numberOfLines={1}>{periods.label}</Text>
-        <PeriodStrip cells={periods.cells} testID={`${testID}-periods`} />
-      </View>
-
-      {(extra ?? []).map((item) => (
-        <View key={item.key} style={[styles.row, rule]} testID={`${testID}-extra-${item.key}`}>
-          <Text style={[text.label, { color: colors.textMuted }]} numberOfLines={1}>{item.label}</Text>
-          <View style={styles.extra}>{item.node}</View>
+      <View style={styles.head}>
+        <View style={styles.flex} accessible accessibilityLabel={`${label}, ${word}`}>
+          <Text style={[text.label, { color: colors.textMuted }]} numberOfLines={1}>{label}</Text>
+          <Text style={[text.value, { color: colors.textHeading }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{word}</Text>
         </View>
-      ))}
+        {turn ? (
+          <Pressable
+            onPress={canExplain ? () => setOpen((value) => !value) : undefined}
+            disabled={!canExplain}
+            hitSlop={10}
+            accessibilityRole={canExplain ? 'button' : 'text'}
+            accessibilityLabel={turn.label}
+            accessibilityHint={canExplain ? turn.accessibilityHint : undefined}
+            accessibilityState={canExplain ? { expanded: open } : undefined}
+            testID={`${testID}-turn`}
+          >
+            <TurnBadge label={turn.label} direction={turn.direction} testID={`${testID}-badge`} />
+          </Pressable>
+        ) : null}
+      </View>
+      <View style={styles.gauge}><Gauge reading={reading} trend={trend} size="lg" ends={ends} testID={`${testID}-gauge`} /></View>
+      {open && turn?.detail ? (
+        <Text style={[text.sub, styles.detail, { color: colors.textMuted }]} testID={`${testID}-detail`}>{turn.detail}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+// ── Gauge rows ──────────────────────────────────────────────────────────────
+
+export interface GaugeRow {
+  key: string;
+  /** e.g. 「一年區間」. */
+  label: string;
+  /** The word for the position, e.g. 「接近高點」; shown before the gauge. */
+  word: string;
+  /** Null draws the empty scale (no data). */
+  reading: GaugeReading | null;
+  /** True for a direction scale (weak to strong) that should take colour; places stay plain. */
+  coloured?: boolean;
+  onPress?: () => void;
+  accessibilityHint?: string;
+}
+
+/** Where things sit, one per row: a label, a word and a small gauge. Places (ranges) are drawn without colour. */
+export function GaugeRows({ rows, testID = 'gauge-rows' }: { rows: readonly GaugeRow[]; testID?: string }) {
+  const { colors } = useUITheme();
+  const text = useTileText();
+  return (
+    <View style={[styles.card, styles.rows, { backgroundColor: colors.card }]} testID={testID}>
+      {rows.map((row, index) => {
+        const body = (
+          <>
+            <Text style={[text.sub, styles.flex, { color: colors.textMuted }]} numberOfLines={1}>{row.label}</Text>
+            <Text style={[text.sub, { color: colors.textHeading }]} numberOfLines={1}>{row.word}</Text>
+            <Gauge reading={row.reading} size="sm" plain={!row.coloured} testID={`${testID}-${row.key}-gauge`} />
+          </>
+        );
+        const style = [styles.gaugeRow, index > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border } : null];
+        const label = `${row.label}, ${row.word}`;
+        return row.onPress ? (
+          <Pressable
+            key={row.key} style={({ pressed }) => [style, pressed ? styles.pressed : null]} onPress={row.onPress}
+            accessibilityRole="button" accessibilityLabel={label} accessibilityHint={row.accessibilityHint} testID={`${testID}-${row.key}`}
+          >
+            {body}
+          </Pressable>
+        ) : (
+          <View key={row.key} style={style} accessible accessibilityLabel={label} testID={`${testID}-${row.key}`}>{body}</View>
+        );
+      })}
     </View>
   );
 }
@@ -157,10 +186,11 @@ const styles = StyleSheet.create({
   strip: { flexDirection: 'row', gap: 6, marginTop: 6 },
   cell: { flex: 1, minWidth: 0, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 4, alignItems: 'center', gap: 1 },
   card: { borderRadius: TILE_RADIUS, paddingHorizontal: 12, paddingVertical: 12 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   gauge: { marginTop: 8 },
-  row: { marginTop: 10, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
-  turnLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  detail: { marginTop: 8 },
   flex: { flex: 1, minWidth: 0 },
-  quiet: { marginTop: 4 },
-  extra: { marginTop: 4 },
+  rows: { paddingVertical: 2 },
+  gaugeRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  pressed: { opacity: 0.6 },
 });

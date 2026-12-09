@@ -16,6 +16,11 @@ export interface GaugeProps {
   trend?: GaugeTrend | null;
   /** lg: the verdict; md: a tile; sm: a list row (fixed 64-pt width). */
   size?: GaugeSize;
+  /**
+   * No colour at all: for a scale that is a place, not good or bad (where the price sits in its
+   * valuation range or its one-year range). The marker still shows the position.
+   */
+  plain?: boolean;
   /** Words under the two ends, e.g. 「弱」「強」. Large gauges only need them once per screen. */
   ends?: { low: string; high: string } | null;
   /** Read by screen readers. Leave out when the word is already in the parent's label. */
@@ -51,11 +56,11 @@ export function gaugeSegmentColor(reading: GaugeReading, colors: UIColors): { co
  * (a tile's value, a row's meta), so the gauge itself has no text but the
  * optional end labels.
  */
-export const Gauge = memo(function Gauge({ reading, trend, size = 'md', ends, accessibilityLabel, testID = 'gauge' }: GaugeProps) {
+export const Gauge = memo(function Gauge({ reading, trend, size = 'md', plain, ends, accessibilityLabel, testID = 'gauge' }: GaugeProps) {
   const { colors } = useUITheme();
   const text = useTileText();
   const d = DIMENSIONS[size];
-  const fill = reading ? gaugeSegmentColor(reading, colors) : null;
+  const fill = reading && !plain ? gaugeSegmentColor(reading, colors) : null;
   const trail = reading && trend && trend.pace > 0 && size !== 'sm' ? trend : null;
   const ghost = Math.max(8, d.marker - 4);
   return (

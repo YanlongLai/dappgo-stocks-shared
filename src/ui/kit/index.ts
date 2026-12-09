@@ -68,8 +68,8 @@ export {
 } from './SummaryDashboard';
 export { Gauge, gaugeSegmentColor, type GaugeProps, type GaugeSize } from './Gauge';
 export {
-  GlanceCard, PeriodStrip, TurnBadge,
-  type GlanceCardProps, type GlanceDirection, type PeriodCell, type PeriodStripProps, type TurnBadgeProps,
+  SignalGlance, GaugeRows, PeriodStrip, TurnBadge,
+  type SignalGlanceProps, type GaugeRow, type GlanceDirection, type PeriodCell, type PeriodStripProps, type TurnBadgeProps,
 } from './Glance';
 export {
   ConditionChecklistCard, ConditionBlock, ConditionMetricRow, conditionVerdictColor,

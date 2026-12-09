@@ -1,8 +1,7 @@
 import React from 'react';
-import { Text } from 'react-native';
-import { screen } from '@testing-library/react-native';
-import { GlanceCard, PeriodStrip, TurnBadge } from './index';
-import { verdictGauge, verdictTrend } from '../../mobile/gauge/gauge';
+import { fireEvent, screen } from '@testing-library/react-native';
+import { GaugeRows, PeriodStrip, SignalGlance, TurnBadge } from './index';
+import { percentGauge, verdictGauge, verdictTrend } from '../../mobile/gauge/gauge';
 import { renderWithTheme, TEST_LIGHT_COLORS } from './testing';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -44,33 +43,48 @@ describe('PeriodStrip', () => {
   });
 });
 
-describe('GlanceCard', () => {
-  const base = {
-    now: { label: '現在在哪裡', word: '溫和偏多', reading: verdictGauge('HOLD'), trend: verdictTrend('WATCH', 'HOLD') },
-    periods: { label: '放長一點看', cells: [{ key: 'w', label: '1 週', value: '+0.3%', direction: 'up' as const }] },
-  };
+describe('SignalGlance', () => {
+  const base = { label: '訊號', word: '溫和偏多', reading: verdictGauge('HOLD'), trend: verdictTrend('WATCH', 'HOLD') };
 
-  it('answers the three questions in order, with a badge when something turned', () => {
-    renderWithTheme(
-      <GlanceCard
-        {...base}
-        recent={{ label: '剛發生什麼', turn: { label: '3 天前轉強', direction: 'up', detail: '站回月線' }, quiet: '最近沒有轉向' }}
-        extra={[{ key: 'revenue', label: '營收', node: <Text>年增 59.7%</Text> }]}
-      />,
-    );
-    expect(screen.getByTestId('glance-card-now').props.accessibilityLabel).toBe('現在在哪裡, 溫和偏多');
-    expect(screen.getByTestId('glance-card-gauge-ghost', hidden)).toBeTruthy();
-    expect(screen.getByText('3 天前轉強')).toBeTruthy();
-    expect(screen.getByText('站回月線')).toBeTruthy();
-    expect(screen.queryByTestId('glance-card-quiet')).toBeNull();
-    expect(screen.getByText('年增 59.7%')).toBeTruthy();
-    const order = ['現在在哪裡', '剛發生什麼', '放長一點看', '營收'].map((label) => JSON.stringify(screen.toJSON()).indexOf(label));
-    expect(order).toEqual([...order].sort((a, b) => a - b));
+  it('shows the word, the gauge and a badge whose explanation opens on tap', () => {
+    renderWithTheme(<SignalGlance {...base} turn={{ label: '7 天前轉強', direction: 'up', detail: '收盤站回月線，並已維持 3 天以上。' }} />);
+    expect(screen.getByText('溫和偏多')).toBeTruthy();
+    expect(screen.getByTestId('signal-glance-gauge-ghost', hidden)).toBeTruthy();
+    expect(screen.queryByTestId('signal-glance-detail')).toBeNull();
+    const badge = screen.getByTestId('signal-glance-turn');
+    expect(badge.props.accessibilityState).toMatchObject({ expanded: false });
+    fireEvent.press(badge);
+    expect(screen.getByTestId('signal-glance-detail').props.children).toBe('收盤站回月線，並已維持 3 天以上。');
+    fireEvent.press(screen.getByTestId('signal-glance-turn'));
+    expect(screen.queryByTestId('signal-glance-detail')).toBeNull();
   });
 
-  it('says so in plain text when nothing turned', () => {
-    renderWithTheme(<GlanceCard {...base} recent={{ label: '剛發生什麼', turn: null, quiet: '最近沒有轉向' }} />);
-    expect(screen.getByTestId('glance-card-quiet').props.children).toBe('最近沒有轉向');
-    expect(screen.queryByTestId('glance-card-turn')).toBeNull();
+  it('draws no badge without a turn, and the empty scale without a reading', () => {
+    renderWithTheme(<SignalGlance label="訊號" word="資料不足" reading={null} />);
+    expect(screen.queryByTestId('signal-glance-turn')).toBeNull();
+    expect(screen.queryByTestId('signal-glance-gauge-marker', hidden)).toBeNull();
+  });
+});
+
+describe('GaugeRows', () => {
+  it('draws places without colour, a direction scale with it, and an empty scale for no data', () => {
+    const open = jest.fn();
+    renderWithTheme(
+      <GaugeRows
+        rows={[
+          { key: 'range', label: '一年區間', word: '接近高點', reading: percentGauge(94) },
+          { key: 'valuation', label: '估值', word: '無資料', reading: null, onPress: open, accessibilityHint: '打開估值' },
+          { key: 'flow', label: '資金', word: '偏強', reading: percentGauge(94), coloured: true },
+        ]}
+      />,
+    );
+    // A place: marker at the far end, no price colour anywhere.
+    expect(screen.queryByTestId('gauge-rows-range-gauge-lit', hidden)).toBeNull();
+    expect(JSON.stringify(screen.getByTestId('gauge-rows-range-gauge-marker', hidden).props.style)).not.toContain(c.positive);
+    expect(JSON.stringify(screen.getByTestId('gauge-rows-flow-gauge-marker', hidden).props.style)).toContain(c.positive);
+    expect(screen.queryByTestId('gauge-rows-valuation-gauge-marker', hidden)).toBeNull();
+    expect(screen.getByTestId('gauge-rows-range').props.accessibilityLabel).toBe('一年區間, 接近高點');
+    fireEvent.press(screen.getByTestId('gauge-rows-valuation'));
+    expect(open).toHaveBeenCalledTimes(1);
   });
 });
