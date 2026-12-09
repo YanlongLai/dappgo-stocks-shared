@@ -33,10 +33,25 @@ describe('HeaderActions', () => {
     fireEvent.press(more);
     expect(screen.getByText('價格提醒')).toBeTruthy();
     expect(screen.getByText('加入比較')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('header-actions-item-compare'));
-    expect(onCompare).toHaveBeenCalledTimes(1);
-    expect(onAlert).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('header-actions-menu')).toBeNull();
+    jest.useFakeTimers();
+    try {
+      fireEvent.press(screen.getByTestId('header-actions-item-compare'));
+      // The menu closes at once; on iOS (the test platform) the action waits for the Modal to finish closing.
+      expect(screen.queryByTestId('header-actions-menu')).toBeNull();
+      expect(onCompare).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(400);
+      expect(onCompare).toHaveBeenCalledTimes(1);
+      expect(onAlert).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('keeps the backdrop out of the accessibility tree so each menu item is reachable', () => {
+    renderWithTheme(<HeaderActions items={items()} moreLabel="更多功能" />);
+    fireEvent.press(screen.getByTestId('header-actions-more'));
+    expect(screen.getByTestId('header-actions-backdrop').props.accessible).toBe(false);
+    expect(screen.getByTestId('header-actions-item-alert').props.accessibilityRole).toBe('menuitem');
   });
 
   it('closes on the backdrop without running anything', () => {

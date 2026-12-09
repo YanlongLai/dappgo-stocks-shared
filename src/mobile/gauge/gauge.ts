@@ -86,7 +86,9 @@ export interface GaugeTrend {
 export const GAUGE_TREND_TURN = 0.15;
 export const GAUGE_TREND_FAST = 0.3;
 
-/** How a reading moved from an earlier position to now; null without both. */
+/** How a reading moved from an earlier position to now; null without both. * Both inputs are positions 0–1 (as `GaugeReading.position`), not percents:
+ * pass `pct / 100` for a share given in percent.
+ */
 export function gaugeTrend(
   now: number | null | undefined,
   before: number | null | undefined,
@@ -130,6 +132,7 @@ export function shareAboveAverage(closesBySymbol: readonly (readonly unknown[])[
   let counted = 0;
   let above = 0;
   for (const raw of closesBySymbol) {
+    if (!Array.isArray(raw)) continue;
     const closes = raw.filter(finite);
     const end = closes.length - offset;
     if (end < window) continue;

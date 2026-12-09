@@ -32,6 +32,8 @@ export interface HeaderActionsProps {
 
 const BUTTON = 44;
 const MENU_WIDTH = 220;
+/** A little longer than the Modal's fade. */
+const MENU_CLOSE_MS = 320;
 
 /**
  * A detail page's header actions, the same in every app: the favorite star
@@ -60,6 +62,12 @@ export function HeaderActions({ favorite, items, moreLabel, moreIcon = 'ellipsis
     });
   }, [window.width]);
   const close = useCallback(() => setMenu(null), []);
+  const choose = useCallback((action: () => void) => {
+    setMenu(null);
+    // iOS drops a sheet or alert presented while this Modal is still fading out, so the action waits for it.
+    if (Platform.OS === 'ios') setTimeout(action, MENU_CLOSE_MS);
+    else action();
+  }, []);
 
   return (
     <View style={styles.row} testID={testID}>
@@ -90,12 +98,22 @@ export function HeaderActions({ favorite, items, moreLabel, moreIcon = 'ellipsis
         </View>
       ) : null}
 
-      <Modal visible={menu !== null} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
-        <Pressable style={styles.backdrop} onPress={close} accessibilityRole="button" accessibilityLabel={moreLabel} testID={`${testID}-backdrop`}>
+      <Modal
+        visible={menu !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={close}
+        statusBarTranslucent
+        supportedOrientations={['portrait', 'portrait-upside-down', 'landscape', 'landscape-left', 'landscape-right']}
+      >
+        {/* Not an accessibility element itself, or iOS would read the whole menu as one button; the escape gesture and the back button close it. */}
+        <Pressable style={styles.backdrop} onPress={close} accessible={false} testID={`${testID}-backdrop`}>
           {menu ? (
             <View
               style={[styles.menu, { top: menu.top, right: menu.right, backgroundColor: colors.cardElevated, borderColor: colors.border }]}
               accessibilityRole="menu"
+              accessibilityViewIsModal
+              onAccessibilityEscape={close}
               // Taps inside the menu must not fall through to the backdrop.
               onStartShouldSetResponder={() => true}
               testID={`${testID}-menu`}
@@ -103,7 +121,7 @@ export function HeaderActions({ favorite, items, moreLabel, moreIcon = 'ellipsis
               {items.map((item, index) => (
                 <Pressable
                   key={item.key}
-                  onPress={() => { close(); item.onPress(); }}
+                  onPress={() => choose(item.onPress)}
                   accessibilityRole="menuitem"
                   accessibilityLabel={item.active && item.activeLabel ? `${item.label}, ${item.activeLabel}` : item.label}
                   style={({ pressed }) => [
@@ -114,7 +132,7 @@ export function HeaderActions({ favorite, items, moreLabel, moreIcon = 'ellipsis
                   testID={`${testID}-item-${item.key}`}
                 >
                   {icon({ name: item.icon, size: 20, color: colors.textHeading })}
-                  <Text style={[text.rowTitle, styles.flex, { color: colors.textHeading }]} numberOfLines={1}>{item.label}</Text>
+                  <Text style={[text.rowTitle, styles.flex, { color: colors.textHeading }]} numberOfLines={2}>{item.label}</Text>
                   {item.active ? <View style={[styles.dot, { backgroundColor: colors.accent }]} testID={`${testID}-item-${item.key}-active`} /> : null}
                 </Pressable>
               ))}
@@ -133,7 +151,7 @@ const styles = StyleSheet.create({
   badge: { position: 'absolute', top: 9, right: 8, width: 9, height: 9, borderRadius: 4.5, borderWidth: 1.5 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.14)' },
   menu: { position: 'absolute', width: MENU_WIDTH, borderRadius: TILE_RADIUS, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 14 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 14, paddingVertical: 6 },
   flex: { flex: 1, minWidth: 0 },
   dot: { width: 8, height: 8, borderRadius: 4 },
 });

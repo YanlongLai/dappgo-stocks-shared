@@ -179,7 +179,8 @@ export function putCallLean(ratio: number | null | undefined): PutCallLean | nul
 
 /** Signals that are neither bullish nor bearish; never below zero. */
 export function neutralSignals(signals: { bullish: number; bearish: number; total: number }): number {
-  return Math.max(0, signals.total - signals.bullish - signals.bearish);
+  const rest = signals.total - signals.bullish - signals.bearish;
+  return Number.isFinite(rest) ? Math.max(0, rest) : 0;
 }
 
 /** Median of the finite values; null when there are none. */

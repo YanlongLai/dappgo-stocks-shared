@@ -165,6 +165,8 @@ export function MyStocksList({ rows, rowHint, testID = 'my-stocks-list' }: MySto
           valueSubColor={row.changeColor}
           middle={row.gauge !== undefined ? <RowGauge reading={row.gauge} label={row.gaugeLabel} trend={row.trend} changeColors={row.trendColors} testID={`${testID}-gauge-${row.symbol}`} /> : undefined}
           onPress={row.onPress}
+          // The gauge is a picture: its word (and which way it moved) is read with the row.
+          accessibilityLabel={[row.symbol, row.meta, row.gaugeLabel ? `${row.gaugeLabel}${gaugeTrendArrows(row.trend) ? ` ${gaugeTrendArrows(row.trend)}` : ''}` : null, row.price, row.change].filter(Boolean).join(', ')}
           accessibilityHint={rowHint}
           testID={`${testID}-row-${row.symbol}`}
         />
@@ -217,6 +219,7 @@ export function MarketQuad({ tiles, testID = 'market-quad' }: { tiles: readonly 
             subLines={2}
             onPress={tile.onPress}
             kind={tile.onPress ? 'detail' : undefined}
+            accessibilityLabel={[tile.label, tile.value, tile.sub, tile.second ? [tile.second.text, tile.second.value].filter(Boolean).join(' ') : null].filter(Boolean).join(', ')}
             accessibilityHint={tile.accessibilityHint}
             testID={`${testID}-${tile.key}`}
           >
