@@ -62,6 +62,17 @@ export {
   type ReportEntryTileProps, type ReportEntryLabels, type ReportEntryTone, type CollapsibleListHeaderProps,
 } from './ReportEntry';
 export {
+  VerdictTile, MyStocksList, MarketQuad, DashboardBlocks, MARKET_QUAD_TILES,
+  type VerdictTileProps, type VerdictBenchmark, type MyStocksListProps, type MyStocksListRow,
+  type MarketQuadTile, type DashboardBlocksProps,
+} from './SummaryDashboard';
+export { Gauge, gaugeSegmentColor, type GaugeProps, type GaugeSize } from './Gauge';
+export { HeaderActions, type HeaderActionsProps, type HeaderMenuItem } from './HeaderActions';
+export {
+  SignalGlance, GaugeRows, PeriodStrip, TurnBadge,
+  type SignalGlanceProps, type GaugeRow, type GlanceDirection, type PeriodCell, type PeriodStripProps, type TurnBadgeProps,
+} from './Glance';
+export {
   ConditionChecklistCard, ConditionBlock, ConditionMetricRow, conditionVerdictColor,
   type ConditionChecklistCardProps, type ConditionChecklistRow,
 } from './ConditionChecklist';

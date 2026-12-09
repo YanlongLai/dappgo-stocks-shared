@@ -45,6 +45,8 @@ export interface TileProps {
   subLines?: number;
   onPress?: () => void;
   /** Where a tap goes, read by screen readers. Give one with every onPress. */
+  /** Replaces the spoken label, value and sub (e.g. to add what the children show). */
+  accessibilityLabel?: string;
   accessibilityHint?: string;
   /** 'list' or 'detail' show 「›」 and the footer; 'static' is not tappable. Defaults to 'detail' with onPress. */
   kind?: CardKind;
@@ -58,7 +60,7 @@ export interface TileProps {
 
 /** One dashboard tile: label → main value → one status line. The tile is the only frame. */
 export const Tile = memo(function Tile({
-  label, value, sub, valueColor, subColor, width, subLines = 1, onPress, accessibilityHint, kind, footer, accentColor, testID, children,
+  label, value, sub, valueColor, subColor, width, subLines = 1, onPress, accessibilityLabel, accessibilityHint, kind, footer, accentColor, testID, children,
 }: TileProps) {
   const { colors, readingScale: r } = useUITheme();
   const text = useTileText();
@@ -88,7 +90,7 @@ export const Tile = memo(function Tile({
       </View>
     </>
   );
-  const a11y = [label, value, sub].filter(Boolean).join(', ');
+  const a11y = accessibilityLabel ?? [label, value, sub].filter(Boolean).join(', ');
   const style = [styles.tile, { width, minHeight: scaleSize(84, r), backgroundColor: colors.card }];
   if (!tappable) {
     return <View style={style} accessible accessibilityLabel={a11y} testID={testID}>{body}</View>;

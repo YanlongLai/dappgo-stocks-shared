@@ -16,6 +16,9 @@ import { LoadingOverlay } from '../LoadingOverlay';
 import { CollapsibleHeader, ScreenHeader } from '../Header';
 import { Tile, TileGrid, TileRow, TileSection } from '../Tiles';
 import { CollapsibleListHeader, ReportEntryTile } from '../ReportEntry';
+import { MarketQuad, MyStocksList, VerdictTile } from '../SummaryDashboard';
+import { GaugeRows, PeriodStrip, SignalGlance } from '../Glance';
+import { gaugeTrend, percentGauge, shareGauge, toneGauge, verdictGauge, verdictTrend } from '../../../mobile/gauge/gauge';
 import { BackButton, IconButton } from '../IconButton';
 import { MetricCard, MetricGrid } from '../MetricCard';
 import { KIT_PALETTES } from '../palettes';
@@ -36,6 +39,7 @@ function Label({ children }: { children: ReactNode }) {
 }
 
 function Samples() {
+  const { colors } = useUITheme();
   const [seg, setSeg] = useState(0);
   const [chip, setChip] = useState('all');
   const [added, setAdded] = useState<ReadonlySet<string>>(new Set(['MSFT']));
@@ -149,6 +153,56 @@ function Samples() {
         ]}
       />
       <CollapsibleListHeader title="個股詳細" count={44} expanded={false} onToggle={noop} />
+
+      <Label>SignalGlance · PeriodStrip · GaugeRows（個股頁第一屏）</Label>
+      <SignalGlance
+        label="訊號" word="溫和偏多" reading={verdictGauge('HOLD')} trend={verdictTrend('WATCH', 'HOLD')} ends={{ low: '弱', high: '強' }}
+        turn={{ label: '7 天前轉強', direction: 'up', detail: '收盤站回月線，並已維持 3 天以上。' }}
+      />
+      <PeriodStrip
+        cells={[
+          { key: 'w', label: '5 日', value: '+13.1%', direction: 'up' }, { key: 'm', label: '30 日', value: '-10.5%', direction: 'down' },
+          { key: 'q', label: '90 日', value: '+34.8%', direction: 'up' }, { key: 'y', label: '今年', value: null },
+        ]}
+      />
+      <GaugeRows
+        rows={[
+          { key: 'range', label: '一年區間', word: '接近高點', reading: percentGauge(94) },
+          { key: 'valuation', label: '估值', word: '無資料', reading: null },
+        ]}
+      />
+
+      <Label>VerdictTile · MyStocksList · MarketQuad（摘要優先的首頁）</Label>
+      <TileGrid
+        items={[
+          {
+            key: 'verdict', size: 'wide', render: (w) => (
+              <VerdictTile
+                width={w} label="市場狀態" regime="風險規避" tone="negative" noData="資料不足"
+                line="波動偏高，34% 的股票站上月線。不過今天 26 檔上漲、18 檔下跌。"
+                benchmark={{ text: 'QQQ 650.05', change: '▲ +0.91%', changeColor: colors.positive, onPress: noop }}
+                gauge={toneGauge('negative')} gaugeEnds={{ low: '弱', high: '強' }}
+                onPress={noop} footer="查看今日報告 ›" accessibilityHint="打開今日報告"
+              />
+            ),
+          },
+        ]}
+      />
+      <MyStocksList
+        rows={[
+          { symbol: 'MSFT', meta: '訊號 中性 → 偏多', price: '476.85', change: '▲ +3.46%', changeColor: colors.positive, gauge: verdictGauge('HOLD'), gaugeLabel: '溫和偏多', trend: verdictTrend('WATCH', 'HOLD'), onPress: noop },
+          { symbol: 'TSLA', meta: 'Tesla Inc.', price: '361.22', change: '▼ -1.88%', changeColor: colors.negative, gauge: verdictGauge('WATCH'), gaugeLabel: '中性', onPress: noop },
+        ]}
+      />
+      <MarketQuad
+        tiles={[
+          { key: 'updown', label: '上漲家數', value: '漲跌相當', gauge: shareGauge(26, 44), second: { text: '26 漲 18 跌' } },
+          { key: 'breadth', label: '站上月線', value: '偏少', gauge: percentGauge(34), trend: gaugeTrend(0.34, 0.63), second: { text: '34% · 5 天前 63%' } },
+          { key: 'signals', label: '訊號', value: '6 : 0', sub: '偏多 : 偏空，中性 37 檔', onPress: noop },
+          { key: 'sectors', label: '類股', value: '工業', sub: '▲ +5.61%', subColor: colors.positive, second: { text: '金融', value: '▼ -1.14%', valueColor: colors.negative }, onPress: noop },
+          { key: 'own', label: '選擇權 Put/Call', value: '0.64', sub: '買權成交較多' },
+        ]}
+      />
       <View style={{ height: 8 }} />
       <TileSection label="我的最愛" actionLabel="看全部" onAction={noop}>
         <TileRow title="2330" meta="台積電" value="1,050" valueSub="▲ +1.2%" valueSubColor="#16a34a" onPress={noop} />
