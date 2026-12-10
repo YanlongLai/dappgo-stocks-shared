@@ -16,10 +16,10 @@ function flat(testID: string) {
 }
 
 describe('section rhythm constants', () => {
-  it('keep the spacing screens had before: header 8, between blocks 12, between sections 12', () => {
+  it('one rhythm: header 8, between blocks 12, between sections 24', () => {
     expect(SECTION_HEADER_GAP).toBe(8);
     expect(SECTION_BODY_GAP).toBe(12);
-    expect(SECTION_GAP).toBe(12);
+    expect(SECTION_GAP).toBe(24);
   });
 
   it('SectionHeader, GuideSection and SectionStack all use them', () => {

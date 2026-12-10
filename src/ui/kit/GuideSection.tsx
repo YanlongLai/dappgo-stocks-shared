@@ -13,7 +13,7 @@ export interface GuideSectionProps {
   children: ReactNode;
   /**
    * Space below the section, outside the framed block (default SECTION_GAP,
-   * 12; 0 inside a SectionStack, which spaces its sections itself).
+   * 24; 0 inside a SectionStack, which spaces its sections itself).
    */
   gapBelow?: number;
   /** Space between the body's children (default SECTION_BODY_GAP, 12: the gap cards had before). */

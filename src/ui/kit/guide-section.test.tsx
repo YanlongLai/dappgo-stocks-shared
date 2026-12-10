@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import type { GuideEvent } from '../../mobile/guide/guide-state';
 import {
-  Card, GuideProvider, GuideSection, GuideTarget, SectionBodyReset, SectionHeader, sameRect, tourTargetProblems, useGuideTour,
+  Card, GuideProvider, GuideSection, GuideTarget, SECTION_GAP, SectionBodyReset, SectionHeader, sameRect, tourTargetProblems, useGuideTour,
   type GuideTourRun,
 } from './index';
 import { renderWithTheme } from './testing';
@@ -31,7 +31,7 @@ describe('GuideSection', () => {
     renderWithTheme(<GuideProvider><Section /></GuideProvider>);
     const outer = screen.getByTestId('sec');
     const target = screen.getByTestId('guide-target-dashboard.market');
-    expect(flat(outer).marginBottom).toBe(12); // the inter-section gap, outside the frame
+    expect(flat(outer).marginBottom).toBe(SECTION_GAP); // the inter-section gap (24), outside the frame
     expect(flat(target).marginBottom).toBeUndefined();
     // Header and body (with both cards) live inside the measured View; the outer wrapper holds only it.
     expect(within(target).getByText('Market today')).toBeTruthy();
