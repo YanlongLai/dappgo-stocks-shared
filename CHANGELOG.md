@@ -1,3 +1,7 @@
+## 0.55.5
+
+- `ui/kit` `useGuideTour().stop(guide?)`: ends the run in progress (only that guide's, when given). `onFinish` gets the new result `'interrupted'`: like `'unavailable'`, not seen, so the tour shows again on a later visit; no skipped/completed event. Use it when the tour's screen loses focus: on iOS the native tab bar sits above the in-tree tour overlay, so a tab tap mid-tour would otherwise leave the overlay on another screen.
+
 ## 0.55.4
 
 - `ui/alerts` `TodayAlerts`: new `head` option. `'inline'` (default) keeps the title and count above the card as before; `'none'` drops them so the app can put the block under a `SectionHeader` (kind `alerts`, icon + title) and follow the section rule (8 / 12 / 24).

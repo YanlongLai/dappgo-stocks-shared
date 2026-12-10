@@ -67,7 +67,12 @@ export interface GuideTourLabels {
   step?: string;
 }
 
-export type GuideTourResult = 'completed' | 'skipped' | 'unavailable';
+/**
+ * 'interrupted': the app stopped the run (e.g. the user left the screen with
+ * a tab tap mid-tour). Like 'unavailable', it is not "seen": show it again
+ * on a later visit.
+ */
+export type GuideTourResult = 'completed' | 'skipped' | 'unavailable' | 'interrupted';
 
 export interface GuideTourRun {
   guide: string;
@@ -103,6 +108,8 @@ interface GuideRegistry {
   /** A target was laid out again: the shown step may have moved. */
   layout: () => void;
   start: (run: GuideTourRun) => boolean;
+  /** End the run in progress (if `guide` is given, only when it is that guide). */
+  stop: (guide?: string) => void;
 }
 
 /** Measuring cadence. `intervalMs: 0` measures back to back (tests). */
@@ -208,10 +215,14 @@ export function tourTargetProblems(
 }
 
 /** Start a tour on the current screen. Outside a provider start() returns false. */
-export function useGuideTour(): { start: (run: GuideTourRun) => boolean; active: boolean } {
+export function useGuideTour(): { start: (run: GuideTourRun) => boolean; stop: (guide?: string) => void; active: boolean } {
   const registry = useContext(RegistryContext);
   const active = useContext(ActiveContext);
-  return useMemo(() => ({ start: registry?.start ?? (() => false), active }), [registry, active]);
+  return useMemo(() => ({
+    start: registry?.start ?? (() => false),
+    stop: registry?.stop ?? (() => {}),
+    active,
+  }), [registry, active]);
 }
 
 /**
@@ -417,7 +428,14 @@ export function GuideProvider({
   const unregister = useCallback((id: string, node: View) => {
     if (nodes.current.get(id)?.node === node) nodes.current.delete(id);
   }, []);
-  const registry = useMemo(() => ({ register, unregister, layout, start }), [register, unregister, layout, start]);
+  // The app ends a run, e.g. when its screen loses focus (a tab tap mid-tour:
+  // the native tab bar sits above the overlay). Not seen: 'interrupted'.
+  const stop = useCallback((guide?: string) => {
+    const current = runRef.current;
+    if (!current || (guide != null && current.guide !== guide)) return;
+    finish('interrupted', indexRef.current);
+  }, [finish]);
+  const registry = useMemo(() => ({ register, unregister, layout, start, stop }), [register, unregister, layout, start, stop]);
 
   const step = run && rect ? run.steps[index] : undefined;
   return (

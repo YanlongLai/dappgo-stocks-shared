@@ -65,6 +65,8 @@ function Screen({ run }: { run: GuideTourRun }) {
       <GuideTarget id="hidden"><Text>Hidden</Text></GuideTarget>
       <GuideTarget id="stocks"><Text>Stocks</Text></GuideTarget>
       <Text onPress={() => tour.start(run)}>start</Text>
+      <Text onPress={() => tour.stop()}>stop</Text>
+      <Text onPress={() => tour.stop('another-guide')}>stop other</Text>
     </>
   );
 }
@@ -126,6 +128,31 @@ describe('GuideTour', () => {
     await act(async () => { fireEvent.press(screen.getByTestId('guide-tour-skip')); });
     expect(onFinish).toHaveBeenCalledWith('skipped');
     expect(events.at(-1)).toEqual({ type: 'guide_skipped', guide: 'dashboard', step: 1 });
+  });
+
+  it('stop() ends the run as interrupted: overlay gone, not reported as skipped or completed', async () => {
+    const onFinish = jest.fn();
+    const events: GuideEvent[] = [];
+    renderTour({
+      guide: 'dashboard',
+      steps: [{ target: 'market', text: 'one' }, { target: 'stocks', text: 'two' }],
+      labels: tourLabels,
+      onFinish,
+      onEvent: (e) => events.push(e),
+    });
+    await act(async () => { fireEvent.press(screen.getByText('start')); });
+    expect(screen.getByText('one')).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByText('stop other')); });
+    expect(screen.getByText('one')).toBeTruthy(); // another guide's stop does nothing
+    await act(async () => { fireEvent.press(screen.getByText('stop')); });
+    expect(screen.queryByTestId('guide-tour')).toBeNull();
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onFinish).toHaveBeenCalledWith('interrupted');
+    expect(events.map((e) => e.type)).toEqual(['guide_started', 'guide_step']);
+    await act(async () => { fireEvent.press(screen.getByText('stop')); }); // no run: no-op
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    await act(async () => { fireEvent.press(screen.getByText('start')); }); // can start again
+    expect(screen.getByText('one')).toBeTruthy();
   });
 
   it('a tour whose targets are all off screen ends at once without showing', async () => {
