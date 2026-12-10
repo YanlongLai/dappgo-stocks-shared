@@ -103,18 +103,32 @@ describe('SectionHeader', () => {
     expect([bare, both]).toHaveLength(2);
   });
 
-  it('folds: the whole title row toggles and reports its state', () => {
+  it('with fold on, the help and see-all buttons stay separate for screen readers', () => {
+    const onToggle = jest.fn();
+    const onPress = jest.fn();
+    renderWithTheme(
+      <SectionHeader title="Flow" titleSuffix=" · 12/8" kind="flow" help={{ term: 'P/C', definition: 'Put/call.' }}
+        action={{ label: 'See all', onPress }} collapse={{ collapsed: false, onToggle }} />,
+    );
+    expect(screen.getByRole('button', { name: 'Flow  · 12/8' })).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'See all' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Show explanation: P/C' })).toBeTruthy();
+  });
+
+  it('folds: the title toggles and reports its state', () => {
     const onToggle = jest.fn();
     const { rerenderWithTheme } = renderWithTheme(
       <SectionHeader title="Indicators" kind="indicators" collapse={{ collapsed: true, onToggle }} testID="ind" />,
     );
     const row = screen.getByRole('button', { name: 'Indicators' });
     expect(row.props.accessibilityState).toEqual({ expanded: false });
-    expect(screen.getByText('icon:chevron-down')).toBeTruthy();
+    expect(screen.getByText('icon:chevron-down', { includeHiddenElements: true })).toBeTruthy();
     fireEvent.press(row);
     expect(onToggle).toHaveBeenCalledTimes(1);
     rerenderWithTheme(<SectionHeader title="Indicators" kind="indicators" collapse={{ collapsed: false, onToggle }} testID="ind" />);
-    expect(screen.getByText('icon:chevron-up')).toBeTruthy();
+    expect(screen.getByText('icon:chevron-up', { includeHiddenElements: true })).toBeTruthy();
   });
 });
 

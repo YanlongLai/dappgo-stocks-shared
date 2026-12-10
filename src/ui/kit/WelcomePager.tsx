@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  FlatList, Text, TouchableOpacity, View, useWindowDimensions,
+  AccessibilityInfo, FlatList, Text, TouchableOpacity, View, useWindowDimensions,
   type NativeScrollEvent, type NativeSyntheticEvent,
 } from 'react-native';
 import type { GuideEvent } from '../../mobile/guide/guide-state';
@@ -76,35 +76,52 @@ function WelcomePagerImpl({ guide, pages, labels, footnote, onFinish, onEvent, t
   const { width } = useWindowDimensions();
   const list = useRef<FlatList<WelcomePage>>(null);
   const [index, setIndex] = useState(0);
+  const indexRef = useRef(0);
+  const done = useRef(false);
   const last = index >= pages.length - 1;
+
+  const enter = useCallback((next: number) => {
+    indexRef.current = next;
+    setIndex(next);
+    onEvent?.({ type: 'guide_step', guide, step: next + 1 });
+    const page = pages[next];
+    if (page) AccessibilityInfo.announceForAccessibility?.(`${page.title}. ${page.body}`);
+  }, [guide, onEvent, pages]);
 
   useEffect(() => {
     onEvent?.({ type: 'guide_started', guide, steps: pages.length });
+    onEvent?.({ type: 'guide_step', guide, step: 1 });
     // started once per mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const go = useCallback((next: number) => {
-    setIndex(next);
-    onEvent?.({ type: 'guide_step', guide, step: next + 1 });
+  // Rotation / resize: keep the current page aligned to the new width.
+  useEffect(() => {
+    if (width > 0) list.current?.scrollToOffset({ offset: indexRef.current * width, animated: false });
+  }, [width]);
+
+  const go = useCallback(() => {
+    // From the index we are on now, never from a stale render (double tap).
+    const next = Math.min(pages.length - 1, indexRef.current + 1);
+    if (next === indexRef.current) return;
+    enter(next);
     list.current?.scrollToOffset({ offset: next * width, animated: true });
-  }, [guide, onEvent, width]);
+  }, [enter, pages.length, width]);
 
   const onScrollEnd = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (width <= 0) return;
     const next = Math.max(0, Math.min(pages.length - 1, Math.round(e.nativeEvent.contentOffset.x / width)));
-    if (next !== index) {
-      setIndex(next);
-      onEvent?.({ type: 'guide_step', guide, step: next + 1 });
-    }
-  }, [guide, index, onEvent, pages.length, width]);
+    if (next !== indexRef.current) enter(next);
+  }, [enter, pages.length, width]);
 
   const finish = useCallback((result: WelcomeResult) => {
+    if (done.current) return; // a double tap finishes once
+    done.current = true;
     onEvent?.(result === 'skipped'
-      ? { type: 'guide_skipped', guide, step: index + 1 }
+      ? { type: 'guide_skipped', guide, step: indexRef.current + 1 }
       : { type: 'guide_completed', guide, steps: pages.length, result });
     onFinish(result);
-  }, [guide, index, onEvent, onFinish, pages.length]);
+  }, [guide, onEvent, onFinish, pages.length]);
 
   return (
     <View style={s.root} testID={testID}>
@@ -125,8 +142,8 @@ function WelcomePagerImpl({ guide, pages, labels, footnote, onFinish, onEvent, t
         onMomentumScrollEnd={onScrollEnd}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         renderItem={({ item, index: i }) => (
-          <View style={[s.page, { width }]} testID={`${testID}-page-${i + 1}`} accessible accessibilityLabel={[labels.page?.replace('{value}', `${i + 1}/${pages.length}`), item.title, item.body].filter(Boolean).join('. ')}>
-            <View style={s.iconWrap}>{theme.icon({ name: sectionIcon(item.kind), size: 40, color: theme.colors.accent })}</View>
+          <View style={[s.page, { width }]} testID={`${testID}-page-${i + 1}`} accessibilityHint={labels.page?.replace('{value}', `${i + 1}/${pages.length}`)}>
+            <View style={s.iconWrap} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{theme.icon({ name: sectionIcon(item.kind), size: 40, color: theme.colors.accent })}</View>
             <Text style={s.title} accessibilityRole="header">{item.title}</Text>
             <Text style={s.body}>{item.body}</Text>
           </View>
@@ -138,7 +155,7 @@ function WelcomePagerImpl({ guide, pages, labels, footnote, onFinish, onEvent, t
       <View style={s.footer}>
         <TouchableOpacity
           style={s.primary}
-          onPress={() => (last ? finish('primary') : go(index + 1))}
+          onPress={() => (indexRef.current >= pages.length - 1 ? finish('primary') : go())}
           accessibilityRole="button"
           accessibilityLabel={last ? labels.primary : labels.next}
           testID={`${testID}-primary`}
