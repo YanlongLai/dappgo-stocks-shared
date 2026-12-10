@@ -1,11 +1,47 @@
 import React, { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AppState, Text, TouchableOpacity, View, useWindowDimensions, type LayoutRectangle } from 'react-native';
+import {
+  AppState, Text, TouchableOpacity, View, useWindowDimensions, type LayoutRectangle, type StyleProp, type ViewStyle,
+} from 'react-native';
 import {
   dailyStepsView, type DailyStepsController, type DailyStepsView,
 } from '../../mobile/guide/daily-steps';
 import { Card } from './Card';
+import { GuideSection } from './GuideSection';
 import { measureInWindow, useGuideTour, type GuideMeasure } from './GuideTour';
+import type { SectionKind } from './section-icons';
 import { createThemedStyles, scaleSize, useUITheme } from './theme';
+
+// ── User actions ────────────────────────────────────────────────────────────
+
+/**
+ * What the user has done on the screen that lets a step tick (0.55.2). A
+ * block that is on screen at load does not count as read: a step ticks only
+ * after the user tapped it in the card (`noteStepTap`, the card does this) or
+ * scrolled the screen themselves (`noteUserScroll`, from the scroll view's
+ * `onScrollBeginDrag`, which programmatic scrolls do not fire). Time on
+ * screen counts from the first measurement after that action.
+ */
+export interface UserActionGate {
+  /** A real user scroll: `<ScrollView onScrollBeginDrag={gate.noteUserScroll}>`. */
+  noteUserScroll: () => void;
+  /** The user tapped this step in the card. */
+  noteStepTap: (stepId: string) => void;
+  /** True once the user scrolled, or tapped `stepId`. */
+  armed: (stepId?: string) => boolean;
+  /** Forget every action (new market day, app sent to the background). */
+  reset: () => void;
+}
+
+export function createUserActionGate(): UserActionGate {
+  let scrolled = false;
+  const taps = new Set<string>();
+  return {
+    noteUserScroll: () => { scrolled = true; },
+    noteStepTap: (stepId) => { taps.add(stepId); },
+    armed: (stepId) => scrolled || (stepId != null && taps.has(stepId)),
+    reset: () => { scrolled = false; taps.clear(); },
+  };
+}
 
 // ── Card ────────────────────────────────────────────────────────────────────
 
@@ -41,6 +77,24 @@ export interface DailyStepsCardProps {
   onOpenStep: (id: string) => void;
   /** ✕: hide for today. */
   onHide: () => void;
+  /**
+   * 'section' (default since 0.55.2): a section like every other one, a
+   * SectionHeader (today icon, `labels.title`, n/3 and ✕ on the right) above a
+   * card with the step rows. 'card': the 0.55.0 single card with the title inside.
+   */
+  layout?: 'section' | 'card';
+  /** Header icon (default 'today'). Section layout only. */
+  kind?: SectionKind;
+  /** Tour target id: the section is a GuideSection target. Section layout only. */
+  id?: string;
+  /** Space below (default SECTION_GAP; 0 inside a SectionStack). Section layout only. */
+  gapBelow?: number;
+  /** Receives the framed View. Section layout only. */
+  viewRef?: (node: View | null) => void;
+  /** Outer style (horizontal margins). Section layout only. */
+  style?: StyleProp<ViewStyle>;
+  /** Reports a step tap so that step may tick (`useDailySteps().gate`). */
+  gate?: Pick<UserActionGate, 'noteStepTap'>;
   testID?: string;
 }
 
@@ -62,7 +116,9 @@ function progressText(labels: DailyStepsLabels, done: number, total: number): st
   return (labels.progress ?? '{done}/{total}').split('{done}').join(String(done)).split('{total}').join(String(total));
 }
 
-function DailyStepsCardImpl({ steps, labels, onOpenStep, onHide, testID = 'daily-steps' }: DailyStepsCardProps) {
+function DailyStepsCardImpl({
+  steps, labels, onOpenStep, onHide, layout = 'section', kind = 'today', id, gapBelow, viewRef, style, gate, testID = 'daily-steps',
+}: DailyStepsCardProps) {
   const theme = useUITheme();
   const s = useStyles(theme);
   const doneCount = steps.filter((st) => st.done && !st.emptyState).length;
@@ -72,6 +128,57 @@ function DailyStepsCardImpl({ steps, labels, onOpenStep, onHide, testID = 'daily
       {theme.icon({ name: 'close', size: 18, color: theme.colors.textMuted })}
     </TouchableOpacity>
   );
+  const progress = <Text style={s.progress} testID={`${testID}-progress`}>{progressText(labels, doneCount, steps.length)}</Text>;
+  const rows = steps.map((step, i) => {
+    const empty = step.emptyState;
+    const done = step.done && !empty;
+    const title = empty ? empty.title : step.title;
+    const open = empty ? empty.onPress : () => { gate?.noteStepTap(step.id); onOpenStep(step.id); };
+    return (
+      <TouchableOpacity
+        key={step.id}
+        style={s.row}
+        onPress={open}
+        accessibilityRole="button"
+        accessibilityLabel={`${i + 1}. ${title}${done ? `, ${labels.done}` : ''}`}
+        accessibilityState={{ checked: done }}
+        testID={`${testID}-step-${step.id}`}
+      >
+        <View style={[s.badge, done && s.badgeDone]}>
+          {done
+            ? theme.icon({ name: 'checkmark', size: 14, color: '#ffffff' })
+            : <Text style={s.badgeText}>{i + 1}</Text>}
+        </View>
+        <Text style={[s.rowText, done && s.rowTextDone]} numberOfLines={2}>{title}</Text>
+        {theme.icon({ name: 'chevron-forward', size: 16, color: theme.colors.textMuted })}
+      </TouchableOpacity>
+    );
+  });
+
+  if (layout === 'section') {
+    // Done: the header stays (every section keeps its icon + title) and the
+    // block folds to one row, so the section keeps the same shape and rhythm.
+    return (
+      <GuideSection
+        id={id}
+        header={{ kind, title: labels.title, trailing: <>{completed ? null : progress}{close}</>, testID: `${testID}-header` }}
+        gapBelow={gapBelow}
+        viewRef={viewRef}
+        style={style}
+        testID={testID}
+      >
+        {completed ? (
+          <Card testID={`${testID}-card`} padding="sm">
+            <View style={[s.head, { paddingLeft: 4 }]}>
+              <Text style={s.folded} testID={`${testID}-completed`}>{labels.completed}</Text>
+            </View>
+          </Card>
+        ) : (
+          <Card testID={`${testID}-card`}>{rows}</Card>
+        )}
+      </GuideSection>
+    );
+  }
 
   if (completed) {
     return (
@@ -88,38 +195,19 @@ function DailyStepsCardImpl({ steps, labels, onOpenStep, onHide, testID = 'daily
     <Card testID={testID}>
       <View style={s.head}>
         <Text style={s.title} accessibilityRole="header">{labels.title}</Text>
-        <Text style={s.progress} testID={`${testID}-progress`}>{progressText(labels, doneCount, steps.length)}</Text>
+        {progress}
         {close}
       </View>
-      {steps.map((step, i) => {
-        const empty = step.emptyState;
-        const done = step.done && !empty;
-        const title = empty ? empty.title : step.title;
-        return (
-          <TouchableOpacity
-            key={step.id}
-            style={s.row}
-            onPress={empty ? empty.onPress : () => onOpenStep(step.id)}
-            accessibilityRole="button"
-            accessibilityLabel={`${i + 1}. ${title}${done ? `, ${labels.done}` : ''}`}
-            accessibilityState={{ checked: done }}
-            testID={`${testID}-step-${step.id}`}
-          >
-            <View style={[s.badge, done && s.badgeDone]}>
-              {done
-                ? theme.icon({ name: 'checkmark', size: 14, color: '#ffffff' })
-                : <Text style={s.badgeText}>{i + 1}</Text>}
-            </View>
-            <Text style={[s.rowText, done && s.rowTextDone]} numberOfLines={2}>{title}</Text>
-            {theme.icon({ name: 'chevron-forward', size: 16, color: theme.colors.textMuted })}
-          </TouchableOpacity>
-        );
-      })}
+      {rows}
     </Card>
   );
 }
 
-/** 「今天 3 步」 card: numbered rows that tick when read; folds to one line when all are done. */
+/**
+ * 「今天 3 步」: a section (icon + 「今天 3 步」, n/3 and ✕ on the right) over
+ * a card of numbered rows that tick when read; the card folds to one row
+ * 「今天看完了 ✓」 when all are done. `layout="card"` keeps the 0.55.0 card.
+ */
 export const DailyStepsCard = memo(DailyStepsCardImpl);
 
 // ── Hook over the persisted controller ──────────────────────────────────────
@@ -130,6 +218,14 @@ export interface UseDailySteps {
   loaded: boolean;
   markDone: (stepId: string) => void;
   hide: () => void;
+  /**
+   * User actions on this screen (one per hook): pass to `DailyStepsCard gate`
+   * and `useSeenOnScreen({ requireUserAction })`; reset when the app goes to
+   * the background and on a new market day.
+   */
+  gate: UserActionGate;
+  /** `gate.noteUserScroll`, for the screen's `onScrollBeginDrag`. */
+  noteUserScroll: () => void;
 }
 
 /**
@@ -141,11 +237,23 @@ export function useDailySteps(controller: DailyStepsController, steps: readonly 
   const snap = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const stepsRef = useRef(steps);
   stepsRef.current = steps;
+  const [gate] = useState(createUserActionGate);
   useEffect(() => { void controller.load(); }, [controller]);
   useEffect(() => {
-    const sub = AppState.addEventListener?.('change', (st) => { if (st === 'active') controller.refresh(); });
+    const sub = AppState.addEventListener?.('change', (st) => {
+      if (st === 'active') controller.refresh();
+      // Coming back later is a new look at the screen: scroll or tap again.
+      if (st === 'background') gate.reset();
+    });
     return () => sub?.remove();
-  }, [controller]);
+  }, [controller, gate]);
+  // A new market day starts without user actions (not on the first load).
+  const dayRef = useRef<{ day: string; loaded: boolean } | null>(null);
+  useEffect(() => {
+    const prev = dayRef.current;
+    if (prev && prev.loaded && prev.day !== snap.state.day) gate.reset();
+    dayRef.current = { day: snap.state.day, loaded: snap.loaded };
+  }, [snap.state.day, snap.loaded, gate]);
   // Midnight rollover while the app stays open (timers pause in the
   // background; the foreground listener above covers that).
   useEffect(() => {
@@ -159,7 +267,7 @@ export function useDailySteps(controller: DailyStepsController, steps: readonly 
   }, [view.visible, controller, snap.state.day]);
   const markDone = useCallback((id: string) => { void controller.markDone(stepsRef.current, id); }, [controller]);
   const hide = useCallback(() => { void controller.hide(stepsRef.current); }, [controller]);
-  return { view, loaded: snap.loaded, markDone, hide };
+  return { view, loaded: snap.loaded, markDone, hide, gate, noteUserScroll: gate.noteUserScroll };
 }
 
 // ── Seen on screen ──────────────────────────────────────────────────────────
@@ -197,6 +305,15 @@ export interface SeenOnScreenOptions {
   measure?: GuideMeasure;
   /** Injectable clock (default Date.now). */
   now?: () => number;
+  /**
+   * Tick only after a user action (0.55.2, recommended): the step was tapped
+   * in the card (`stepId`) or the user scrolled the screen. A block already
+   * on screen at load does not tick until then, and its second on screen
+   * starts after the action. Pass `useDailySteps().gate`.
+   */
+  requireUserAction?: Pick<UserActionGate, 'armed'>;
+  /** The step this block belongs to, for taps in the card. */
+  stepId?: string;
 }
 
 /**
@@ -205,11 +322,17 @@ export interface SeenOnScreenOptions {
  * tour overlay is showing; time on screen starts over afterwards. Returns a ref
  * callback for the block's View (`GuideSection viewRef`, or any View with
  * `collapsable={false}`). Measures in window on a short interval, so it
- * works with any scroll container and no scroll events are needed.
+ * works with any scroll container; the only scroll event it needs is the
+ * screen's `onScrollBeginDrag` for `requireUserAction` (use it: a block on
+ * screen at launch must not tick before the user does anything).
  */
 export function useSeenOnScreen({
-  enabled, onSeen, minMs = 1000, pollMs = 250, insets, measure = measureInWindow, now = Date.now,
+  enabled, onSeen, minMs = 1000, pollMs = 250, insets, measure = measureInWindow, now = Date.now, requireUserAction, stepId,
 }: SeenOnScreenOptions): (node: View | null) => void {
+  const gateRef = useRef(requireUserAction);
+  gateRef.current = requireUserAction;
+  const stepRef = useRef(stepId);
+  stepRef.current = stepId;
   const [node, setNode] = useState<View | null>(null);
   const onSeenRef = useRef(onSeen);
   onSeenRef.current = onSeen;
@@ -238,6 +361,8 @@ export function useSeenOnScreen({
     const tick = async () => {
       if (!alive || busy) return;
       if (appAway) { since = null; return; }
+      const gate = gateRef.current;
+      if (gate && !gate.armed(stepRef.current)) { since = null; return; } // no user action yet
       busy = true;
       try {
         const t = nowRef.current(); // when the position was asked for

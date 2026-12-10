@@ -2,7 +2,7 @@ import React, { memo, useCallback, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { InfoButton, useExplainEntry } from './Explain';
 import { sectionIcon, type SectionKind } from './section-icons';
-import { cardShadow, eyebrowText, type ShadowPlatform } from './styles';
+import { cardShadow, eyebrowText, SECTION_HEADER_GAP, type ShadowPlatform } from './styles';
 import { createThemedStyles, scaleSize, useUITheme } from './theme';
 
 export interface SectionHeaderAction {
@@ -34,6 +34,12 @@ interface SectionHeaderBase {
   subtitle?: string;
   /** "See all ›" style link on the right. */
   action?: SectionHeaderAction;
+  /**
+   * Small elements on the right of the title row, before `action`, e.g. a
+   * 「1/3」 count and a ✕ button (DailyStepsCard). Keep them 44 pt touch
+   * targets with their own accessibility labels.
+   */
+  trailing?: React.ReactNode;
   iconColor?: string;
   /** Hairline above the header. */
   rule?: boolean;
@@ -64,7 +70,8 @@ export type SectionHeaderBaseProps = SectionHeaderBase;
 const platform: ShadowPlatform = Platform.OS === 'android' ? 'android' : 'ios';
 
 const useHeaderStyles = createThemedStyles(({ colors, isDark, readingScale: r }) => ({
-  container: { marginBottom: 8 },
+  container: { marginBottom: SECTION_HEADER_GAP },
+  trailing: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   rule: { height: StyleSheet.hairlineWidth, marginBottom: 8, backgroundColor: colors.border + '55' },
   eyebrow: { fontSize: scaleSize(11, r), fontWeight: '700', letterSpacing: 0.8, marginBottom: 3, color: colors.textMuted },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
@@ -97,6 +104,7 @@ function SectionHeaderImpl({
   eyebrow,
   subtitle,
   action,
+  trailing,
   kind,
   icon: iconName,
   iconColor,
@@ -150,6 +158,7 @@ function SectionHeaderImpl({
             </TouchableOpacity>
           ) : null}
         </View>
+        {trailing != null ? <View style={s.trailing}>{trailing}</View> : null}
         {action != null ? (
           <TouchableOpacity
             onPress={action.onPress}

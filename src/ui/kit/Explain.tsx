@@ -5,6 +5,7 @@ import { Modal, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } 
 import {
   isCompleteEntry, type ExplainEvent, type GlossaryEntry, type HintStore,
 } from '../../mobile/guide/explain';
+import { useGuideTour } from './GuideTour';
 import { cardShadow, type ShadowPlatform } from './styles';
 import { createThemedStyles, scaleSize, useUITheme } from './theme';
 
@@ -44,6 +45,12 @@ export interface ExplainProviderProps {
   /** Dismissed SectionHint ids (`createHintStore(storage)`); without it hints show until dismissed this session. */
   hints?: HintStore;
   onEvent?: (event: ExplainEvent) => void;
+  /**
+   * False holds every SectionHint back (default true), e.g. until the app
+   * knows the first-run tour is done, skipped or not due. Per screen, use
+   * `SectionHint ready`.
+   */
+  hintsReady?: boolean;
   children: ReactNode;
 }
 
@@ -54,10 +61,11 @@ interface ExplainContextValue {
   labels: ExplainLabels | null;
   hintVisible: (id: string) => boolean;
   dismissHint: (id: string) => void;
+  hintsReady: boolean;
 }
 
 const OFF: ExplainContextValue = {
-  enabled: false, entry: () => null, open: () => {}, labels: null, hintVisible: () => false, dismissHint: () => {},
+  enabled: false, entry: () => null, open: () => {}, labels: null, hintVisible: () => false, dismissHint: () => {}, hintsReady: false,
 };
 const ExplainContext = createContext<ExplainContextValue>(OFF);
 
@@ -67,7 +75,7 @@ export function useExplainEntry(term: string | null | undefined): GlossaryEntry 
   return term != null && ctx.enabled ? ctx.entry(term) : null;
 }
 
-export function ExplainProvider({ enabled, lookup, labels, hints, onEvent, children }: ExplainProviderProps) {
+export function ExplainProvider({ enabled, lookup, labels, hints, onEvent, hintsReady = true, children }: ExplainProviderProps) {
   const [shown, setShown] = useState<{ term: string; title: string; entry: GlossaryEntry } | null>(null);
   const shownRef = useRef(shown);
   shownRef.current = shown;
@@ -114,8 +122,8 @@ export function ExplainProvider({ enabled, lookup, labels, hints, onEvent, child
   }, [hints]);
 
   const value = useMemo<ExplainContextValue>(
-    () => (enabled ? { enabled, entry, open, labels, hintVisible, dismissHint } : OFF),
-    [enabled, entry, open, labels, hintVisible, dismissHint],
+    () => (enabled ? { enabled, entry, open, labels, hintVisible, dismissHint, hintsReady } : OFF),
+    [enabled, entry, open, labels, hintVisible, dismissHint, hintsReady],
   );
 
   return (
@@ -217,18 +225,26 @@ export interface SectionHintProps {
   text: string;
   /** The app's "first time here" condition (default true). */
   visible?: boolean;
+  /**
+   * False until this screen's tour is finished, skipped or not due (default
+   * true). Hints never show while any tour is running.
+   */
+  ready?: boolean;
   testID?: string;
 }
 
 /**
  * One-line first-visit hint with 「不再顯示」. Renders nothing when
- * explanations are off, before the dismissed list is read, or once dismissed.
+ * explanations are off, before the dismissed list is read, once dismissed,
+ * while a guide tour runs, or before the screen says it is `ready` (and the
+ * provider's `hintsReady`), so a hint never competes with the tour.
  */
-export const SectionHint = memo(function SectionHint({ id, text, visible = true, testID }: SectionHintProps) {
+export const SectionHint = memo(function SectionHint({ id, text, visible = true, ready = true, testID }: SectionHintProps) {
   const ctx = useContext(ExplainContext);
+  const tourActive = useGuideTour().active;
   const theme = useUITheme();
   const s = useStyles(theme);
-  if (!visible || !ctx.enabled || !ctx.labels || !ctx.hintVisible(id)) return null;
+  if (!visible || !ready || tourActive || !ctx.enabled || !ctx.hintsReady || !ctx.labels || !ctx.hintVisible(id)) return null;
   return (
     <View style={s.hint} testID={testID ?? `hint-${id}`}>
       {theme.icon({ name: 'bulb-outline', size: 16, color: theme.colors.textMuted })}

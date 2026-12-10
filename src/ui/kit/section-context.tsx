@@ -10,6 +10,13 @@ import { CARD_GAP_BELOW } from './styles';
 export const SectionBodyContext = createContext(false);
 
 /**
+ * True directly inside a `SectionStack`: the stack spaces its sections with
+ * `gap: SECTION_GAP`, so a section there drops its own gap below (unless the
+ * app passes `gapBelow` explicitly).
+ */
+export const SectionStackContext = createContext(false);
+
+/**
  * Restores normal card margins for a subtree of a GuideSection body, e.g. a
  * list wrapper holding several cards:
  *
