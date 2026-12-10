@@ -149,4 +149,4 @@ export {
   type PriceSize,
 } from './styles';
 export { WelcomePager, type WelcomePage, type WelcomePagerLabels, type WelcomePagerProps, type WelcomeResult } from './WelcomePager';
-export { GuideProvider, GuideTarget, useGuideTour, tourLayout, BUBBLE_ROOM, type GuideStep, type GuideTourLabels, type GuideTourRun, type GuideTourResult, type GuideInsets } from './GuideTour';
+export { GuideProvider, GuideTarget, useGuideTour, tourLayout, dimPath, BUBBLE_ROOM, type GuideStep, type GuideTourLabels, type GuideTourRun, type GuideTourResult, type GuideInsets } from './GuideTour';

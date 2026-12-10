@@ -2,7 +2,7 @@ import React from 'react';
 import { Text } from 'react-native';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import type { GuideEvent } from '../../mobile/guide/guide-state';
-import { GuideProvider, GuideTarget, SECTION_ICONS, WelcomePager, tourLayout, useGuideTour, type GuideTourRun } from './index';
+import { GuideProvider, GuideTarget, SECTION_ICONS, WelcomePager, dimPath, tourLayout, useGuideTour, type GuideTourRun } from './index';
 import { renderWithTheme } from './testing';
 
 const pages = [
@@ -195,6 +195,12 @@ describe('tourLayout', () => {
     expect(tourLayout({ x: 16, y: 120, width: 368, height: 180 }, win, insets).radius).toBe(14 + 6);
     expect(tourLayout({ x: 16, y: 120, width: 368, height: 180 }, win, insets, 0).radius).toBe(0);
     expect(tourLayout({ x: 300, y: 50, width: 20, height: 10 }, win, insets, 30).radius).toBe((10 + 12) / 2);
+  });
+  it('the dim is the whole screen minus a rounded hole (even-odd), arcs only when rounded', () => {
+    const d = dimPath({ left: 10, top: 100, width: 200, height: 80 }, 20);
+    expect(d.startsWith('M-10000 -10000H20000V20000H-10000Z M30 100H190A20 20 0 0 1 210 120')).toBe(true);
+    expect(dimPath({ left: 10, top: 100, width: 200, height: 80 }, 500)).toContain('A40 40'); // capped at half the hole
+    expect(dimPath({ left: 10, top: 100, width: 200, height: 80 }, 0)).toContain('M10 100H210A0 0');
   });
 });
 

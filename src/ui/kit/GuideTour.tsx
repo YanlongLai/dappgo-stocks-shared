@@ -5,6 +5,7 @@ import {
   AccessibilityInfo, Modal, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions,
   type LayoutRectangle, type StyleProp, type ViewStyle,
 } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import type { GuideEvent } from '../../mobile/guide/guide-state';
 import { createThemedStyles, scaleSize, useUITheme } from './theme';
 import { CARD_RADIUS } from './styles';
@@ -101,8 +102,21 @@ export function useGuideTour(): { start: (run: GuideTourRun) => boolean; active:
   return useMemo(() => ({ start: registry?.start ?? (() => false), active }), [registry, active]);
 }
 
+/**
+ * The dimmed area: everything except a rounded rectangle (even-odd fill).
+ * The outer rectangle is far larger than any screen; the Svg clips it.
+ */
+export function dimPath(hole: { left: number; top: number; width: number; height: number }, radius: number): string {
+  const { left: x, top: y, width: w, height: h } = hole;
+  const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+  const outer = 'M-10000 -10000H20000V20000H-10000Z';
+  const inner = `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}`
+    + `A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}`
+    + `V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+  return `${outer} ${inner}`;
+}
+
 const useStyles = createThemedStyles(({ colors, readingScale: r, isDark }) => ({
-  dimColor: { borderColor: isDark ? 'rgba(0,0,0,0.66)' : 'rgba(15,20,30,0.55)' },
   hole: { position: 'absolute', borderWidth: 2, borderColor: colors.accent },
   bubble: {
     position: 'absolute', left: 16, right: 16, padding: 16, borderRadius: 16,
@@ -254,24 +268,14 @@ const TourOverlay = memo(function TourOverlay({
   const s = useStyles(theme);
   const last = index >= run.steps.length - 1;
   const { hole, radius } = layout;
-  const { width: winW, height: winH } = useWindowDimensions();
-  // One dim ring around the hole: its inner edge has the hole's rounded
-  // corners (inner radius = borderRadius - borderWidth). The ring is wider
-  // than the screen, so its own outer corners are never on screen.
-  const ring = 2 * Math.max(winW, winH);
+  const dim = theme.isDark ? 'rgba(0,0,0,0.66)' : 'rgba(15,20,30,0.55)';
   const count = run.labels.step?.replace('{value}', `${index + 1} / ${run.steps.length}`) ?? `${index + 1} / ${run.steps.length}`;
   return (
     <Modal visible transparent animationType="none" onRequestClose={onSkip} statusBarTranslucent>
       <View style={StyleSheet.absoluteFill} accessibilityViewIsModal testID="guide-tour">
-        <View
-          pointerEvents="none"
-          testID="guide-tour-dim"
-          style={[s.dimColor, {
-            position: 'absolute', left: hole.left - ring, top: hole.top - ring,
-            width: hole.width + 2 * ring, height: hole.height + 2 * ring,
-            borderWidth: ring, borderRadius: radius + ring,
-          }]}
-        />
+        <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%" testID="guide-tour-dim">
+          <Path d={dimPath(hole, radius)} fill={dim} fillRule="evenodd" />
+        </Svg>
         <View pointerEvents="none" style={[s.hole, hole, { borderRadius: radius }]} testID="guide-tour-hole" />
         <View style={[s.bubble, layout.bubble]} testID="guide-tour-bubble">
           <Text style={s.text}>{step.text}</Text>

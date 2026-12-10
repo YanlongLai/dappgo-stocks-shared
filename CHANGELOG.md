@@ -1,3 +1,7 @@
+## 0.54.1
+
+- `ui/kit` `GuideProvider`: the dim around the highlight is drawn with `react-native-svg` (the whole screen minus a rounded rectangle). The 0.54.0 border ring did not render on iOS, so the screen was not dimmed. New pure `dimPath` for tests.
+
 ## 0.54.0
 
 The tour highlight follows rounded corners.
