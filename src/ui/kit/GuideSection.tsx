@@ -1,9 +1,9 @@
-import React, { isValidElement, memo, type ReactElement, type ReactNode } from 'react';
+import React, { isValidElement, memo, useContext, type ReactElement, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { GuideTarget } from './GuideTour';
 import { SectionHeader, type SectionHeaderProps } from './SectionHeader';
-import { SectionBodyContext } from './section-context';
-import { CARD_GAP_BELOW, CARD_RADIUS } from './styles';
+import { SectionBodyContext, SectionStackContext } from './section-context';
+import { CARD_RADIUS, SECTION_BODY_GAP, SECTION_GAP } from './styles';
 
 export interface GuideSectionProps {
   /** Tour target id. Without one the section renders the same, with no target. */
@@ -11,9 +11,12 @@ export interface GuideSectionProps {
   /** SectionHeader props, or the app's own header element (e.g. its SectionHeader wrapper). */
   header: SectionHeaderProps | ReactElement;
   children: ReactNode;
-  /** Space below the section, outside the framed block (default CARD_GAP_BELOW, 12). */
+  /**
+   * Space below the section, outside the framed block (default SECTION_GAP,
+   * 12; 0 inside a SectionStack, which spaces its sections itself).
+   */
   gapBelow?: number;
-  /** Space between the body's children (default CARD_GAP_BELOW, 12: the gap cards had before). */
+  /** Space between the body's children (default SECTION_BODY_GAP, 12: the gap cards had before). */
   bodyGap?: number;
   /** Corner radius of the framed block (default the kit card radius). */
   radius?: number;
@@ -40,10 +43,13 @@ export interface GuideSectionProps {
  *
  * Layout (the same with or without a GuideProvider):
  *
- *   View  (style, marginBottom: gapBelow)        ← spacing lives here, outside the frame
+ *   View  (style, marginBottom: gapBelow)        ← SECTION_GAP, outside the frame
  *     View  (GuideTarget, kind 'section')         ← measured block
- *       header
- *       View (gap: bodyGap)                       ← body; kit Cards drop their own marginBottom
+ *       header                                    ← kit SectionHeader ends with SECTION_HEADER_GAP
+ *       View (gap: bodyGap)                       ← SECTION_BODY_GAP; kit Cards drop their own marginBottom
+ *
+ * An app header element must end with the same SECTION_HEADER_GAP (the kit
+ * SectionHeader does); pass the kit header props when you can.
  *
  * Body children should not carry their own bottom margin (kit `Card` and
  * `FeatureEntryCard` drop theirs here); a last child's margin would be framed.
@@ -54,19 +60,23 @@ export interface GuideSectionProps {
  * Tour steps point only at a GuideSection or a fixed header control.
  */
 function GuideSectionImpl({
-  id, header, children, gapBelow = CARD_GAP_BELOW, bodyGap = CARD_GAP_BELOW, radius = CARD_RADIUS, flushCards = true, style, viewRef, testID,
+  id, header, children, gapBelow, bodyGap = SECTION_BODY_GAP, radius = CARD_RADIUS, flushCards = true, style, viewRef, testID,
 }: GuideSectionProps) {
+  const inStack = useContext(SectionStackContext);
+  const below = gapBelow ?? (inStack ? 0 : SECTION_GAP);
   const head = isValidElement(header) ? header : <SectionHeader {...(header as SectionHeaderProps)} />;
   const block = (
     <>
       {head}
       <View style={{ gap: bodyGap }} testID={testID ? `${testID}-body` : undefined}>
-        <SectionBodyContext.Provider value={flushCards}>{children}</SectionBodyContext.Provider>
+        <SectionStackContext.Provider value={false}>
+          <SectionBodyContext.Provider value={flushCards}>{children}</SectionBodyContext.Provider>
+        </SectionStackContext.Provider>
       </View>
     </>
   );
   return (
-    <View style={[style, { marginBottom: gapBelow }]} testID={testID}>
+    <View style={[style, { marginBottom: below }]} testID={testID}>
       {id != null ? (
         <GuideTarget id={id} kind="section" radius={radius} viewRef={viewRef}>{block}</GuideTarget>
       ) : (
@@ -77,3 +87,31 @@ function GuideSectionImpl({
 }
 
 export const GuideSection = memo(GuideSectionImpl);
+
+export interface SectionStackProps {
+  children: ReactNode;
+  /** Outer style (padding, flex). Do not add a gap: the stack uses SECTION_GAP. */
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}
+
+/**
+ * Stacks sections with exactly SECTION_GAP between them and nothing after
+ * the last one. Sections inside (GuideSection, DailyStepsCard, FeatureSection)
+ * drop their own gap below; every other direct child (an ad slot, a footer)
+ * is spaced the same way. Put a bare Card inside a GuideSection, not here
+ * (a bare Card keeps its own 12 pt margin below).
+ *
+ *   <SectionStack>
+ *     <DailyStepsCard … />
+ *     <GuideSection header={{ kind: 'market', title: … }}>…</GuideSection>
+ *     <FeatureSection kind="valuation" title="估值" … />
+ *   </SectionStack>
+ */
+export function SectionStack({ children, style, testID }: SectionStackProps) {
+  return (
+    <View style={[style, { gap: SECTION_GAP }]} testID={testID}>
+      <SectionStackContext.Provider value>{children}</SectionStackContext.Provider>
+    </View>
+  );
+}

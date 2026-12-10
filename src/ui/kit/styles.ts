@@ -127,6 +127,29 @@ export type ShadowPlatform = 'ios' | 'android' | 'web';
 
 export const CARD_RADIUS = 14;
 export const CARD_GAP_BELOW = 12;
+
+// ── Section rhythm (0.55.2) ─────────────────────────────────────────────────
+// Every section is "icon + title, then the block", spaced the same everywhere:
+//
+//   [icon] Title                  ← SectionHeader
+//          SECTION_HEADER_GAP (8)
+//   ┌ block ┐
+//          SECTION_BODY_GAP (12)  ← between blocks inside one section
+//   ┌ block ┐
+//          SECTION_GAP (12)       ← below the section, before the next header
+//   [icon] Next title
+//
+// The values are what SectionHeader (marginBottom 8) and Card (marginBottom
+// 12) produced before, so screens built from them do not move. Build sections
+// with GuideSection / SectionStack (or DailyStepsCard / FeatureSection, which
+// are sections), never with ad-hoc margins.
+
+/** Space between two sections (below one section's last block, above the next header). */
+export const SECTION_GAP = CARD_GAP_BELOW;
+/** Space from a section header to its first block. */
+export const SECTION_HEADER_GAP = 8;
+/** Space between blocks inside one section. */
+export const SECTION_BODY_GAP = CARD_GAP_BELOW;
 export const CARD_INNER_HIGHLIGHT = 'rgba(255,255,255,0.04)';
 /** Opacity a pressable card drops to while pressed. */
 export const CARD_PRESSED_OPACITY = 0.85;

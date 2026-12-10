@@ -19,6 +19,8 @@ export const SECTION_ICONS = {
   // the user's own things
   myStocks: 'star-outline',
   alerts: 'notifications-outline',
+  /** 「今天 3 步」: today's short reading list. */
+  today: 'checkmark-done-outline',
   // signals and research
   signals: 'radio-outline',
   conditions: 'checkbox-outline',

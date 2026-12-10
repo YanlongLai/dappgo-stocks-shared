@@ -109,6 +109,10 @@ export { SECTION_ICONS, SECTION_KINDS, sectionIcon, type SectionKind } from './s
 export {
   CARD_RADIUS,
   CARD_PADDING,
+  CARD_GAP_BELOW,
+  SECTION_GAP,
+  SECTION_HEADER_GAP,
+  SECTION_BODY_GAP,
   cardShadow,
   cardSurface,
   skeletonColors,
@@ -156,17 +160,19 @@ export {
   type GuideTargetKind, type TourTargetProblem, type GuideSettle, type GuideMeasure,
 } from './GuideTour';
 // 2.0.8 (0.55.0): tour sections, daily steps, explanations, featured entry, valuation palette.
-export { GuideSection, type GuideSectionProps } from './GuideSection';
-export { SectionBodyContext, SectionBodyReset, useCardGapBelow } from './section-context';
+export { GuideSection, SectionStack, type GuideSectionProps, type SectionStackProps } from './GuideSection';
+export { SectionBodyContext, SectionBodyReset, SectionStackContext, useCardGapBelow } from './section-context';
 export {
-  DailyStepsCard, useDailySteps, useSeenOnScreen, isMostlyOnScreen,
+  DailyStepsCard, useDailySteps, useSeenOnScreen, isMostlyOnScreen, createUserActionGate, type UserActionGate,
   type DailyStepItem, type DailyStepsLabels, type DailyStepsCardProps, type UseDailySteps, type SeenOnScreenOptions,
 } from './DailySteps';
 export {
   ExplainProvider, ExplainSheet, InfoButton, SectionHint, useExplainEntry,
   type ExplainLabels, type ExplainProviderProps, type InfoButtonProps, type SectionHintProps,
 } from './Explain';
-export { FeatureEntryCard, FEATURE_ACCENT, featureAccent, type FeatureEntryCardProps, type FeatureEntryBadge } from './FeatureEntryCard';
+export {
+  FeatureEntryCard, FeatureSection, FEATURE_ACCENT, featureAccent, type FeatureEntryCardProps, type FeatureSectionProps, type FeatureEntryBadge,
+} from './FeatureEntryCard';
 export { RangePositionBar, medianLabelFits, type RangePositionBarProps } from './RangePositionBar';
 export {
   VALUATION_BANDS, VALUATION_BAND_COLORS, BAND_LABEL_KEY, ZONE_LEVEL_KEY, RANGE_BAR_LOW_AT, RANGE_BAR_HIGH_AT,
