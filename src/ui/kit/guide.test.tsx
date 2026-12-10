@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { Modal, Platform, Text } from 'react-native';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import type { GuideEvent } from '../../mobile/guide/guide-state';
 import { GuideProvider, GuideTarget, SECTION_ICONS, WelcomePager, dimPath, tourLayout, useGuideTour, type GuideTourRun } from './index';
@@ -178,6 +178,83 @@ describe('GuideTour', () => {
     await act(async () => { release(null); });
     expect(screen.queryByTestId('guide-tour')).toBeNull();
     expect(events.map((e) => e.type)).toEqual(['guide_started', 'guide_step', 'guide_skipped']);
+  });
+});
+
+/**
+ * 2.0.8 freeze: the tour's Modal was presented while the push pre-prompt (a
+ * DappGo Modal) presented too. UIKit shows one presented controller at a time:
+ * the second present failed and its full-screen host view stayed in the tree,
+ * invisible, taking every touch after the tour ended. On iOS the tour must
+ * never be a Modal; where it is one (Android) it is mounted once per run.
+ */
+describe('GuideTour hosting (no stacked native presentations)', () => {
+  const steps = [{ target: 'market', text: 'one' }, { target: 'stocks', text: 'two' }];
+  const replaced: jest.ReplaceProperty<typeof Platform.OS>[] = [];
+  const setOS = (os: typeof Platform.OS) => { replaced.push(jest.replaceProperty(Platform, 'OS', os)); };
+  afterEach(() => { while (replaced.length) replaced.pop()?.restore(); });
+
+  async function walk() {
+    const onFinish = jest.fn();
+    renderTour({ guide: 'dashboard', steps, labels: tourLabels, onFinish });
+    expect(screen.UNSAFE_queryAllByType(Modal)).toHaveLength(0); // nothing before start
+    await act(async () => { fireEvent.press(screen.getByText('start')); });
+    const first = screen.getByTestId('guide-tour');
+    const modalsAtStep1 = screen.UNSAFE_queryAllByType(Modal);
+    await act(async () => { fireEvent.press(screen.getByTestId('guide-tour-next')); });
+    expect(screen.getByText('two')).toBeTruthy();
+    // The same overlay (same host instance): never unmounted and remounted between steps.
+    expect(screen.getByTestId('guide-tour')).toBe(first);
+    const modalsAtStep2 = screen.UNSAFE_queryAllByType(Modal);
+    await act(async () => { fireEvent.press(screen.getByTestId('guide-tour-next')); });
+    expect(onFinish).toHaveBeenCalledWith('completed');
+    expect(screen.queryByTestId('guide-tour')).toBeNull();
+    expect(screen.UNSAFE_queryAllByType(Modal)).toHaveLength(0); // nothing left over after the run
+    return { modalsAtStep1, modalsAtStep2 };
+  }
+
+  it('iOS: the overlay is an in-tree View, never an RN Modal, and it takes the touches outside the bubble', async () => {
+    setOS('ios');
+    const { modalsAtStep1, modalsAtStep2 } = await walk();
+    expect(modalsAtStep1).toHaveLength(0);
+    expect(modalsAtStep2).toHaveLength(0);
+  });
+
+  it('iOS: the in-tree overlay blocks the screen under it while shown', async () => {
+    setOS('ios');
+    renderTour({ guide: 'dashboard', steps, labels: tourLabels });
+    await act(async () => { fireEvent.press(screen.getByText('start')); });
+    const overlay = screen.getByTestId('guide-tour');
+    expect(overlay.props.onStartShouldSetResponder?.()).toBe(true);
+    expect(overlay.props.accessibilityViewIsModal).toBe(true);
+  });
+
+  it('iOS: a Modal opened by the app during the tour does not change the tour (no second presentation from the kit)', async () => {
+    setOS('ios');
+    function WithSheet() {
+      const [open, setOpen] = React.useState(false);
+      return open
+        ? <Modal visible transparent><Text>push pre-prompt</Text></Modal>
+        : <Text onPress={() => setOpen(true)}>open sheet</Text>;
+    }
+    const measure = jest.fn(async (node: { props?: { testID?: string } }) => boxes[String(node?.props?.testID ?? '').replace('guide-target-', '')] ?? null);
+    const run = { guide: 'dashboard', steps, labels: tourLabels };
+    renderWithTheme(<GuideProvider measure={measure as never} settle={NOW}><Screen run={run} /><WithSheet /></GuideProvider>);
+    await act(async () => { fireEvent.press(screen.getByText('start')); });
+    await act(async () => { fireEvent.press(screen.getByText('open sheet')); });
+    expect(screen.UNSAFE_queryAllByType(Modal)).toHaveLength(1); // only the app's own
+    expect(screen.getByText('push pre-prompt')).toBeTruthy();
+    expect(screen.getByTestId('guide-tour')).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByTestId('guide-tour-skip')); });
+    expect(screen.queryByTestId('guide-tour')).toBeNull();
+  });
+
+  it('Android: exactly one Modal for the whole run, mounted once and gone at the end', async () => {
+    setOS('android');
+    const { modalsAtStep1, modalsAtStep2 } = await walk();
+    expect(modalsAtStep1).toHaveLength(1);
+    expect(modalsAtStep2).toHaveLength(1);
+    expect(modalsAtStep2[0]).toBe(modalsAtStep1[0]);
   });
 });
 

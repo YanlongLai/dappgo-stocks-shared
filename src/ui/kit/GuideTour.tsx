@@ -2,7 +2,7 @@ import React, {
   createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from 'react';
 import {
-  AccessibilityInfo, Modal, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions,
+  AccessibilityInfo, BackHandler, Modal, Platform, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions,
   type LayoutRectangle, type StyleProp, type ViewStyle,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -42,6 +42,16 @@ import { CARD_RADIUS } from './styles';
  *   (flex, margins) as `style`.
  * - The highlight follows the block's rounded corners: `radius` is the
  *   block's corner radius (default the kit card radius; 0 for a square block).
+ * - iOS: the overlay is a plain View drawn over the provider's children, never
+ *   an RN Modal. A tour starts on a timer, so a Modal would be presented while
+ *   another one (a DappGo modal, an ⓘ sheet, a menu) presents or shows; UIKit
+ *   presents only one view controller at a time, the other one's present fails,
+ *   and its full-screen host view stays in the tree, invisible, taking every
+ *   touch (2.0.8: the push pre-prompt under the dashboard tour froze the app).
+ *   Any Modal now simply presents over the tour. Put the provider at the app
+ *   root (around the navigator) so the overlay also covers the header and tab
+ *   bar. Android keeps one Modal per run (dialogs stack there), mounted from
+ *   the first step to the end and never remounted between steps.
  */
 
 export interface GuideStep {
@@ -434,6 +444,14 @@ export function GuideProvider({
   );
 }
 
+/**
+ * How the overlay is hosted. iOS (and web): an in-tree View, never a native
+ * presentation (see the header). Android: one Modal, whose back button skips.
+ */
+export function tourUsesModal(os: string = Platform.OS): boolean {
+  return os === 'android';
+}
+
 const TourOverlay = memo(function TourOverlay({
   run, index, step, layout, onNext, onSkip,
 }: {
@@ -446,9 +464,37 @@ const TourOverlay = memo(function TourOverlay({
   const { hole, radius } = layout;
   const dim = theme.isDark ? 'rgba(0,0,0,0.66)' : 'rgba(15,20,30,0.55)';
   const count = run.labels.step?.replace('{value}', `${index + 1} / ${run.steps.length}`) ?? `${index + 1} / ${run.steps.length}`;
-  return (
-    <Modal visible transparent animationType="none" onRequestClose={onSkip} statusBarTranslucent>
-      <View style={StyleSheet.absoluteFill} accessibilityViewIsModal testID="guide-tour">
+  const modal = tourUsesModal();
+  const { width: winW, height: winH } = useWindowDimensions();
+  // In-tree overlay: hole and bubble are in window coordinates, so offset them
+  // by where the provider's box starts in the window (0,0 at the app root).
+  const [origin, setOrigin] = useState({ x: 0, y: 0 });
+  const root = useRef<View>(null);
+  const place = useCallback(() => {
+    if (modal) return;
+    root.current?.measureInWindow?.((x, y) => {
+      if (Number.isFinite(x) && Number.isFinite(y)) setOrigin((o) => (o.x === x && o.y === y ? o : { x, y }));
+    });
+  }, [modal]);
+  // A hardware back button skips the tour (on the Modal, onRequestClose does it).
+  const skipRef = useRef(onSkip);
+  skipRef.current = onSkip;
+  useEffect(() => {
+    if (modal) return undefined;
+    const sub = BackHandler.addEventListener?.('hardwareBackPress', () => { skipRef.current(); return true; });
+    return () => sub?.remove();
+  }, [modal]);
+  const content = (
+    <View
+      ref={root}
+      style={modal ? StyleSheet.absoluteFill : [StyleSheet.absoluteFill, styles.layer]}
+      onLayout={place}
+      // Touches outside the bubble stop here, as they did on the Modal.
+      onStartShouldSetResponder={() => true}
+      accessibilityViewIsModal
+      testID="guide-tour"
+    >
+      <View pointerEvents="box-none" style={modal ? StyleSheet.absoluteFill : { position: 'absolute', left: -origin.x, top: -origin.y, width: winW, height: winH }} testID="guide-tour-frame">
         <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%" testID="guide-tour-dim">
           <Path d={dimPath(hole, radius)} fill={dim} fillRule="evenodd" />
         </Svg>
@@ -468,6 +514,17 @@ const TourOverlay = memo(function TourOverlay({
           </View>
         </View>
       </View>
+    </View>
+  );
+  if (!modal) return content;
+  return (
+    <Modal visible transparent animationType="none" onRequestClose={onSkip} statusBarTranslucent>
+      {content}
     </Modal>
   );
+});
+
+const styles = StyleSheet.create({
+  // Above every sibling drawn by the provider's children (screens, tab bar).
+  layer: { zIndex: 10000, elevation: 10000 },
 });
