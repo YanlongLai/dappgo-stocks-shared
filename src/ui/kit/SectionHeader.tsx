@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { sectionIcon, type SectionKind } from './section-icons';
 import { cardShadow, eyebrowText, type ShadowPlatform } from './styles';
 import { createThemedStyles, scaleSize, useUITheme } from './theme';
 
@@ -16,7 +17,13 @@ export interface SectionHeaderHelp {
   definition: string;
 }
 
-export interface SectionHeaderProps {
+/** A section that folds: the whole title row toggles it. */
+export interface SectionHeaderCollapse {
+  collapsed: boolean;
+  onToggle: () => void;
+}
+
+interface SectionHeaderBase {
   title: string;
   /** Smaller trailing text inside the title line, e.g. an "Updated 2h ago". */
   titleSuffix?: string;
@@ -26,14 +33,24 @@ export interface SectionHeaderProps {
   subtitle?: string;
   /** "See all ›" style link on the right. */
   action?: SectionHeaderAction;
-  /** Icon name passed to the app's icon renderer. */
-  icon?: string;
   iconColor?: string;
   /** Hairline above the header. */
   rule?: boolean;
   help?: SectionHeaderHelp;
+  /** Makes the title row a toggle with a chevron; the app keeps the state. */
+  collapse?: SectionHeaderCollapse;
   testID?: string;
 }
+
+/**
+ * Every section shows an icon and a title (DappGo rule, 2.0.7). Name the
+ * section's `kind` (icon from SECTION_ICONS, the same in every app); pass a
+ * raw `icon` only for a one-off the table does not cover.
+ */
+export type SectionHeaderIcon = { kind: SectionKind; icon?: never } | { icon: string; kind?: never };
+export type SectionHeaderProps = SectionHeaderBase & SectionHeaderIcon;
+/** For app wrappers: the props without the icon choice, e.g. `Omit<SectionHeaderBaseProps, 'help'> & SectionHeaderIcon`. */
+export type SectionHeaderBaseProps = SectionHeaderBase;
 
 const platform: ShadowPlatform = Platform.OS === 'android' ? 'android' : 'ios';
 
@@ -44,9 +61,11 @@ const useHeaderStyles = createThemedStyles(({ colors, isDark, readingScale: r })
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   leftGroup: { flexDirection: 'row', alignItems: 'center', flex: 1 },
   icon: { marginRight: 6 },
+  titleToggle: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, minHeight: 44 },
   title: { fontSize: scaleSize(18, r), fontWeight: '700', letterSpacing: -0.3, flexShrink: 1, color: colors.textHeading },
   suffix: { fontSize: scaleSize(12, r), fontWeight: '500', color: colors.textMuted },
   helpBtn: { marginLeft: 4, padding: 8, alignItems: 'center', justifyContent: 'center' },
+  chevron: { width: 32, height: 32, marginLeft: 8, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.backgroundAlt, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   subtitle: { fontSize: scaleSize(13, r), lineHeight: scaleSize(19, r), marginTop: 2, color: colors.textMuted },
   action: { minHeight: 44, minWidth: 44, paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2 },
   actionLabel: { fontSize: scaleSize(15, r), fontWeight: '600', color: colors.accent },
@@ -69,12 +88,15 @@ function SectionHeaderImpl({
   eyebrow,
   subtitle,
   action,
-  icon,
+  kind,
+  icon: iconName,
   iconColor,
   rule = false,
   help,
+  collapse,
   testID,
 }: SectionHeaderProps) {
+  const icon = kind != null ? sectionIcon(kind) : iconName;
   const theme = useUITheme();
   const s = useHeaderStyles(theme);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -89,15 +111,17 @@ function SectionHeaderImpl({
       {eyebrowLine != null ? <Text style={s.eyebrow}>{eyebrowLine}</Text> : null}
       <View style={s.titleRow}>
         <View style={s.leftGroup}>
-          {icon != null ? (
-            <View style={s.icon}>{theme.icon({ name: icon, size: 18, color: iconColor ?? theme.colors.textMuted })}</View>
-          ) : null}
-          <Text style={s.title} accessibilityRole="header">
-            {title}
-            {titleSuffix != null ? (
-              <Text style={[s.suffix, titleSuffixColor != null && { color: titleSuffixColor }]}>{titleSuffix}</Text>
+          <TitleToggle collapse={collapse} label={titleSuffix != null ? `${title} ${titleSuffix}` : title} style={s.titleToggle}>
+            {icon != null ? (
+              <View style={s.icon}>{theme.icon({ name: icon, size: 18, color: iconColor ?? theme.colors.textMuted })}</View>
             ) : null}
-          </Text>
+            <Text style={s.title} accessibilityRole="header">
+              {title}
+              {titleSuffix != null ? (
+                <Text style={[s.suffix, titleSuffixColor != null && { color: titleSuffixColor }]}>{titleSuffix}</Text>
+              ) : null}
+            </Text>
+          </TitleToggle>
           {help != null ? (
             <TouchableOpacity
               onPress={openHelp}
@@ -125,6 +149,19 @@ function SectionHeaderImpl({
             {theme.icon({ name: 'chevron-forward', size: 14, color: theme.colors.textMuted })}
           </TouchableOpacity>
         ) : null}
+        {collapse != null ? (
+          // Same toggle as the title, a bigger target; screen readers use the title.
+          <TouchableOpacity
+            onPress={collapse.onToggle}
+            activeOpacity={0.7}
+            style={s.chevron}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            testID={testID ? `${testID}-chevron` : undefined}
+          >
+            {theme.icon({ name: collapse.collapsed ? 'chevron-down' : 'chevron-up', size: 18, color: theme.colors.textHeading })}
+          </TouchableOpacity>
+        ) : null}
       </View>
       {subtitle != null ? <Text style={s.subtitle}>{subtitle}</Text> : null}
       {help != null ? (
@@ -145,5 +182,23 @@ function SectionHeaderImpl({
   );
 }
 
-/** Section title row with optional eyebrow, subtitle, help and "see all" link. */
+function TitleToggle({
+  collapse, label, style, children,
+}: { collapse?: SectionHeaderCollapse; label: string; style: object; children: React.ReactNode }) {
+  if (collapse == null) return <>{children}</>;
+  return (
+    <TouchableOpacity
+      onPress={collapse.onToggle}
+      activeOpacity={0.7}
+      style={style}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ expanded: !collapse.collapsed }}
+    >
+      {children}
+    </TouchableOpacity>
+  );
+}
+
+/** Section title row: icon and title, with optional eyebrow, subtitle, help, "see all" link or fold. */
 export const SectionHeader = memo(SectionHeaderImpl);

@@ -104,7 +104,8 @@ export {
 } from './header-scroll';
 export { KitViewportContext, useKitViewport, useIsTablet } from './viewport';
 export { KIT_PALETTES, UI_COLOR_KEYS, pickUIColors } from './palettes';
-export { SectionHeader, type SectionHeaderProps, type SectionHeaderAction, type SectionHeaderHelp } from './SectionHeader';
+export { SectionHeader, type SectionHeaderProps, type SectionHeaderAction, type SectionHeaderHelp, type SectionHeaderCollapse, type SectionHeaderIcon, type SectionHeaderBaseProps } from './SectionHeader';
+export { SECTION_ICONS, SECTION_KINDS, sectionIcon, type SectionKind } from './section-icons';
 export {
   CARD_RADIUS,
   CARD_PADDING,
@@ -147,3 +148,5 @@ export {
   type PriceVariant,
   type PriceSize,
 } from './styles';
+export { WelcomePager, type WelcomePage, type WelcomePagerLabels, type WelcomePagerProps, type WelcomeResult } from './WelcomePager';
+export { GuideProvider, GuideTarget, useGuideTour, tourLayout, BUBBLE_ROOM, type GuideStep, type GuideTourLabels, type GuideTourRun, type GuideTourResult, type GuideInsets } from './GuideTour';
