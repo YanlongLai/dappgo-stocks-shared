@@ -149,4 +149,31 @@ export {
   type PriceSize,
 } from './styles';
 export { WelcomePager, type WelcomePage, type WelcomePagerLabels, type WelcomePagerProps, type WelcomeResult } from './WelcomePager';
-export { GuideProvider, GuideTarget, useGuideTour, tourLayout, dimPath, BUBBLE_ROOM, type GuideStep, type GuideTourLabels, type GuideTourRun, type GuideTourResult, type GuideInsets } from './GuideTour';
+export {
+  GuideProvider, GuideTarget, useGuideTour, tourLayout, dimPath, BUBBLE_ROOM,
+  GUIDE_TARGET_KINDS, tourTargetProblems, sameRect, measureInWindow,
+  type GuideStep, type GuideTourLabels, type GuideTourRun, type GuideTourResult, type GuideInsets,
+  type GuideTargetKind, type TourTargetProblem, type GuideSettle, type GuideMeasure,
+} from './GuideTour';
+// 2.0.8 (0.55.0): tour sections, daily steps, explanations, featured entry, valuation palette.
+export { GuideSection, type GuideSectionProps } from './GuideSection';
+export { SectionBodyContext, useCardGapBelow } from './section-context';
+export {
+  DailyStepsCard, useDailySteps, useSeenOnScreen, isMostlyOnScreen,
+  type DailyStepItem, type DailyStepsLabels, type DailyStepsCardProps, type UseDailySteps, type SeenOnScreenOptions,
+} from './DailySteps';
+export {
+  ExplainProvider, ExplainSheet, InfoButton, SectionHint, useExplainEntry,
+  type ExplainLabels, type ExplainProviderProps, type InfoButtonProps, type SectionHintProps,
+} from './Explain';
+export { FeatureEntryCard, FEATURE_ACCENT, featureAccent, type FeatureEntryCardProps, type FeatureEntryBadge } from './FeatureEntryCard';
+export { RangePositionBar, medianLabelFits, type RangePositionBarProps } from './RangePositionBar';
+export {
+  VALUATION_BANDS, VALUATION_BAND_COLORS, BAND_LABEL_KEY, ZONE_LEVEL_KEY, RANGE_BAR_LOW_AT, RANGE_BAR_HIGH_AT,
+  zoneBand, priceBand, valuationBandColor, valuationZoneColor, valuationBandTint, zoneWording, rangePosition,
+  type ValuationBand,
+} from '../../mobile/valuation/zone-palette';
+export type { GlossaryEntry, Glossary, ExplainEvent, HintStore } from '../../mobile/guide/explain';
+export { createHintStore } from '../../mobile/guide/explain';
+export type { DailyStepsEvent, DailyStepsState, DailyStepsController, MarketTimeZone } from '../../mobile/guide/daily-steps';
+export { createDailySteps, marketDayKey } from '../../mobile/guide/daily-steps';

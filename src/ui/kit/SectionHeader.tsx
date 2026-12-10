@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { InfoButton, useExplainEntry } from './Explain';
 import { sectionIcon, type SectionKind } from './section-icons';
 import { cardShadow, eyebrowText, type ShadowPlatform } from './styles';
 import { createThemedStyles, scaleSize, useUITheme } from './theme';
@@ -37,6 +38,14 @@ interface SectionHeaderBase {
   /** Hairline above the header. */
   rule?: boolean;
   help?: SectionHeaderHelp;
+  /**
+   * Glossary term id: shows the ⓘ (three-line explanation) when an
+   * ExplainProvider is enabled and has the term. Absent or off: nothing
+   * renders and the row is unchanged. When it shows, it replaces `help`.
+   */
+  info?: string;
+  /** Analytics source for the ⓘ (e.g. 'dashboard'). */
+  infoSource?: string;
   /** Makes the title row a toggle with a chevron; the app keeps the state. */
   collapse?: SectionHeaderCollapse;
   testID?: string;
@@ -93,9 +102,12 @@ function SectionHeaderImpl({
   iconColor,
   rule = false,
   help,
+  info,
+  infoSource,
   collapse,
   testID,
 }: SectionHeaderProps) {
+  const explained = useExplainEntry(info) != null;
   const icon = kind != null ? sectionIcon(kind) : iconName;
   const theme = useUITheme();
   const s = useHeaderStyles(theme);
@@ -122,7 +134,10 @@ function SectionHeaderImpl({
               ) : null}
             </Text>
           </TitleToggle>
-          {help != null ? (
+          {explained && info != null ? (
+            <InfoButton term={info} title={title} source={infoSource} testID={testID ? `${testID}-info` : undefined} />
+          ) : null}
+          {help != null && !explained ? (
             <TouchableOpacity
               onPress={openHelp}
               activeOpacity={0.6}
@@ -164,7 +179,7 @@ function SectionHeaderImpl({
         ) : null}
       </View>
       {subtitle != null ? <Text style={s.subtitle}>{subtitle}</Text> : null}
-      {help != null ? (
+      {help != null && !explained ? (
         <Modal visible={helpOpen} transparent animationType="fade" onRequestClose={closeHelp} statusBarTranslucent>
           <View style={s.backdrop}>
             <Pressable style={StyleSheet.absoluteFill} onPress={closeHelp} accessibilityRole="button" accessibilityLabel={close} />

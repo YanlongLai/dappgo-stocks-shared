@@ -75,9 +75,12 @@ function renderTour(run: GuideTourRun) {
     return boxes[id] ?? null;
   });
   // GuideTarget registers the host View; the test measure reads its testID.
-  const utils = renderWithTheme(<GuideProvider measure={measure as never}><Screen run={run} /></GuideProvider>);
+  const utils = renderWithTheme(<GuideProvider measure={measure as never} settle={NOW}><Screen run={run} /></GuideProvider>);
   return { ...utils, measure };
 }
+
+/** Measure back to back and do not poll: the tests drive every measurement. */
+const NOW = { intervalMs: 0, pollMs: 0 };
 
 const tourLabels = { next: 'Next', done: 'Got it', skip: 'Skip', step: '{value}' };
 
@@ -148,7 +151,7 @@ describe('GuideTour', () => {
       );
     }
     const measure = jest.fn(async (node: { props?: { testID?: string } }) => boxes[String(node?.props?.testID ?? '').replace('guide-target-', '')] ?? null);
-    renderWithTheme(<GuideProvider measure={measure as never}><Twice /></GuideProvider>);
+    renderWithTheme(<GuideProvider measure={measure as never} settle={NOW}><Twice /></GuideProvider>);
     await act(async () => { fireEvent.press(screen.getByText('go')); });
     expect(started).toEqual([true, false]);
     await act(async () => { fireEvent.press(screen.getByTestId('guide-tour-skip')); });
@@ -165,7 +168,7 @@ describe('GuideTour', () => {
       return Promise.resolve(boxes[id] ?? null);
     });
     renderWithTheme(
-      <GuideProvider measure={measure as never}>
+      <GuideProvider measure={measure as never} settle={NOW}>
         <Screen run={{ guide: 'd', steps: [{ target: 'market', text: 'one' }, { target: 'stocks', text: 'two' }], labels: tourLabels, onEvent: (e) => events.push(e) }} />
       </GuideProvider>,
     );
