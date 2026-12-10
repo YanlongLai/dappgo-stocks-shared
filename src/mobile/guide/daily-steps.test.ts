@@ -1,7 +1,7 @@
 import { memoryStorage } from '../storage/memory-storage';
 import {
   createDailySteps, dailyStepsView, emptyDailySteps, hideDailySteps, isWeekdayKey, markDailyStepDone,
-  marketDayKey, marketUtcOffset, noteDailyStepsShown, parseDailySteps, rollDailySteps, type DailyStepsEvent,
+  marketDayKey, marketUtcOffset, msUntilNextMarketDay, noteDailyStepsShown, parseDailySteps, rollDailySteps, type DailyStepsEvent,
 } from './daily-steps';
 
 const STEPS = ['market', 'myStocks', 'valuation'];
@@ -36,6 +36,19 @@ describe('market day key', () => {
       expect(marketDayKey('America/New_York', t)).toBe(fmt.format(t));
       expect(marketDayKey('Asia/Taipei', t)).toBe(tw.format(t));
     }
+  });
+
+  it('time to the next market midnight, also on a daylight-time switch day', () => {
+    const H = 3_600_000;
+    expect(msUntilNextMarketDay('Asia/Taipei', utc('2026-12-09T15:00:00Z'))).toBe(H); // 23:00 Taipei
+    expect(msUntilNextMarketDay('America/New_York', utc('2026-12-09T15:00:00Z'))).toBe(14 * H); // 10:00 EST
+    // 01:00 EST on 8 March 2026; daylight time starts at 02:00, so midnight is 04:00 UTC on the 9th.
+    const t = utc('2026-03-08T06:00:00Z');
+    expect(t + msUntilNextMarketDay('America/New_York', t)).toBe(utc('2026-03-09T04:00:00Z'));
+    // 01:30 EDT on 1 November 2026, the day daylight time ends: midnight is 05:00 UTC on the 2nd.
+    const u = utc('2026-11-01T05:30:00Z');
+    expect(u + msUntilNextMarketDay('America/New_York', u)).toBe(utc('2026-11-02T05:00:00Z'));
+    expect(marketDayKey('America/New_York', u + msUntilNextMarketDay('America/New_York', u))).toBe('2026-11-02');
   });
 
   it('Taipei: UTC+8 all year', () => {

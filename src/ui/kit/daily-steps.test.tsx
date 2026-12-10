@@ -1,9 +1,9 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { AppState, Text, View } from 'react-native';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { createDailySteps, type DailyStepsEvent } from '../../mobile/guide/daily-steps';
 import { memoryStorage } from '../../mobile/storage/memory-storage';
-import { DailyStepsCard, isMostlyOnScreen, useDailySteps, useSeenOnScreen, type DailyStepItem } from './index';
+import { DailyStepsCard, GuideProvider, GuideTarget, isMostlyOnScreen, useDailySteps, useGuideTour, useSeenOnScreen, type DailyStepItem } from './index';
 import { renderWithTheme } from './testing';
 
 const labels = { title: 'Today in 3 steps', completed: 'All read today ✓', hide: 'Hide for today', done: 'done' };
@@ -99,6 +99,50 @@ describe('useSeenOnScreen', () => {
     expect(onSeen).toHaveBeenCalledTimes(1);
   });
 
+  it('never ticks while the app is in the background; time starts over when it is back', async () => {
+    const appState = AppState as unknown as { currentState: unknown; addEventListener: jest.Mock };
+    const before = appState.currentState;
+    appState.currentState = 'background';
+    try {
+      const box = { current: { x: 0, y: 100, width: 300, height: 200 } };
+      const onSeen = jest.fn();
+      renderWithTheme(<Block box={box} onSeen={onSeen} />);
+      await step(3000);
+      expect(onSeen).not.toHaveBeenCalled();
+      const change = appState.addEventListener.mock.calls.filter(([type]) => type === 'change').at(-1)![1] as (s: string) => void;
+      await act(async () => { change('active'); });
+      await step(750);
+      expect(onSeen).not.toHaveBeenCalled(); // the second starts when the app is back
+      await step(500);
+      expect(onSeen).toHaveBeenCalledTimes(1);
+    } finally {
+      appState.currentState = before;
+    }
+  });
+
+  it('never ticks while a guide tour overlay is showing', async () => {
+    const box = { current: { x: 0, y: 100, width: 300, height: 200 } };
+    const onSeen = jest.fn();
+    function Starter() {
+      const tour = useGuideTour();
+      return <Text onPress={() => tour.start({ guide: 't', steps: [{ target: 'm', text: 'tour step' }], labels: { next: 'N', done: 'D', skip: 'S' } })}>start</Text>;
+    }
+    renderWithTheme(
+      <GuideProvider measure={(async () => box.current) as never} settle={{ intervalMs: 0, pollMs: 0 }}>
+        <GuideTarget id="m" kind="section"><Text>m</Text></GuideTarget>
+        <Starter />
+        <Block box={box} onSeen={onSeen} />
+      </GuideProvider>,
+    );
+    await act(async () => { fireEvent.press(screen.getByText('start')); });
+    expect(screen.getByText('tour step')).toBeTruthy();
+    await step(3000);
+    expect(onSeen).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(screen.getByTestId('guide-tour-next')); }); // done
+    await step(1250);
+    expect(onSeen).toHaveBeenCalledTimes(1);
+  });
+
   it('does nothing while disabled, uses the latest callback', async () => {
     const box = { current: { x: 0, y: 100, width: 300, height: 200 } };
     const first = jest.fn();
@@ -150,6 +194,23 @@ describe('useDailySteps', () => {
     expect(events.map((e) => e.type)).toEqual([
       'daily_steps_started', 'daily_step_done', 'daily_step_done', 'daily_step_done', 'daily_steps_completed', 'daily_steps_hidden',
     ]);
+  });
+
+  it('rolls to a new day at the market’s midnight while the app stays open', async () => {
+    jest.useFakeTimers();
+    try {
+      let now = Date.parse('2026-12-09T23:00:00Z'); // 18:00 Wednesday in New York
+      const controller = createDailySteps({ guide: 'd', timeZone: 'America/New_York', storage: memoryStorage(), now: () => now });
+      renderWithTheme(<Dashboard controller={controller} />);
+      await act(async () => {});
+      await act(async () => { fireEvent.press(screen.getByTestId('daily-steps-step-market')); });
+      expect(screen.getByTestId('daily-steps-progress')).toHaveTextContent('1/3');
+      now = Date.parse('2026-12-10T05:00:01Z'); // just past midnight Thursday
+      await act(async () => { jest.advanceTimersByTime(6 * 3_600_000 + 1000); });
+      expect(screen.getByTestId('daily-steps-progress')).toHaveTextContent('0/3');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('nothing on a weekend or with the setting off', async () => {

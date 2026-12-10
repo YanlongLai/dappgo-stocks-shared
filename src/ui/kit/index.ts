@@ -157,7 +157,7 @@ export {
 } from './GuideTour';
 // 2.0.8 (0.55.0): tour sections, daily steps, explanations, featured entry, valuation palette.
 export { GuideSection, type GuideSectionProps } from './GuideSection';
-export { SectionBodyContext, useCardGapBelow } from './section-context';
+export { SectionBodyContext, SectionBodyReset, useCardGapBelow } from './section-context';
 export {
   DailyStepsCard, useDailySteps, useSeenOnScreen, isMostlyOnScreen,
   type DailyStepItem, type DailyStepsLabels, type DailyStepsCardProps, type UseDailySteps, type SeenOnScreenOptions,
@@ -176,4 +176,4 @@ export {
 export type { GlossaryEntry, Glossary, ExplainEvent, HintStore } from '../../mobile/guide/explain';
 export { createHintStore } from '../../mobile/guide/explain';
 export type { DailyStepsEvent, DailyStepsState, DailyStepsController, MarketTimeZone } from '../../mobile/guide/daily-steps';
-export { createDailySteps, marketDayKey } from '../../mobile/guide/daily-steps';
+export { createDailySteps, marketDayKey, msUntilNextMarketDay } from '../../mobile/guide/daily-steps';

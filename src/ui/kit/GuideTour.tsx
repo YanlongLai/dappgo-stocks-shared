@@ -20,13 +20,19 @@ import { CARD_RADIUS } from './styles';
  *   const tour = useGuideTour();
  *   tour.start({ guide: 'dashboard', steps: [{ target: 'market', text: '…' }], labels, onFinish });
  *
- * - Before a step shows, its block is measured until it stops moving
- *   (two measurements within 1 pt, up to ~600 ms), so a screen still laying
- *   out is not framed at its old position. While shown, the hole follows
- *   the block (re-measured on a target's layout and every 250 ms).
+ * - Before a step shows, its block is measured until it stops moving (two
+ *   laid-out measurements within 1 pt, every 50 ms, up to 600 ms; a block
+ *   not laid out yet keeps it waiting), so a screen still laying out is not
+ *   framed at its old position. While shown, the hole follows the block:
+ *   it is measured every 250 ms (the poll does the real work: a block moved
+ *   by content above it gets no layout event of its own); a target's
+ *   onLayout only triggers an earlier measurement.
  * - A block off screen is brought into view with the run's `scrollIntoView`
- *   when given; a step whose block is still not on screen is skipped; if no
- *   step could be shown the run ends with 'unavailable' (try again later).
+ *   when given (waited for at most 1 s, then measured after one interval so
+ *   a late animated scroll is not settled at the old position); a step
+ *   whose block is still not on screen is skipped; if no step could be
+ *   shown the run ends with 'unavailable' (try again later).
+ * - Unmounting the provider cancels a run silently (no onFinish, no scroll).
  * - Tour steps point only at a `GuideSection` or a fixed header control
  *   (`GuideTarget kind="control"`); `tourTargetProblems` checks it in tests.
  * - One run at a time: start() while a tour is showing is ignored.
@@ -97,16 +103,34 @@ export interface GuideSettle {
   timeoutMs?: number;
   /** While a step is shown, measure it again this often and follow it if it moved (default 250; 0 = off). */
   pollMs?: number;
+  /** Stop waiting for the run's `scrollIntoView` after this long and measure anyway (default 1000). */
+  scrollTimeoutMs?: number;
 }
 
-/** Two measurements of the same block agree within 1 pt (both missing also agree). */
+/**
+ * Two measurements of the same block agree within 1 pt. A missing
+ * measurement never agrees: a block that is not laid out yet is not settled.
+ */
 export function sameRect(a: LayoutRectangle | null, b: LayoutRectangle | null, tolerance = 1): boolean {
-  if (a == null || b == null) return a == null && b == null;
+  if (a == null || b == null) return false;
   return Math.abs(a.x - b.x) <= tolerance && Math.abs(a.y - b.y) <= tolerance
     && Math.abs(a.width - b.width) <= tolerance && Math.abs(a.height - b.height) <= tolerance;
 }
 
 const wait = (ms: number) => (ms > 0 ? new Promise<void>((r) => setTimeout(r, ms)) : Promise.resolve());
+
+/** The app's scroll, but never longer than `ms`: a promise that never settles cannot hang the tour. */
+async function within(ms: number, task: () => Promise<void> | void): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      Promise.resolve().then(task).catch(() => undefined), // the app could not scroll: measure as is
+      new Promise<void>((r) => { timer = setTimeout(r, ms); }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 const RegistryContext = createContext<GuideRegistry | null>(null);
 const ActiveContext = createContext(false);
@@ -250,6 +274,13 @@ export function GuideProvider({
   const intervalMs = settle?.intervalMs ?? 50;
   const timeoutMs = settle?.timeoutMs ?? 600;
   const pollMs = settle?.pollMs ?? 250;
+  const scrollTimeoutMs = settle?.scrollTimeoutMs ?? 1000;
+
+  // Unmount: any run in progress stops here, silently.
+  useEffect(() => () => {
+    generation.current += 1;
+    runRef.current = null;
+  }, []);
 
   const finish = useCallback((result: GuideTourResult, at: number) => {
     const current = runRef.current;
@@ -264,21 +295,23 @@ export function GuideProvider({
     current.onFinish?.(result);
   }, []);
 
-  // Measure a target until two measurements agree (the screen stopped laying
-  // out) or the timeout passes. undefined = the run changed meanwhile.
-  const settleBox = useCallback(async (target: string, token: number): Promise<LayoutRectangle | null | undefined> => {
+  // Measure a target until two laid-out measurements agree (the screen
+  // stopped laying out) or the timeout passes; then the last laid-out one, or
+  // null. undefined = the run changed meanwhile. `delayFirst` waits one
+  // interval first (after a scroll that may start late).
+  const settleBox = useCallback(async (target: string, token: number, delayFirst = false): Promise<LayoutRectangle | null | undefined> => {
     const tries = intervalMs > 0 ? Math.max(2, Math.ceil(timeoutMs / intervalMs) + 1) : 12;
-    let prev: LayoutRectangle | null | undefined;
+    let prev: LayoutRectangle | null = null;
     for (let n = 0; n < tries; n++) {
-      if (n > 0) await wait(intervalMs);
+      if (n > 0 || delayFirst) await wait(intervalMs);
       if (token !== generation.current) return undefined;
       const entry = nodes.current.get(target); // looked up each time: a block may mount or remount meanwhile
       const box = entry ? await measure(entry.node) : null;
       if (token !== generation.current) return undefined;
-      if (prev !== undefined && sameRect(prev, box)) return box;
+      if (sameRect(prev, box)) return box;
       prev = box;
     }
-    return prev ?? null;
+    return prev;
   }, [intervalMs, measure, timeoutMs]);
 
   const onScreen = useCallback((box: LayoutRectangle | null | undefined): box is LayoutRectangle =>
@@ -295,9 +328,10 @@ export function GuideProvider({
       let box = await settleBox(target, token);
       if (box === undefined || !live()) return; // skipped or replaced meanwhile
       if (!onScreen(box) && current.scrollIntoView) {
-        try { await current.scrollIntoView(target); } catch { /* the app could not scroll: measure as is */ }
+        const scroll = current.scrollIntoView;
+        await within(scrollTimeoutMs, () => scroll(target));
         if (!live()) return;
-        box = await settleBox(target, token);
+        box = await settleBox(target, token, true);
         if (box === undefined || !live()) return;
       }
       if (onScreen(box)) {
@@ -312,7 +346,7 @@ export function GuideProvider({
       }
     }
     finish(shownAny.current ? 'completed' : 'unavailable', current.steps.length - 1);
-  }, [finish, onScreen, settleBox]);
+  }, [finish, onScreen, scrollTimeoutMs, settleBox]);
 
   const start = useCallback((next: GuideTourRun) => {
     if (runRef.current || next.steps.length === 0) return false;

@@ -4,7 +4,7 @@ import {
   dailyStepsView, type DailyStepsController, type DailyStepsView,
 } from '../../mobile/guide/daily-steps';
 import { Card } from './Card';
-import { measureInWindow, type GuideMeasure } from './GuideTour';
+import { measureInWindow, useGuideTour, type GuideMeasure } from './GuideTour';
 import { createThemedStyles, scaleSize, useUITheme } from './theme';
 
 // ── Card ────────────────────────────────────────────────────────────────────
@@ -135,7 +135,7 @@ export interface UseDailySteps {
 /**
  * Today's steps from a `createDailySteps` controller. Sends the start event
  * once per day when the card becomes visible, rolls to a new day when the
- * app returns to the foreground.
+ * app returns to the foreground and at the market's midnight while open.
  */
 export function useDailySteps(controller: DailyStepsController, steps: readonly string[], enabled: boolean): UseDailySteps {
   const snap = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
@@ -146,6 +146,13 @@ export function useDailySteps(controller: DailyStepsController, steps: readonly 
     const sub = AppState.addEventListener?.('change', (st) => { if (st === 'active') controller.refresh(); });
     return () => sub?.remove();
   }, [controller]);
+  // Midnight rollover while the app stays open (timers pause in the
+  // background; the foreground listener above covers that).
+  useEffect(() => {
+    const ms = Math.min(controller.msUntilNextDay() + 1000, 2 ** 31 - 1);
+    const timer = setTimeout(() => controller.refresh(), ms);
+    return () => clearTimeout(timer);
+  }, [controller, snap.state.day]);
   const view = dailyStepsView(snap.state, steps, { enabled: enabled && snap.loaded, tradingDay: snap.tradingDay });
   useEffect(() => {
     if (view.visible) void controller.shown(stepsRef.current);
@@ -172,7 +179,11 @@ export function isMostlyOnScreen(
 }
 
 export interface SeenOnScreenOptions {
-  /** Watch only while true (e.g. today's card is visible and the step is not done). */
+  /**
+   * Watch only while true. Must include the screen's focus (`useIsFocused()`):
+   * a dashboard covered by a pushed screen is still mounted and laid out.
+   * E.g. `isFocused && daily.view.visible && !daily.view.done.includes(id)`.
+   */
   enabled: boolean;
   /** Called once when the block stayed on screen for `minMs`. Latest callback is used. */
   onSeen: () => void;
@@ -189,7 +200,9 @@ export interface SeenOnScreenOptions {
 }
 
 /**
- * Calls `onSeen` once a block has been on screen for a second. Returns a ref
+ * Calls `onSeen` once a block has been on screen for a second. Never ticks
+ * while the app is not active (background, app switcher) or while a guide
+ * tour overlay is showing; time on screen starts over afterwards. Returns a ref
  * callback for the block's View (`GuideSection viewRef`, or any View with
  * `collapsable={false}`). Measures in window on a short interval, so it
  * works with any scroll container and no scroll events are needed.
@@ -205,21 +218,32 @@ export function useSeenOnScreen({
   const insetBottom = insets?.bottom ?? 0;
   const nowRef = useRef(now);
   nowRef.current = now;
+  const tourActive = useGuideTour().active;
+  const watching = enabled && !tourActive;
 
   useEffect(() => {
-    if (!enabled || !node) return;
+    if (!watching || !node) return;
     let alive = true;
     let busy = false;
     let since: number | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
-    const stop = () => { alive = false; if (timer) clearInterval(timer); timer = null; };
+    // Only 'background' / 'inactive' count as away ('unknown' at launch is the app starting in front).
+    const away = (st: unknown) => st === 'background' || st === 'inactive';
+    let appAway = away(AppState.currentState);
+    const sub = AppState.addEventListener?.('change', (st) => {
+      appAway = away(st);
+      if (appAway) since = null;
+    });
+    const stop = () => { alive = false; if (timer) clearInterval(timer); timer = null; sub?.remove(); };
     const tick = async () => {
       if (!alive || busy) return;
+      if (appAway) { since = null; return; }
       busy = true;
       try {
         const t = nowRef.current(); // when the position was asked for
         const box = await measure(node);
         if (!alive) return;
+        if (appAway) { since = null; return; } // went away while measuring
         if (box && isMostlyOnScreen(box, winH, { top: insetTop, bottom: insetBottom })) {
           if (since == null) since = t;
           if (t - since >= minMs) { stop(); onSeenRef.current(); }
@@ -233,7 +257,7 @@ export function useSeenOnScreen({
     timer = setInterval(() => { void tick(); }, pollMs);
     void tick();
     return stop;
-  }, [enabled, node, measure, minMs, pollMs, winH, insetTop, insetBottom]);
+  }, [watching, node, measure, minMs, pollMs, winH, insetTop, insetBottom]);
 
   return useCallback((n: View | null) => setNode(n), []);
 }

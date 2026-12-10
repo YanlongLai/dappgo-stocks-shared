@@ -33,6 +33,15 @@ describe('FeatureEntryCard', () => {
     expect(screen.getByTestId('feature-entry').props.accessible).toBe(false);
   });
 
+  it('pressing the main area dims the whole card', () => {
+    renderWithTheme(<FeatureEntryCard kind="valuation" title="V" cta="See" onPress={jest.fn()} />);
+    expect(flat('feature-entry').opacity).toBeUndefined();
+    fireEvent(screen.getByTestId('feature-entry-main'), 'pressIn');
+    expect(flat('feature-entry').opacity).toBe(0.85);
+    fireEvent(screen.getByTestId('feature-entry-main'), 'pressOut');
+    expect(flat('feature-entry').opacity).toBeUndefined();
+  });
+
   it('a badge without onPress is a tag, not a button', () => {
     renderWithTheme(<FeatureEntryCard kind="valuation" title="Valuation" cta="See" onPress={jest.fn()} badge={{ label: '5 trial days left' }} />);
     expect(screen.getByText('5 trial days left')).toBeTruthy();

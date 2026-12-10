@@ -1,9 +1,9 @@
 import React from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import type { GuideEvent } from '../../mobile/guide/guide-state';
 import {
-  Card, GuideProvider, GuideSection, GuideTarget, SectionHeader, sameRect, tourTargetProblems, useGuideTour,
+  Card, GuideProvider, GuideSection, GuideTarget, SectionBodyReset, SectionHeader, sameRect, tourTargetProblems, useGuideTour,
   type GuideTourRun,
 } from './index';
 import { renderWithTheme } from './testing';
@@ -45,6 +45,26 @@ describe('GuideSection', () => {
     expect(flat(screen.getByTestId('first')).marginBottom).toBe(0);
     expect(flat(screen.getByTestId('last')).marginBottom).toBe(0);
     expect(flat(screen.getByTestId('nested')).marginBottom).toBe(12);
+  });
+
+  it('cards inside the app’s own list wrapper keep their gap under SectionBodyReset, or with flushCards={false}', () => {
+    const a = renderWithTheme(
+      <GuideSection id="s" header={{ kind: 'list', title: 'List' }}>
+        <SectionBodyReset><View><Card testID="r1"><Text>1</Text></Card><Card testID="r2"><Text>2</Text></Card></View></SectionBodyReset>
+        <Card testID="flush"><Text>3</Text></Card>
+      </GuideSection>,
+    );
+    expect(flat(screen.getByTestId('r1')).marginBottom).toBe(12);
+    expect(flat(screen.getByTestId('r2')).marginBottom).toBe(12);
+    expect(flat(screen.getByTestId('flush')).marginBottom).toBe(0); // outside the reset the rule still applies
+    a.unmount();
+    renderWithTheme(
+      <GuideSection id="s" header={{ kind: 'list', title: 'List' }} flushCards={false}>
+        <View><Card testID="w1"><Text>1</Text></Card><Card testID="w2"><Text>2</Text></Card></View>
+      </GuideSection>,
+    );
+    expect(flat(screen.getByTestId('w1')).marginBottom).toBe(12);
+    expect(flat(screen.getByTestId('w2')).marginBottom).toBe(12);
   });
 
   it('a card outside any section keeps its 12 pt gap', () => {
@@ -130,6 +150,56 @@ describe('GuideProvider measuring', () => {
     await waitFor(() => expect(screen.getByTestId('guide-tour-hole')).toBeTruthy());
     expect(hole().top).toBe(420 - 6);
     expect(calls).toBe(4);
+  });
+
+  it('a block that mounts late (not laid out at first) is waited for, not skipped', async () => {
+    const seq: Box[] = [null, null, { x: 0, y: 200, width: 300, height: 100 }, { x: 0, y: 200, width: 300, height: 100 }];
+    let calls = 0;
+    const onFinish = jest.fn();
+    const scrollIntoView = jest.fn();
+    const measure = jest.fn(async (node) => (idOf(node) === 'market' ? seq[Math.min(calls++, seq.length - 1)] : null));
+    renderWithTheme(<GuideProvider measure={measure as never} settle={NOW}><Screen run={{ guide: 'g', steps: [{ target: 'market', text: 'late block' }], labels, onFinish, scrollIntoView }} /></GuideProvider>);
+    await act(async () => { fireEvent.press(screen.getByText('start')); });
+    await waitFor(() => expect(screen.getByText('late block')).toBeTruthy());
+    expect(hole().top).toBe(194);
+    expect(scrollIntoView).not.toHaveBeenCalled(); // not called before the block was laid out
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+
+  it('unmounting mid-settle cancels silently: no scroll, no onFinish', async () => {
+    const onFinish = jest.fn();
+    const scrollIntoView = jest.fn();
+    const measure = jest.fn(async () => null);
+    const view = renderWithTheme(<GuideProvider measure={measure as never} settle={{ intervalMs: 5, timeoutMs: 60, pollMs: 0 }}><Screen run={{ guide: 'g', steps: [{ target: 'market', text: 'x' }], labels, onFinish, scrollIntoView }} /></GuideProvider>);
+    await act(async () => { fireEvent.press(screen.getByText('start')); });
+    view.unmount();
+    const calls = measure.mock.calls.length;
+    await new Promise((r) => setTimeout(r, 150));
+    expect(measure.mock.calls.length).toBe(calls);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+
+  it('a scrollIntoView that never resolves cannot hang the tour; a later start works', async () => {
+    const onFinish = jest.fn();
+    let scrolled = false;
+    const measure = jest.fn(async (node) => (idOf(node) === 'later' ? { x: 0, y: scrolled ? 300 : 3000, width: 300, height: 100 } : null));
+    const scrollIntoView = jest.fn(() => { scrolled = true; return new Promise<void>(() => {}); }); // scrolls, never reports
+    let tour: ReturnType<typeof useGuideTour> | null = null;
+    function Grab() { tour = useGuideTour(); return null; }
+    renderWithTheme(
+      <GuideProvider measure={measure as never} settle={{ intervalMs: 0, pollMs: 0, scrollTimeoutMs: 20 }}>
+        <Screen run={{ guide: 'g', steps: [{ target: 'later', text: 'shown after the scroll' }], labels, scrollIntoView, onFinish }} />
+        <Grab />
+      </GuideProvider>,
+    );
+    await act(async () => { fireEvent.press(screen.getByText('start')); });
+    await waitFor(() => expect(screen.getByText('shown after the scroll')).toBeTruthy());
+    await act(async () => { fireEvent.press(screen.getByTestId('guide-tour-next')); });
+    expect(onFinish).toHaveBeenCalledWith('completed');
+    let again = false;
+    await act(async () => { again = tour!.start({ guide: 'h', steps: [{ target: 'later', text: 'again' }], labels }); });
+    expect(again).toBe(true);
   });
 
   it('uses the last measurement when the block never settles within the timeout', async () => {
@@ -227,11 +297,11 @@ describe('GuideProvider measuring', () => {
 });
 
 describe('sameRect', () => {
-  it('matches within 1 pt; two missing measurements also match', () => {
+  it('matches within 1 pt; a missing measurement never matches (not laid out is not settled)', () => {
     const a = { x: 0, y: 100, width: 300, height: 100 };
     expect(sameRect(a, { ...a, y: 100.8 })).toBe(true);
     expect(sameRect(a, { ...a, y: 102 })).toBe(false);
-    expect(sameRect(null, null)).toBe(true);
+    expect(sameRect(null, null)).toBe(false);
     expect(sameRect(a, null)).toBe(false);
   });
 });

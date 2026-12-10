@@ -1,5 +1,5 @@
-import React, { memo } from 'react';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { memo, useCallback, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { sectionIcon, type SectionKind } from './section-icons';
 import { useCardGapBelow } from './section-context';
 import { CARD_PRESSED_OPACITY, CARD_RADIUS, cardSurface, readableOn, type ShadowPlatform } from './styles';
@@ -76,19 +76,25 @@ function FeatureEntryCardImpl({
   const gap = useCardGapBelow();
   const accent = accentColor ?? featureAccent(theme.isDark);
   const label = [title, summary, cta].filter(Boolean).join(', ');
+  // Pressing the card or its main area dims the whole card (the badge dims only itself).
+  const [pressed, setPressed] = useState(false);
+  const pressIn = useCallback(() => setPressed(true), []);
+  const pressOut = useCallback(() => setPressed(false), []);
   return (
     // The whole card opens the feature; its own screen-reader elements are the two buttons inside.
-    <TouchableOpacity
-      style={[s.card, { borderLeftColor: accent, marginBottom: gap }]}
+    <Pressable
+      style={[s.card, { borderLeftColor: accent, marginBottom: gap }, pressed && { opacity: CARD_PRESSED_OPACITY }]}
       onPress={onPress}
-      activeOpacity={CARD_PRESSED_OPACITY}
+      onPressIn={pressIn}
+      onPressOut={pressOut}
       accessible={false}
       testID={testID}
     >
-      <TouchableOpacity
+      <Pressable
         style={s.main}
         onPress={onPress}
-        activeOpacity={CARD_PRESSED_OPACITY}
+        onPressIn={pressIn}
+        onPressOut={pressOut}
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityHint={accessibilityHint}
@@ -103,7 +109,7 @@ function FeatureEntryCardImpl({
           </View>
         </View>
         {summary ? <Text style={s.summary} numberOfLines={2}>{summary}</Text> : null}
-      </TouchableOpacity>
+      </Pressable>
       {badge ? (
         <View style={s.badgeRow}>
           {badge.onPress ? (
@@ -125,7 +131,7 @@ function FeatureEntryCardImpl({
           )}
         </View>
       ) : null}
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 

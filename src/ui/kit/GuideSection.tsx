@@ -19,6 +19,12 @@ export interface GuideSectionProps {
   radius?: number;
   /** Outer wrapper style (horizontal margins, flex). Do not add a bottom margin: use `gapBelow`. */
   style?: StyleProp<ViewStyle>;
+  /**
+   * Kit cards in the body drop their bottom margin (default true). Every kit
+   * card below the body does, also inside the app's own wrappers: wrap such a
+   * subtree in `SectionBodyReset`, or pass false for the whole section.
+   */
+  flushCards?: boolean;
   /** Receives the framed View (header to last card), e.g. `useSeenOnScreen(...)`. */
   viewRef?: (node: View | null) => void;
   testID?: string;
@@ -41,17 +47,21 @@ export interface GuideSectionProps {
  *
  * Body children should not carry their own bottom margin (kit `Card` and
  * `FeatureEntryCard` drop theirs here); a last child's margin would be framed.
+ * The flush rule reaches every kit card in the body (not only direct
+ * children; a card nested inside another card keeps its margin). For a list
+ * wrapper of cards use `<View style={{ gap: 12 }}>`, or `SectionBodyReset`
+ * to give that subtree normal card margins again.
  * Tour steps point only at a GuideSection or a fixed header control.
  */
 function GuideSectionImpl({
-  id, header, children, gapBelow = CARD_GAP_BELOW, bodyGap = CARD_GAP_BELOW, radius = CARD_RADIUS, style, viewRef, testID,
+  id, header, children, gapBelow = CARD_GAP_BELOW, bodyGap = CARD_GAP_BELOW, radius = CARD_RADIUS, flushCards = true, style, viewRef, testID,
 }: GuideSectionProps) {
   const head = isValidElement(header) ? header : <SectionHeader {...(header as SectionHeaderProps)} />;
   const block = (
     <>
       {head}
       <View style={{ gap: bodyGap }} testID={testID ? `${testID}-body` : undefined}>
-        <SectionBodyContext.Provider value>{children}</SectionBodyContext.Provider>
+        <SectionBodyContext.Provider value={flushCards}>{children}</SectionBodyContext.Provider>
       </View>
     </>
   );

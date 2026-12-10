@@ -43,6 +43,20 @@ export function marketDayKey(timeZone: MarketTimeZone, now: Date | number): stri
   return `${local.getUTCFullYear()}-${pad(local.getUTCMonth() + 1)}-${pad(local.getUTCDate())}`;
 }
 
+/**
+ * Milliseconds from `now` to the market's next midnight (when the day key
+ * changes). Handles a daylight-time switch earlier the same day.
+ */
+export function msUntilNextMarketDay(timeZone: MarketTimeZone, now: Date | number): number {
+  const at = typeof now === 'number' ? now : now.getTime();
+  const DAY = 24 * HOUR;
+  const local = at + marketUtcOffset(timeZone, at) * HOUR;
+  const nextLocal = Math.floor(local / DAY) * DAY + DAY;
+  const guess = nextLocal - marketUtcOffset(timeZone, at) * HOUR;
+  const next = nextLocal - marketUtcOffset(timeZone, guess) * HOUR;
+  return Math.max(0, next - at);
+}
+
 /** Default trading-day rule: Monday to Friday (apps pass a holiday-aware one). */
 export function isWeekdayKey(day: string): boolean {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
@@ -186,6 +200,8 @@ export interface DailyStepsController {
   subscribe(listener: () => void): () => void;
   /** Re-check the day (call on focus / app foreground). */
   refresh(): void;
+  /** Milliseconds until the market day changes (for a rollover timer). */
+  msUntilNextDay(): number;
   shown(steps: readonly string[]): Promise<void>;
   markDone(steps: readonly string[], stepId: string): Promise<void>;
   hide(steps: readonly string[]): Promise<void>;
@@ -257,6 +273,7 @@ export function createDailySteps(config: DailyStepsConfig): DailyStepsController
       return () => { listeners.delete(listener); };
     },
     refresh() { if (roll()) publish(); },
+    msUntilNextDay: () => msUntilNextMarketDay(config.timeZone, now()),
     shown: (steps) => apply((s) => noteDailyStepsShown(s, config.guide, steps)),
     markDone: (steps, stepId) => apply((s) => markDailyStepDone(s, config.guide, steps, stepId)),
     hide: (steps) => apply((s) => hideDailySteps(s, config.guide, steps)),
