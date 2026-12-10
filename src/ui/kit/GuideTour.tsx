@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import type { GuideEvent } from '../../mobile/guide/guide-state';
 import { createThemedStyles, scaleSize, useUITheme } from './theme';
+import { CARD_RADIUS } from './styles';
 
 /**
  * Screen tour: highlights real blocks one at a time with one sentence each.
@@ -25,6 +26,8 @@ import { createThemedStyles, scaleSize, useUITheme } from './theme';
  *   is no room above or below it, so Skip and Next can always be reached.
  * - GuideTarget adds one wrapper View: pass the child's layout style
  *   (flex, margins) as `style`.
+ * - The highlight follows the block's rounded corners: `radius` is the
+ *   block's corner radius (default the kit card radius; 0 for a square block).
  */
 
 export interface GuideStep {
@@ -62,7 +65,7 @@ const measureInWindow: Measure = (node) =>
   });
 
 interface GuideRegistry {
-  register: (id: string, node: View) => void;
+  register: (id: string, node: View, radius: number) => void;
   unregister: (id: string, node: View) => void;
   start: (run: GuideTourRun) => boolean;
 }
@@ -71,19 +74,23 @@ const RegistryContext = createContext<GuideRegistry | null>(null);
 const ActiveContext = createContext(false);
 
 /** Wrap a block so a tour can point at it. */
-export function GuideTarget({ id, children, style }: { id: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function GuideTarget({ id, children, style, radius = CARD_RADIUS }: {
+  id: string; children: ReactNode; style?: StyleProp<ViewStyle>;
+  /** Corner radius of the block, so the highlight follows it. */
+  radius?: number;
+}) {
   const registry = useContext(RegistryContext);
   const last = useRef<View | null>(null);
   const ref = useCallback((node: View | null) => {
     if (!registry) return;
     if (node) {
       last.current = node;
-      registry.register(id, node);
+      registry.register(id, node, radius);
     } else if (last.current) {
       registry.unregister(id, last.current);
       last.current = null;
     }
-  }, [registry, id]);
+  }, [registry, id, radius]);
   return <View ref={ref} collapsable={false} style={style} testID={`guide-target-${id}`}>{children}</View>;
 }
 
@@ -95,8 +102,8 @@ export function useGuideTour(): { start: (run: GuideTourRun) => boolean; active:
 }
 
 const useStyles = createThemedStyles(({ colors, readingScale: r, isDark }) => ({
-  dim: { position: 'absolute', backgroundColor: isDark ? 'rgba(0,0,0,0.66)' : 'rgba(15,20,30,0.55)' },
-  hole: { position: 'absolute', borderRadius: 14, borderWidth: 2, borderColor: colors.accent },
+  dimColor: { borderColor: isDark ? 'rgba(0,0,0,0.66)' : 'rgba(15,20,30,0.55)' },
+  hole: { position: 'absolute', borderWidth: 2, borderColor: colors.accent },
   bubble: {
     position: 'absolute', left: 16, right: 16, padding: 16, borderRadius: 16,
     backgroundColor: colors.surfaceCard, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
@@ -116,7 +123,7 @@ const GAP = 12;
 export const BUBBLE_ROOM = 170;
 
 /** Where the hole and the bubble go. Pure, for tests. */
-export function tourLayout(rect: LayoutRectangle, win: { width: number; height: number }, insets: GuideInsets) {
+export function tourLayout(rect: LayoutRectangle, win: { width: number; height: number }, insets: GuideInsets, radius = CARD_RADIUS) {
   const top = Math.max(0, rect.y - PAD);
   const left = Math.max(0, rect.x - PAD);
   const right = Math.min(win.width, rect.x + rect.width + PAD);
@@ -127,20 +134,24 @@ export function tourLayout(rect: LayoutRectangle, win: { width: number; height: 
   if (roomBelow >= BUBBLE_ROOM && roomBelow >= roomAbove) bubble = { top: bottom + GAP };
   else if (roomAbove >= BUBBLE_ROOM) bubble = { bottom: win.height - top + GAP };
   else bubble = { bottom: insets.bottom + 16 }; // no room: over the block, inside the safe area
-  return { hole: { left, top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) }, bubble };
+  const width = Math.max(0, right - left);
+  const height = Math.max(0, bottom - top);
+  // Concentric with the block's corners (the hole is PAD larger on each side).
+  const holeRadius = radius > 0 ? Math.min(radius + PAD, width / 2, height / 2) : 0;
+  return { hole: { left, top, width, height }, radius: holeRadius, bubble };
 }
 
 export function GuideProvider({
   children, measure = measureInWindow, insets = { top: 48, bottom: 34 },
 }: { children: ReactNode; measure?: Measure; insets?: GuideInsets }) {
-  const nodes = useRef(new Map<string, View>());
+  const nodes = useRef(new Map<string, { node: View; radius: number }>());
   const runRef = useRef<GuideTourRun | null>(null);
   const generation = useRef(0);
   const shownAny = useRef(false);
   const advancing = useRef(false);
   const [run, setRun] = useState<GuideTourRun | null>(null);
   const [index, setIndex] = useState(0);
-  const [rect, setRect] = useState<LayoutRectangle | null>(null);
+  const [rect, setRect] = useState<(LayoutRectangle & { radius: number }) | null>(null);
   const { width: winW, height: winH } = useWindowDimensions();
 
   const finish = useCallback((result: GuideTourResult, at: number) => {
@@ -162,13 +173,13 @@ export function GuideProvider({
     const token = generation.current;
     if (!current) return;
     for (let i = from; i < current.steps.length; i++) {
-      const node = nodes.current.get(current.steps[i].target);
-      const box = node ? await measure(node) : null;
+      const entry = nodes.current.get(current.steps[i].target);
+      const box = entry ? await measure(entry.node) : null;
       if (token !== generation.current || runRef.current !== current) return; // skipped or replaced meanwhile
       if (box && box.y + box.height > 0 && box.y < winH) {
         shownAny.current = true;
         setIndex(i);
-        setRect(box);
+        setRect({ ...box, radius: entry?.radius ?? CARD_RADIUS });
         if (!remeasure) {
           current.onEvent?.({ type: 'guide_step', guide: current.guide, step: i + 1 });
           AccessibilityInfo.announceForAccessibility?.(current.steps[i].text);
@@ -202,9 +213,9 @@ export function GuideProvider({
     }
   }, [winW, winH, show]);
 
-  const register = useCallback((id: string, node: View) => { nodes.current.set(id, node); }, []);
+  const register = useCallback((id: string, node: View, radius: number) => { nodes.current.set(id, { node, radius }); }, []);
   const unregister = useCallback((id: string, node: View) => {
-    if (nodes.current.get(id) === node) nodes.current.delete(id);
+    if (nodes.current.get(id)?.node === node) nodes.current.delete(id);
   }, []);
   const registry = useMemo(() => ({ register, unregister, start }), [register, unregister, start]);
 
@@ -218,7 +229,7 @@ export function GuideProvider({
             run={run}
             index={index}
             step={step}
-            layout={tourLayout(rect, { width: winW, height: winH }, insets)}
+            layout={tourLayout(rect, { width: winW, height: winH }, insets, rect.radius)}
             onNext={() => {
               if (advancing.current) return; // a double tap advances once
               if (index >= run.steps.length - 1) return finish('completed', index);
@@ -242,16 +253,26 @@ const TourOverlay = memo(function TourOverlay({
   const theme = useUITheme();
   const s = useStyles(theme);
   const last = index >= run.steps.length - 1;
-  const { hole } = layout;
+  const { hole, radius } = layout;
+  const { width: winW, height: winH } = useWindowDimensions();
+  // One dim ring around the hole: its inner edge has the hole's rounded
+  // corners (inner radius = borderRadius - borderWidth). The ring is wider
+  // than the screen, so its own outer corners are never on screen.
+  const ring = 2 * Math.max(winW, winH);
   const count = run.labels.step?.replace('{value}', `${index + 1} / ${run.steps.length}`) ?? `${index + 1} / ${run.steps.length}`;
   return (
     <Modal visible transparent animationType="none" onRequestClose={onSkip} statusBarTranslucent>
       <View style={StyleSheet.absoluteFill} accessibilityViewIsModal testID="guide-tour">
-        <View style={[s.dim, { left: 0, right: 0, top: 0, height: hole.top }]} />
-        <View style={[s.dim, { left: 0, right: 0, top: hole.top + hole.height, bottom: 0 }]} />
-        <View style={[s.dim, { left: 0, width: hole.left, top: hole.top, height: hole.height }]} />
-        <View style={[s.dim, { left: hole.left + hole.width, right: 0, top: hole.top, height: hole.height }]} />
-        <View pointerEvents="none" style={[s.hole, hole]} testID="guide-tour-hole" />
+        <View
+          pointerEvents="none"
+          testID="guide-tour-dim"
+          style={[s.dimColor, {
+            position: 'absolute', left: hole.left - ring, top: hole.top - ring,
+            width: hole.width + 2 * ring, height: hole.height + 2 * ring,
+            borderWidth: ring, borderRadius: radius + ring,
+          }]}
+        />
+        <View pointerEvents="none" style={[s.hole, hole, { borderRadius: radius }]} testID="guide-tour-hole" />
         <View style={[s.bubble, layout.bubble]} testID="guide-tour-bubble">
           <Text style={s.text}>{step.text}</Text>
           <View style={s.row}>
