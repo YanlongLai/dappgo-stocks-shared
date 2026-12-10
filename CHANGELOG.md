@@ -1,3 +1,9 @@
+## 0.54.0
+
+The tour highlight follows rounded corners.
+
+- `ui/kit` `GuideProvider`: the dimmed area around the highlighted block has the block's rounded corners (concentric with them), instead of square corners around a rounded card. `GuideTarget` takes `radius` (the block's corner radius; default the kit card radius, `0` for a square block); `tourLayout` returns the hole's `radius`.
+
 ## 0.53.0
 
 Every section has an icon and a title.

@@ -191,6 +191,11 @@ describe('tourLayout', () => {
     expect(hole.top).toBe(0);
     expect(hole.top + hole.height).toBeLessThanOrEqual(860);
   });
+  it("the highlight's corners follow the block's: concentric by default, square for radius 0, never past half the hole", () => {
+    expect(tourLayout({ x: 16, y: 120, width: 368, height: 180 }, win, insets).radius).toBe(14 + 6);
+    expect(tourLayout({ x: 16, y: 120, width: 368, height: 180 }, win, insets, 0).radius).toBe(0);
+    expect(tourLayout({ x: 300, y: 50, width: 20, height: 10 }, win, insets, 30).radius).toBe((10 + 12) / 2);
+  });
 });
 
 describe('outside a provider', () => {
