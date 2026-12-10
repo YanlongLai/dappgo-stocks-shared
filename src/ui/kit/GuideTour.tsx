@@ -137,6 +137,7 @@ export function GuideProvider({
   const runRef = useRef<GuideTourRun | null>(null);
   const generation = useRef(0);
   const shownAny = useRef(false);
+  const advancing = useRef(false);
   const [run, setRun] = useState<GuideTourRun | null>(null);
   const [index, setIndex] = useState(0);
   const [rect, setRect] = useState<LayoutRectangle | null>(null);
@@ -218,7 +219,12 @@ export function GuideProvider({
             index={index}
             step={step}
             layout={tourLayout(rect, { width: winW, height: winH }, insets)}
-            onNext={() => (index >= run.steps.length - 1 ? finish('completed', index) : void show(index + 1))}
+            onNext={() => {
+              if (advancing.current) return; // a double tap advances once
+              if (index >= run.steps.length - 1) return finish('completed', index);
+              advancing.current = true;
+              void show(index + 1).finally(() => { advancing.current = false; });
+            }}
             onSkip={() => finish('skipped', index)}
           />
         ) : null}

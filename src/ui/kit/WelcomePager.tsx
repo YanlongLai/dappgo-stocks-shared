@@ -142,9 +142,9 @@ function WelcomePagerImpl({ guide, pages, labels, footnote, onFinish, onEvent, t
         onMomentumScrollEnd={onScrollEnd}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         renderItem={({ item, index: i }) => (
-          <View style={[s.page, { width }]} testID={`${testID}-page-${i + 1}`} accessibilityHint={labels.page?.replace('{value}', `${i + 1}/${pages.length}`)}>
+          <View style={[s.page, { width }]} testID={`${testID}-page-${i + 1}`}>
             <View style={s.iconWrap} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{theme.icon({ name: sectionIcon(item.kind), size: 40, color: theme.colors.accent })}</View>
-            <Text style={s.title} accessibilityRole="header">{item.title}</Text>
+            <Text style={s.title} accessibilityRole="header" accessibilityHint={labels.page?.replace('{value}', `${i + 1}/${pages.length}`)}>{item.title}</Text>
             <Text style={s.body}>{item.body}</Text>
           </View>
         )}

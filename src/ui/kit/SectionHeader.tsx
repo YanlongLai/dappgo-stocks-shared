@@ -115,7 +115,7 @@ function SectionHeaderImpl({
             {icon != null ? (
               <View style={s.icon}>{theme.icon({ name: icon, size: 18, color: iconColor ?? theme.colors.textMuted })}</View>
             ) : null}
-            <Text style={s.title} accessibilityRole={collapse != null ? undefined : 'header'}>
+            <Text style={s.title} accessibilityRole="header">
               {title}
               {titleSuffix != null ? (
                 <Text style={[s.suffix, titleSuffixColor != null && { color: titleSuffixColor }]}>{titleSuffix}</Text>
