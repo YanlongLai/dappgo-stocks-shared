@@ -1,3 +1,11 @@
+## 0.55.3
+
+Fix: after the first screen tour the whole app stopped taking touches on iOS (2.0.8 builds).
+
+- `ui/kit` `GuideProvider`: on iOS (and web) the tour overlay is a plain View drawn over the provider's children instead of an RN `Modal`. Cause: a tour starts on a timer, and on the 2.0.8 dashboard its Modal was presented in the same moment as the push pre-prompt (a DappGo modal). UIKit presents one view controller at a time, so the pre-prompt's present failed (`Attempt to present <RCTFabricModalHostViewController> … which is already presenting …`); RN keeps that Modal's full-screen host view in the tree, invisible and never presented, and it took every touch once the tour ended. With no native presentation from the tour, any Modal (pre-prompt, ⓘ sheet, menu) now presents over the tour, and nothing is left behind when it ends. The overlay still takes the touches outside the bubble, is `accessibilityViewIsModal`, and follows the provider's offset in the window.
+- Android keeps one `Modal` per run (dialogs stack there): mounted at the first step, the same one through every step, gone at the end.
+- Apps: put `GuideProvider` at the app root (around the navigator, as US and TW do) so the iOS overlay also covers the native tab bar; a provider inside a screen dims that screen only.
+
 ## 0.55.2
 
 One section rhythm: every section is "icon + title, then the block", with the same planned spacing everywhere (Owner: 「今天3步 也要符合有圖示 標題；圖示 標題 區塊 跟其他的 圖示 標題 區塊 需要有規劃一樣的距離」). 「今天 3 步」 and the featured entry become sections; daily steps tick only after the user acts; hints wait for the tour. API is additive. (0.55.1 is the separate tour Modal fix; whichever merges second rebases.)
