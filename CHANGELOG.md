@@ -1,3 +1,7 @@
+## 0.55.4
+
+- `ui/alerts` `TodayAlerts`: new `head` option. `'inline'` (default) keeps the title and count above the card as before; `'none'` drops them so the app can put the block under a `SectionHeader` (kind `alerts`, icon + title) and follow the section rule (8 / 12 / 24).
+
 ## 0.55.3
 
 Fix: after the first screen tour the whole app stopped taking touches on iOS (2.0.8 builds).

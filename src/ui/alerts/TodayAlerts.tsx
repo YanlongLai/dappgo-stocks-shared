@@ -46,12 +46,18 @@ export interface TodayAlertsLabels {
  * More than `preview` alerts adds 「還有 N 則提醒 ›」, which opens the full
  * list in a sheet. The caller hides the card when there are no alerts.
  */
-export function TodayAlerts({ rows, preview = 3, theme, labels, testID = 'today-alerts' }: {
+export function TodayAlerts({ rows, preview = 3, theme, labels, testID = 'today-alerts', head = 'inline' }: {
   rows: readonly TodayAlertRow[];
   preview?: number;
   theme: TodayAlertsTheme;
   labels: TodayAlertsLabels;
   testID?: string;
+  /**
+   * 'inline' (default): the title and count line sit above the card, as before.
+   * 'none': no title inside; the app puts the block under a SectionHeader
+   * (kind 'alerts', icon + title) so it follows the section rule.
+   */
+  head?: 'inline' | 'none';
 }) {
   const [open, setOpen] = useState(false);
   if (!rows.length) return null;
@@ -59,10 +65,12 @@ export function TodayAlerts({ rows, preview = 3, theme, labels, testID = 'today-
   const hidden = rows.length - shown.length;
   return (
     <View testID={testID}>
-      <View style={styles.head}>
-        <Text style={[theme.text.body, styles.title, { color: theme.textHeading }]} accessibilityRole="header">{labels.title}</Text>
-        <Text style={[theme.text.sub, { color: theme.textMuted }]} testID={`${testID}-subtitle`}>{labels.subtitle(rows.length)}</Text>
-      </View>
+      {head === 'inline' ? (
+        <View style={styles.head}>
+          <Text style={[theme.text.body, styles.title, { color: theme.textHeading }]} accessibilityRole="header">{labels.title}</Text>
+          <Text style={[theme.text.sub, { color: theme.textMuted }]} testID={`${testID}-subtitle`}>{labels.subtitle(rows.length)}</Text>
+        </View>
+      ) : null}
       <View style={[styles.card, { backgroundColor: theme.card }]}>
         {shown.map((r, i) => (
           <AlertRow key={r.key} row={r} theme={theme} labels={labels} first={i === 0} testID={`${testID}-row-${r.symbol}`} />
