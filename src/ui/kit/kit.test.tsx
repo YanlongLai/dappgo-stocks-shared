@@ -2,7 +2,7 @@ import React from 'react';
 import * as themeModule from './theme';
 import { Text } from 'react-native';
 import { fireEvent, screen } from '@testing-library/react-native';
-import { Card, PricePill, SectionHeader } from './index';
+import { Card, PricePill, SECTION_ICONS, SECTION_KINDS, SectionHeader } from './index';
 import { createThemedStyles, FALLBACK_THEME } from './theme';
 import { renderWithTheme, TEST_DARK_COLORS } from './testing';
 
@@ -68,7 +68,7 @@ describe('PricePill', () => {
 describe('SectionHeader', () => {
   it('shows title, subtitle and a 44 pt "see all" link', () => {
     const onPress = jest.fn();
-    renderWithTheme(<SectionHeader title="Signals" subtitle="25 stocks" action={{ label: 'See all', onPress }} />);
+    renderWithTheme(<SectionHeader title="Signals" kind="signals" subtitle="25 stocks" action={{ label: 'See all', onPress }} />);
     expect(screen.getByRole('header', { name: 'Signals' })).toBeTruthy();
     expect(screen.getByText('25 stocks')).toBeTruthy();
     const link = screen.getByRole('button', { name: 'See all' });
@@ -78,7 +78,7 @@ describe('SectionHeader', () => {
   });
 
   it('opens and closes the explanation', () => {
-    renderWithTheme(<SectionHeader title="High CP" help={{ term: 'CP', definition: 'Credit per unit of risk.' }} />);
+    renderWithTheme(<SectionHeader title="High CP" kind="strategies" help={{ term: 'CP', definition: 'Credit per unit of risk.' }} />);
     fireEvent.press(screen.getByRole('button', { name: 'Show explanation: CP' }));
     expect(screen.getByText('Credit per unit of risk.')).toBeTruthy();
     fireEvent.press(screen.getAllByRole('button', { name: 'Close' }).at(-1)!);
@@ -88,6 +88,41 @@ describe('SectionHeader', () => {
   it('renders icons through the app icon slot', () => {
     renderWithTheme(<SectionHeader title="Flow" icon="pulse" />);
     expect(screen.getByText('icon:pulse')).toBeTruthy();
+  });
+
+  it('takes the icon for a kind from the shared table', () => {
+    renderWithTheme(<SectionHeader title="Market today" kind="market" />);
+    expect(screen.getByText(`icon:${SECTION_ICONS.market}`)).toBeTruthy();
+  });
+
+  it('a section without kind or icon does not compile', () => {
+    // @ts-expect-error every section needs an icon (kind or icon)
+    const bare = <SectionHeader title="Bare" />;
+    // @ts-expect-error kind and icon are exclusive
+    const both = <SectionHeader title="Both" kind="market" icon="pulse" />;
+    expect([bare, both]).toHaveLength(2);
+  });
+
+  it('folds: the whole title row toggles and reports its state', () => {
+    const onToggle = jest.fn();
+    const { rerenderWithTheme } = renderWithTheme(
+      <SectionHeader title="Indicators" kind="indicators" collapse={{ collapsed: true, onToggle }} testID="ind" />,
+    );
+    const row = screen.getByRole('button', { name: 'Indicators' });
+    expect(row.props.accessibilityState).toEqual({ expanded: false });
+    expect(screen.getByText('icon:chevron-down')).toBeTruthy();
+    fireEvent.press(row);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    rerenderWithTheme(<SectionHeader title="Indicators" kind="indicators" collapse={{ collapsed: false, onToggle }} testID="ind" />);
+    expect(screen.getByText('icon:chevron-up')).toBeTruthy();
+  });
+});
+
+describe('SECTION_ICONS', () => {
+  it('maps every kind to one icon name, distinct across kinds', () => {
+    const names = SECTION_KINDS.map((k) => SECTION_ICONS[k]);
+    expect(names.every((n) => typeof n === 'string' && n.length > 0)).toBe(true);
+    expect(new Set(names).size).toBe(names.length);
   });
 });
 

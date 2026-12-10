@@ -50,8 +50,9 @@ function Samples() {
   return (
     <View>
       <Label>SectionHeader</Label>
-      <SectionHeader title="訊號摘要" subtitle="25 檔 · 收盤後更新" icon="pulse" action={{ label: '看全部', onPress: noop }} />
-      <SectionHeader title="高 CP 推薦" eyebrow="Options" help={{ term: 'CP', definition: '每單位風險換到的權利金。' }} />
+      <SectionHeader title="訊號摘要" subtitle="25 檔 · 收盤後更新" kind="signals" action={{ label: '看全部', onPress: noop }} />
+      <SectionHeader title="高 CP 推薦" eyebrow="Options" kind="strategies" help={{ term: 'CP', definition: '每單位風險換到的權利金。' }} />
+      <SectionHeader title="技術指標" kind="indicators" collapse={{ collapsed: false, onToggle: noop }} />
 
       <Label>Card</Label>
       <Card><Text style={body}>default</Text></Card>

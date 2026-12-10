@@ -1,3 +1,10 @@
+## 0.53.0
+
+Every section has an icon and a title.
+
+- `ui/kit` `SECTION_ICONS` / `SectionKind` / `sectionIcon`: one icon per kind of section (market, myStocks, signals, valuation, news, flow, …), shared by every app. Apps name the kind, never an icon file, so one idea has one icon in US, TW and Options and the icon set changes in one table.
+- `ui/kit` `SectionHeader`: an icon is now required — pass `kind` (preferred) or a one-off `icon`; a section with neither, or both, does not compile. New `collapse` option folds a section from its title row (chevron, `expanded` state for screen readers), replacing the apps' own collapsible section headers.
+
 ## 0.52.1
 
 Adverse conditions are never shown as support.
