@@ -20,8 +20,21 @@ import { CARD_RADIUS } from './styles';
  *   const tour = useGuideTour();
  *   tour.start({ guide: 'dashboard', steps: [{ target: 'market', text: '…' }], labels, onFinish });
  *
- * - A step whose block is not on screen is skipped; if no step could be
- *   shown the run ends with 'unavailable' (not seen: try again later).
+ * - Before a step shows, its block is measured until it stops moving (two
+ *   laid-out measurements within 1 pt, every 50 ms, up to 600 ms; a block
+ *   not laid out yet keeps it waiting), so a screen still laying out is not
+ *   framed at its old position. While shown, the hole follows the block:
+ *   it is measured every 250 ms (the poll does the real work: a block moved
+ *   by content above it gets no layout event of its own); a target's
+ *   onLayout only triggers an earlier measurement.
+ * - A block off screen is brought into view with the run's `scrollIntoView`
+ *   when given (waited for at most 1 s, then measured after one interval so
+ *   a late animated scroll is not settled at the old position); a step
+ *   whose block is still not on screen is skipped; if no step could be
+ *   shown the run ends with 'unavailable' (try again later).
+ * - Unmounting the provider cancels a run silently (no onFinish, no scroll).
+ * - Tour steps point only at a `GuideSection` or a fixed header control
+ *   (`GuideTarget kind="control"`); `tourTargetProblems` checks it in tests.
  * - One run at a time: start() while a tour is showing is ignored.
  * - The bubble always stays inside the safe area, over the block when there
  *   is no room above or below it, so Skip and Next can always be reached.
@@ -52,13 +65,22 @@ export interface GuideTourRun {
   labels: GuideTourLabels;
   onFinish?: (result: GuideTourResult) => void;
   onEvent?: (event: GuideEvent) => void;
+  /**
+   * Bring a block that is off screen into view (the app scrolls its
+   * ScreenScroll to it) and resolve when done. The tour measures again and
+   * skips the step only if the block is still off screen.
+   */
+  scrollIntoView?: (target: string) => Promise<void> | void;
 }
 
 export interface GuideInsets { top: number; bottom: number }
 
-type Measure = (node: View) => Promise<LayoutRectangle | null>;
+/** Where a View is on screen; null when it is not laid out. Injectable for tests. */
+export type GuideMeasure = (node: View) => Promise<LayoutRectangle | null>;
+type Measure = GuideMeasure;
 
-const measureInWindow: Measure = (node) =>
+/** Default measure: `measureInWindow`, null for an empty box. */
+export const measureInWindow: Measure = (node) =>
   new Promise((resolve) => {
     if (typeof node?.measureInWindow !== 'function') return resolve(null);
     node.measureInWindow((x, y, width, height) =>
@@ -68,31 +90,111 @@ const measureInWindow: Measure = (node) =>
 interface GuideRegistry {
   register: (id: string, node: View, radius: number) => void;
   unregister: (id: string, node: View) => void;
+  /** A target was laid out again: the shown step may have moved. */
+  layout: () => void;
   start: (run: GuideTourRun) => boolean;
+}
+
+/** Measuring cadence. `intervalMs: 0` measures back to back (tests). */
+export interface GuideSettle {
+  /** Time between measurements while waiting for a block to stop moving (default 50). */
+  intervalMs?: number;
+  /** Give up waiting after this long and use the last measurement (default 600). */
+  timeoutMs?: number;
+  /** While a step is shown, measure it again this often and follow it if it moved (default 250; 0 = off). */
+  pollMs?: number;
+  /** Stop waiting for the run's `scrollIntoView` after this long and measure anyway (default 1000). */
+  scrollTimeoutMs?: number;
+}
+
+/**
+ * Two measurements of the same block agree within 1 pt. A missing
+ * measurement never agrees: a block that is not laid out yet is not settled.
+ */
+export function sameRect(a: LayoutRectangle | null, b: LayoutRectangle | null, tolerance = 1): boolean {
+  if (a == null || b == null) return false;
+  return Math.abs(a.x - b.x) <= tolerance && Math.abs(a.y - b.y) <= tolerance
+    && Math.abs(a.width - b.width) <= tolerance && Math.abs(a.height - b.height) <= tolerance;
+}
+
+const wait = (ms: number) => (ms > 0 ? new Promise<void>((r) => setTimeout(r, ms)) : Promise.resolve());
+
+/** The app's scroll, but never longer than `ms`: a promise that never settles cannot hang the tour. */
+async function within(ms: number, task: () => Promise<void> | void): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      Promise.resolve().then(task).catch(() => undefined), // the app could not scroll: measure as is
+      new Promise<void>((r) => { timer = setTimeout(r, ms); }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 const RegistryContext = createContext<GuideRegistry | null>(null);
 const ActiveContext = createContext(false);
 
-/** Wrap a block so a tour can point at it. */
-export function GuideTarget({ id, children, style, radius = CARD_RADIUS }: {
+/**
+ * What a tour step may point at (2.0.8 rule): a whole `GuideSection` (header
+ * to the bottom of its last card) or a fixed header control. Anything else
+ * frames spacing or half a block.
+ */
+export const GUIDE_TARGET_KINDS = ['section', 'control'] as const;
+export type GuideTargetKind = (typeof GUIDE_TARGET_KINDS)[number];
+
+/** Wrap a block so a tour can point at it. Prefer `GuideSection`; use `kind="control"` on fixed header controls. */
+export function GuideTarget({ id, children, style, radius = CARD_RADIUS, kind, viewRef }: {
   id: string; children: ReactNode; style?: StyleProp<ViewStyle>;
   /** Corner radius of the block, so the highlight follows it. */
   radius?: number;
+  /** 'section' (set by GuideSection) or 'control' (a fixed header button). Checked by `tourTargetProblems`. */
+  kind?: GuideTargetKind;
+  /** Also receives the measured View, e.g. for `useSeenOnScreen`. */
+  viewRef?: (node: View | null) => void;
 }) {
   const registry = useContext(RegistryContext);
   const last = useRef<View | null>(null);
   const ref = useCallback((node: View | null) => {
-    if (!registry) return;
-    if (node) {
-      last.current = node;
-      registry.register(id, node, radius);
-    } else if (last.current) {
-      registry.unregister(id, last.current);
-      last.current = null;
+    if (registry) {
+      if (node) {
+        last.current = node;
+        registry.register(id, node, radius);
+      } else if (last.current) {
+        registry.unregister(id, last.current);
+        last.current = null;
+      }
     }
-  }, [registry, id, radius]);
-  return <View ref={ref} collapsable={false} style={style} testID={`guide-target-${id}`}>{children}</View>;
+    viewRef?.(node);
+  }, [registry, id, radius, viewRef]);
+  const onLayout = registry?.layout;
+  return <View ref={ref} collapsable={false} style={style} onLayout={onLayout} testID={`guide-target-${id}`}>{children}</View>;
+}
+
+/** A tour step whose target is missing or is not a section / fixed control. */
+export interface TourTargetProblem { step: number; target: string; problem: 'missing' | 'unframed' }
+
+/**
+ * Guard for app tests: every step must point at a rendered GuideTarget whose
+ * `kind` is 'section' or 'control'.
+ *
+ *   const targets = screen.UNSAFE_getAllByType(GuideTarget).map((t) => t.props);
+ *   expect(tourTargetProblems(DASHBOARD_STEPS, targets)).toEqual([]);
+ */
+export function tourTargetProblems(
+  steps: readonly Pick<GuideStep, 'target'>[],
+  targets: readonly { id: string; kind?: string | null }[],
+): TourTargetProblem[] {
+  const kinds = new Map<string, string | null | undefined>();
+  for (const t of targets) if (!kinds.has(t.id) || kinds.get(t.id) == null) kinds.set(t.id, t.kind);
+  const problems: TourTargetProblem[] = [];
+  steps.forEach((s, i) => {
+    if (!kinds.has(s.target)) problems.push({ step: i + 1, target: s.target, problem: 'missing' });
+    else if (!(GUIDE_TARGET_KINDS as readonly string[]).includes(kinds.get(s.target) ?? '')) {
+      problems.push({ step: i + 1, target: s.target, problem: 'unframed' });
+    }
+  });
+  return problems;
 }
 
 /** Start a tour on the current screen. Outside a provider start() returns false. */
@@ -156,8 +258,8 @@ export function tourLayout(rect: LayoutRectangle, win: { width: number; height: 
 }
 
 export function GuideProvider({
-  children, measure = measureInWindow, insets = { top: 48, bottom: 34 },
-}: { children: ReactNode; measure?: Measure; insets?: GuideInsets }) {
+  children, measure = measureInWindow, insets = { top: 48, bottom: 34 }, settle,
+}: { children: ReactNode; measure?: Measure; insets?: GuideInsets; settle?: GuideSettle }) {
   const nodes = useRef(new Map<string, { node: View; radius: number }>());
   const runRef = useRef<GuideTourRun | null>(null);
   const generation = useRef(0);
@@ -166,7 +268,19 @@ export function GuideProvider({
   const [run, setRun] = useState<GuideTourRun | null>(null);
   const [index, setIndex] = useState(0);
   const [rect, setRect] = useState<(LayoutRectangle & { radius: number }) | null>(null);
+  const rectRef = useRef(rect);
+  rectRef.current = rect;
   const { width: winW, height: winH } = useWindowDimensions();
+  const intervalMs = settle?.intervalMs ?? 50;
+  const timeoutMs = settle?.timeoutMs ?? 600;
+  const pollMs = settle?.pollMs ?? 250;
+  const scrollTimeoutMs = settle?.scrollTimeoutMs ?? 1000;
+
+  // Unmount: any run in progress stops here, silently.
+  useEffect(() => () => {
+    generation.current += 1;
+    runRef.current = null;
+  }, []);
 
   const finish = useCallback((result: GuideTourResult, at: number) => {
     const current = runRef.current;
@@ -181,19 +295,49 @@ export function GuideProvider({
     current.onFinish?.(result);
   }, []);
 
-  // Show the first step at or after `from` whose block is on screen.
+  // Measure a target until two laid-out measurements agree (the screen
+  // stopped laying out) or the timeout passes; then the last laid-out one, or
+  // null. undefined = the run changed meanwhile. `delayFirst` waits one
+  // interval first (after a scroll that may start late).
+  const settleBox = useCallback(async (target: string, token: number, delayFirst = false): Promise<LayoutRectangle | null | undefined> => {
+    const tries = intervalMs > 0 ? Math.max(2, Math.ceil(timeoutMs / intervalMs) + 1) : 12;
+    let prev: LayoutRectangle | null = null;
+    for (let n = 0; n < tries; n++) {
+      if (n > 0 || delayFirst) await wait(intervalMs);
+      if (token !== generation.current) return undefined;
+      const entry = nodes.current.get(target); // looked up each time: a block may mount or remount meanwhile
+      const box = entry ? await measure(entry.node) : null;
+      if (token !== generation.current) return undefined;
+      if (sameRect(prev, box)) return box;
+      prev = box;
+    }
+    return prev;
+  }, [intervalMs, measure, timeoutMs]);
+
+  const onScreen = useCallback((box: LayoutRectangle | null | undefined): box is LayoutRectangle =>
+    box != null && box.y + box.height > 0 && box.y < winH, [winH]);
+
+  // Show the first step at or after `from` whose block is (or can be brought) on screen.
   const show = useCallback(async (from: number, remeasure = false) => {
     const current = runRef.current;
     const token = generation.current;
     if (!current) return;
+    const live = () => token === generation.current && runRef.current === current;
     for (let i = from; i < current.steps.length; i++) {
-      const entry = nodes.current.get(current.steps[i].target);
-      const box = entry ? await measure(entry.node) : null;
-      if (token !== generation.current || runRef.current !== current) return; // skipped or replaced meanwhile
-      if (box && box.y + box.height > 0 && box.y < winH) {
+      const target = current.steps[i].target;
+      let box = await settleBox(target, token);
+      if (box === undefined || !live()) return; // skipped or replaced meanwhile
+      if (!onScreen(box) && current.scrollIntoView) {
+        const scroll = current.scrollIntoView;
+        await within(scrollTimeoutMs, () => scroll(target));
+        if (!live()) return;
+        box = await settleBox(target, token, true);
+        if (box === undefined || !live()) return;
+      }
+      if (onScreen(box)) {
         shownAny.current = true;
         setIndex(i);
-        setRect({ ...box, radius: entry?.radius ?? CARD_RADIUS });
+        setRect({ ...box, radius: nodes.current.get(target)?.radius ?? CARD_RADIUS });
         if (!remeasure) {
           current.onEvent?.({ type: 'guide_step', guide: current.guide, step: i + 1 });
           AccessibilityInfo.announceForAccessibility?.(current.steps[i].text);
@@ -202,7 +346,7 @@ export function GuideProvider({
       }
     }
     finish(shownAny.current ? 'completed' : 'unavailable', current.steps.length - 1);
-  }, [finish, measure, winH]);
+  }, [finish, onScreen, scrollTimeoutMs, settleBox]);
 
   const start = useCallback((next: GuideTourRun) => {
     if (runRef.current || next.steps.length === 0) return false;
@@ -227,11 +371,43 @@ export function GuideProvider({
     }
   }, [winW, winH, show]);
 
+  // The shown step's block moved (data arrived above it, a target was laid
+  // out again): follow it. A pending step change (advancing) owns the hole.
+  const following = useRef(false);
+  const followAgain = useRef(false);
+  const follow = useCallback(async (): Promise<void> => {
+    const current = runRef.current;
+    if (!current || !rectRef.current || advancing.current) return;
+    if (following.current) { followAgain.current = true; return; } // measure once more after this one
+    followAgain.current = false;
+    const at = indexRef.current;
+    const token = generation.current;
+    const entry = nodes.current.get(current.steps[at]?.target ?? '');
+    if (!entry) return;
+    following.current = true;
+    try {
+      const box = await measure(entry.node);
+      if (token !== generation.current || runRef.current !== current || indexRef.current !== at || advancing.current) return;
+      const shown = rectRef.current;
+      if (box && shown && !sameRect(box, shown)) setRect({ ...box, radius: entry.radius });
+    } finally {
+      following.current = false;
+    }
+    if (followAgain.current) return follow();
+  }, [measure]);
+  const layout = useCallback(() => { void follow(); }, [follow]);
+  const showing = run != null && rect != null;
+  useEffect(() => {
+    if (!showing || pollMs <= 0) return;
+    const timer = setInterval(() => { void follow(); }, pollMs);
+    return () => clearInterval(timer);
+  }, [showing, pollMs, follow]);
+
   const register = useCallback((id: string, node: View, radius: number) => { nodes.current.set(id, { node, radius }); }, []);
   const unregister = useCallback((id: string, node: View) => {
     if (nodes.current.get(id)?.node === node) nodes.current.delete(id);
   }, []);
-  const registry = useMemo(() => ({ register, unregister, start }), [register, unregister, start]);
+  const registry = useMemo(() => ({ register, unregister, layout, start }), [register, unregister, layout, start]);
 
   const step = run && rect ? run.steps[index] : undefined;
   return (

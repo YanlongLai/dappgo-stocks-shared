@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useRef, type ReactNode } from 'react';
+import React, { memo, useContext, useEffect, useRef, type ReactNode } from 'react';
 import {
   Animated,
   Platform,
@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { createThemedStyles, useUITheme } from './theme';
 import { useReduceMotion } from './useReduceMotion';
+import { SectionBodyContext } from './section-context';
 import {
   CARD_ENTER_MS,
   CARD_GAP_BELOW,
@@ -47,6 +48,8 @@ const platform: ShadowPlatform = Platform.OS === 'android' ? 'android' : Platfor
 const useCardStyles = createThemedStyles(({ colors, isDark }) => {
   const sheet: Record<string, ViewStyle> = {
     base: { borderRadius: CARD_RADIUS, marginBottom: CARD_GAP_BELOW },
+    // Inside a GuideSection body: the body's gap spaces the cards.
+    flush: { marginBottom: 0 },
     innerHighlight: {
       position: 'absolute', top: 0, left: 0, right: 0, height: 1,
       backgroundColor: CARD_INNER_HIGHLIGHT,
@@ -91,13 +94,16 @@ function CardImpl({
     return () => anim.stop();
   }, [animated, opacity, translateY, reduceMotion]);
 
-  const cardStyle = [s.base, s[`p_${padding}`], s[`v_${variant}`], style];
-  const content = (
+  const inSection = useContext(SectionBodyContext);
+  const cardStyle = [s.base, inSection && s.flush, s[`p_${padding}`], s[`v_${variant}`], style];
+  const inner = (
     <>
       {showsInnerHighlight(variant, theme.isDark) ? <View pointerEvents="none" style={s.innerHighlight} /> : null}
       {children}
     </>
   );
+  // Cards nested inside this card keep their normal spacing.
+  const content = inSection ? <SectionBodyContext.Provider value={false}>{inner}</SectionBodyContext.Provider> : inner;
   const motion = animated ? { opacity, transform: [{ translateY }] } : null;
 
   if (onPress) {
