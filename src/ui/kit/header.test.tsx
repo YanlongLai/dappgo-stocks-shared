@@ -43,4 +43,15 @@ describe('CollapsibleHeader', () => {
     renderWithTheme(<CollapsibleHeader topInset={0} translateY={new Animated.Value(0)} title="SOXL" onBack={jest.fn()} backLabel="返回" />);
     expect(screen.getByTestId('nav-back-button').props.accessibilityLabel).toBe('返回');
   });
+
+  it('align="start" puts title and subtitle at the left edge, with or without a back button', () => {
+    const view = renderWithTheme(<CollapsibleHeader topInset={0} translateY={new Animated.Value(0)} title="Hi" subtitle="Open" align="start" large right={<Text>5 days</Text>} />);
+    expect(flat(screen.getByText('Hi').props.style).textAlign).toBe('left');
+    expect(flat(screen.getByText('Open').props.style).textAlign).toBe('left');
+    expect(screen.getByText('5 days')).toBeTruthy();
+    expect(screen.queryByTestId('nav-back-button')).toBeNull();
+    view.unmount();
+    renderWithTheme(<CollapsibleHeader topInset={0} translateY={new Animated.Value(0)} title="NVDA" align="start" onBack={jest.fn()} />);
+    expect(screen.getByTestId('nav-back-button')).toBeTruthy();
+  });
 });
