@@ -17,7 +17,7 @@ import { invertedTheme } from './inverted-theme';
 import { KeyLevels, labelTops } from './KeyLevels';
 import { KIT_PALETTES } from './palettes';
 import { PicksCard } from './PicksCard';
-import { PERMISSION_SHEET_KEYS, REWARD_SHEET_KEYS } from './Sheets';
+import { NOTIFICATION_CARD_KEYS, PERMISSION_SHEET_KEYS, REWARD_SHEET_KEYS } from './Sheets';
 import { renderWithTheme } from './testing';
 import { FALLBACK_THEME } from './theme';
 import { ValuationConclusion, ValuationEntry } from './ValuationCards';
@@ -36,7 +36,7 @@ const settle = () => act(async () => { jest.runOnlyPendingTimers(); });
 const shown = () => JSON.stringify(screen.toJSON());
 
 it('every key the cards ask for has a sample sentence', () => {
-  const keys = [...DATA_STAMP_KEYS, ...CONCLUSION_KEYS, ...KEY_LEVEL_KEYS, ...CONDITION_FLIP_KEYS, ...VALUATION_CARD_KEYS, ...PICKS_KEYS, ...DAILY_PROGRESS_KEYS, ...REWARD_SHEET_KEYS, ...PERMISSION_SHEET_KEYS];
+  const keys = [...DATA_STAMP_KEYS, ...CONCLUSION_KEYS, ...KEY_LEVEL_KEYS, ...CONDITION_FLIP_KEYS, ...VALUATION_CARD_KEYS, ...PICKS_KEYS, ...DAILY_PROGRESS_KEYS, ...REWARD_SHEET_KEYS, ...PERMISSION_SHEET_KEYS, ...NOTIFICATION_CARD_KEYS];
   expect(keys.filter((key) => CARD_ZH[key] == null)).toEqual([]);
 });
 

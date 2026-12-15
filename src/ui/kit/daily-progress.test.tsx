@@ -10,7 +10,7 @@ import { memoryStorage } from '../../mobile/storage/memory-storage';
 import { DailyProgressCard, useDailyStreak, type DailyProgressCardProps } from './DailyProgress';
 import { DailyStepsCard, useDailySteps } from './DailySteps';
 import { CARD_ZH } from './gallery/card-strings';
-import { PermissionSheetHost } from './Sheets';
+import { NotificationCard, PermissionSheetHost } from './Sheets';
 import { Toast } from './StatusNotices';
 import { renderWithTheme } from './testing';
 
@@ -160,5 +160,35 @@ describe('Toast with an action', () => {
     expect(Platform.OS).toBe('ios');
     renderWithTheme(<Toast visible label="Added" action={{ label: 'Undo', onPress: jest.fn() }} />); await settle();
     expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('Added');
+  });
+});
+
+describe('NotificationCard', () => {
+  const setup = () => {
+    let visible = true;
+    const listeners = new Set<() => void>();
+    const hide = async () => { visible = false; listeners.forEach((l) => l()); };
+    const card = {
+      getSnapshot: () => visible, subscribe: (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; },
+      dismiss: jest.fn(hide), enable: jest.fn(async () => { await hide(); return 'granted' as const; }),
+    };
+    renderWithTheme(<NotificationCard card={card} text={text} example={{ appName: 'DappGo', title: 'NVDA', body: 'above its average' }} />);
+    return card;
+  };
+
+  it('shows the example on the page; ✕ closes it and nothing is asked', async () => {
+    const card = setup();
+    expect(screen.getByTestId('notification-card-example').props.accessibilityLabel).toContain('NVDA');
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: '關掉這張卡' })); });
+    expect(card.dismiss).toHaveBeenCalledTimes(1);
+    expect(card.enable).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('notification-card')).toBeNull();
+  });
+
+  it('the button leads to the system question', async () => {
+    const card = setup();
+    await act(async () => { fireEvent.press(screen.getByText('好，通知我')); });
+    expect(card.enable).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('notification-card')).toBeNull();
   });
 });
