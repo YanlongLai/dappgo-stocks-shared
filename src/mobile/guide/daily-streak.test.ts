@@ -53,7 +53,7 @@ describe('daily streak', () => {
 
 describe('createDailyStreak', () => {
   const STEPS_KEY = 'dappgo.dailySteps.daily3';
-  const KEY = 'dappgo.dailyStreak.daily3';
+  const STREAK_ENTRY = 'dappgo.dailyStreak.daily3';
 
   it('an update from 2.0.8: stored steps load as before and stay as they are', async () => {
     const old = JSON.stringify({ day: '2026-12-09', done: ['market', 'myStocks'], hidden: false, started: true });
@@ -65,11 +65,11 @@ describe('createDailyStreak', () => {
     expect(streak.getSnapshot()).toEqual({ loaded: true, state: EMPTY_STREAK });
     await streak.complete('2026-12-09');
     expect(storage.data.get(STEPS_KEY)).toBe(old);
-    expect(JSON.parse(storage.data.get(KEY)!)).toMatchObject({ last: '2026-12-09', run: 1 });
+    expect(JSON.parse(storage.data.get(STREAK_ENTRY)!)).toMatchObject({ last: '2026-12-09', run: 1 });
   });
 
   it('keeps a tick made before storage was read, and the folded bar', async () => {
-    const storage = memoryStorage({ [KEY]: JSON.stringify({ last: '2026-12-08', run: 4, total: 9, collapsed: false }) });
+    const storage = memoryStorage({ [STREAK_ENTRY]: JSON.stringify({ last: '2026-12-08', run: 4, total: 9, collapsed: false }) });
     const a = createDailyStreak({ guide: 'daily3', storage });
     await Promise.all([a.complete('2026-12-09'), a.complete('2026-12-09'), a.setCollapsed(true)]);
     const b = createDailyStreak({ guide: 'daily3', storage });
@@ -85,7 +85,7 @@ describe('createDailyStreak', () => {
     c.subscribe(heard);
     await c.complete('2026-12-09');
     await c.clear();
-    expect(storage.data.has(KEY)).toBe(false);
+    expect(storage.data.has(STREAK_ENTRY)).toBe(false);
     expect(c.getSnapshot().state).toEqual(EMPTY_STREAK);
     expect(heard).toHaveBeenCalled();
     const broken = createDailyStreak({ guide: 'x', storage: { getItem: () => { throw new Error('no'); }, setItem: () => { throw new Error('no'); }, removeItem: () => undefined } });
