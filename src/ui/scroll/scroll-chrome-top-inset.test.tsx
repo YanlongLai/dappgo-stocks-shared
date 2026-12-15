@@ -23,4 +23,17 @@ describe('useScrollChrome scrollToTop', () => {
     act(() => { result.current.scrollToTop(); });
     expect(scrollTo).toHaveBeenLastCalledWith({ y: -62, animated: true });
   });
+
+  it('allows a target below 0 only on the way to that top', () => {
+    jest.useFakeTimers();
+    const { result } = renderHook(() => useScrollChrome({ topInset: 62 }));
+    result.current.ref.current = { scrollTo: jest.fn() };
+    act(() => { result.current.onScroll(scrollEvent(600)); });
+    expect(result.current.toInsetTop).toBe(false);
+    act(() => { result.current.scrollToTop(); });
+    expect(result.current.toInsetTop).toBe(true);
+    act(() => { jest.advanceTimersByTime(800); });
+    expect(result.current.toInsetTop).toBe(false);
+    jest.useRealTimers();
+  });
 });
