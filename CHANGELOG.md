@@ -28,6 +28,7 @@ Base components of the 2.1.0 redesign (`ui/kit`). Additive; nothing existing cha
   - `mobile/consent/prompt-coordinator`: UMP form, ATT, tour and notification card never in the same app open.
   - `createAdMobConsent({ flow })`: ATT from the second open on; new `trackingStatus` `'deferred'` (ads load, non-personalized); failed UMP updates are retried.
   - `createPushOptIn({ mode: 'card' })`, `mobile/notifications/push-card`, `ui/kit` `NotificationCard`: inline card instead of the launch pre-prompt; `requestDirect` for an alert switch. Same stored state.
+  - `mode: 'card'` registers for server push only after the user turned notifications on in the app (or 2.0.x had registered the device), never from the system's permission alone, and not before the privacy answer. Needs `choice: { registered, answered, onAnswer }`; `createPushRegistration` takes `mayRegister`; `collection.getSnapshot().answered` is new. The card also shows on Android 12 and earlier, where notifications are allowed by default. Without `mode: 'card'` nothing changes.
   - Apps must set `analytics_auto_collection_enabled: false` in `firebase.json`: build-time, not remotely switchable.
 - Round 2 of the cards:
   - `FlipHint`: the icon grows with the text size of the phone.

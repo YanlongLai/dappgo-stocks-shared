@@ -7,7 +7,8 @@
  */
 import type { NotificationService } from './service';
 
-export type PushRegisterResult = 'registered' | 'denied' | 'unavailable' | 'failed';
+/** waiting: the OS allows notifications, but the privacy form is not answered yet; nothing was read or sent. */
+export type PushRegisterResult = 'registered' | 'denied' | 'unavailable' | 'failed' | 'waiting';
 
 export interface PushRegisterOptions {
   /** Ask the OS for permission when it is not granted yet (default true). */
@@ -25,6 +26,11 @@ export type PushRegistrationDeps<Device extends object> = {
   platform: () => string;
   /** False while push registration is switched off for this build (privacy config). */
   allowed: () => boolean;
+  /**
+   * The privacy form is answered, or not needed here (`collection.getSnapshot().answered`). While false the OS may
+   * still be asked, but no token is read, no account is made and nothing is sent. Left out: no such check (2.0.x).
+   */
+  mayRegister?: () => boolean;
   /** The gateway device body for this install, without the push token; null off iOS/Android. */
   describeDevice: () => Device | null;
   /** Signed-in (anonymous) user id, or null when auth is unavailable. */
@@ -79,6 +85,7 @@ export function createPushRegistration<Device extends object>(deps: PushRegistra
       // One permission read per attempt: requestPermission reads first and prompts only when needed.
       const status = prompt ? await deps.service.requestPermission() : await deps.service.permissionStatus();
       if (status !== 'granted') return 'denied';
+      if (deps.mayRegister && !deps.mayRegister()) return 'waiting';
 
       const token = await deps.service.devicePushToken();
       if (!token) { log('no device token'); return 'failed'; }

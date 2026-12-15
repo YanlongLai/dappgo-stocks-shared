@@ -8,6 +8,7 @@ const flush = async () => { for (let n = 0; n < 60; n++) await Promise.resolve()
 let data: Map<string, string>;
 const storage = { getItem: async (k: string) => data.get(k) ?? null, setItem: async (k: string, v: string) => { data.set(k, v); } };
 let permission: PushPermission;
+let registered = false;
 const register = jest.fn();
 const ask = jest.fn();
 const stops: (() => void)[] = [];
@@ -21,6 +22,7 @@ async function open({ stocks = 1, settle = true } = {}) {
   const optIn = createPushOptIn({
     storage: () => storage, isNative: () => true, permission: async () => permission, register, ask, mode: 'card',
     onPermission: jest.fn(), onSwitch: jest.fn(), ready: () => true, watch: [],
+    choice: { registered: async () => registered, answered: () => true, onAnswer: () => () => undefined },
   });
   const card = createPushCard({ optIn, prompts, eligible: () => world.stocks > 0, watch: [(l) => { change = l; return () => undefined; }] });
   stops.push(optIn.start(), card.start());
@@ -28,7 +30,7 @@ async function open({ stocks = 1, settle = true } = {}) {
   return { prompts, optIn, card, set: async (n: number) => { world.stocks = n; change(); await flush(); } };
 }
 beforeEach(() => {
-  data = new Map(); permission = { status: 'undetermined', canAskAgain: true };
+  data = new Map(); registered = false; permission = { status: 'undetermined', canAskAgain: true };
   ask.mockReset();
   register.mockReset().mockImplementation(async () => { permission = { status: 'granted' }; return 'registered'; });
   jest.useFakeTimers(); jest.setSystemTime(new Date(2026, 11, 14, 9));
@@ -75,8 +77,15 @@ it.each([
   expect((await open()).card.getSnapshot()).toBe(shown);
 });
 
-it('already allowed: no card', async () => {
+it('allowed by the system only (Android 12): the card asks once the user follows a stock; registered before: no card', async () => {
   permission = { status: 'granted' };
+  const { card } = await open();
+  expect(register).not.toHaveBeenCalled();
+  expect(card.getSnapshot()).toBe(true);
+  await expect(card.enable()).resolves.toBe('granted');
+  expect(register).toHaveBeenCalledWith(expect.objectContaining({ prompt: true, enable: true }));
+  expect((await open()).card.getSnapshot()).toBe(false);
+  data.clear(); registered = true;
   expect((await open()).card.getSnapshot()).toBe(false);
 });
 
@@ -99,6 +108,14 @@ it('switching an alert on asks directly, also after two dismissals, and uses the
   await expect(card.enableForAlert()).resolves.toBe('granted');
   expect(prompts.canShow('tour')).toBe('no');
   expect((await optIn.readState()).dataDeleted).toBeUndefined();
+});
+
+it('an alert switch when the system already allows notifications registers, and leaves the open’s slot free', async () => {
+  permission = { status: 'granted' };
+  const { card, prompts } = await open({ settle: false });
+  await expect(card.enableForAlert()).resolves.toBe('granted');
+  expect(register).toHaveBeenCalledTimes(1);
+  expect(prompts.canShow('tour')).not.toBe('no');
 });
 
 it('waits for, and never follows, another prompt in the same open', async () => {

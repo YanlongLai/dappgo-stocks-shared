@@ -18,6 +18,7 @@ Opt-in. An app that does not create `createCollectionConsent`, pass `flow` to `c
 - From the second launch the last known result applies at once; the new UMP result corrects it.
 - A refusal holds after the user leaves the region, until they allow it in the form or turn that switch on.
 - In the region a switch cannot overrule the form: `setAnalytics(true)` returns `'needs-form'`; open the privacy options.
+- `getSnapshot().answered`: the form is answered, either way, or this region needs none. Push registration waits for it.
 - A failed UMP update is retried after 30 s, 2 min, 10 min and on every return to the app.
 
 ```
@@ -54,7 +55,7 @@ One kind per app open: UMP form > ATT > guided tour > notification card. An open
 5. Remove the app's `configureAnalyticsConsent` and `initializeCrashlyticsConsent` from this path (one owner of the native switches). `trackEvent` sends only while `collection.getSnapshot().analytics.collecting`; log `app_open` and `ads_config` when it first becomes true. `recordError` = `collection.recordError`.
 6. Settings: two switches, values `getSnapshot().analytics.on` / `.crash.on`, changes through `setAnalytics` / `setCrashReports`; on `'needs-form'` open the privacy options.
 7. Tours: start only after `await prompts.request('tour')` is true; call `prompts.settle('tour')` when no tour is due. For ad-free users call `prompts.settle('ump')` and `prompts.settle('att')`: those prompts come only with ads. Keep the existing "is a native prompt up" checks.
-8. Notifications: `createPushOptIn({ ..., mode: 'card' })`, `createPushCard({ optIn, prompts, eligible, watch })`, `<NotificationCard card example text />` on the page. An alert switch calls `card.enableForAlert()`; on `'open-settings'` show the way to the OS settings.
+8. Notifications: `createPushRegistration({ ..., mayRegister: () => collection.getSnapshot().answered })` and `createPushOptIn({ ..., mode: 'card', choice: { registered, answered, onAnswer: collection.subscribe } })`. `registered` says whether a stored anonymous user exists, without making one. In this mode the system's permission alone registers nothing: the user turns notifications on first (card, alert switch, Settings), or an earlier version had registered the device. Before `answered` no token is read and nothing is sent; a choice made earlier is kept and registers after the answer. Also hold `flushOutbox()` until `answered`. Settings switch: `turnOn()` / `noteTurnedOff()`; after "Turn on notifications" in Settings: `noteChosen()`, then `syncAtLaunch()`. Call `card.enableForAlert()` for an alert also when the system already allows notifications. Then `createPushCard({ optIn, prompts, eligible, watch })`, `<NotificationCard card example text />` on the page. An alert switch calls `card.enableForAlert()`; on `'open-settings'` show the way to the OS settings.
 9. Never call Crashlytics `setUserId` or set attributes with tickers. Pass static names to `recordError(error, screen)`.
 
 Strings per app: `NOTIFICATION_CARD_KEYS`; Settings labels and explanations for 「使用分析」 and 「傳送當機報告」, including a "needs the privacy form" line; the one-line notice in the welcome guide outside the region, with where to change it; `NSUserTrackingUsageDescription`. An explanation before ATT, if any, has a single "Continue" button and no reward.
