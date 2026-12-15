@@ -60,7 +60,7 @@ describe('zone meter labels', () => {
 
   it('gives long words two lines under the bar', () => {
     expect(tickLabelsFit({ low: '偏低', mid: '合理', high: '偏高' }, 311, 13)).toBe(true);
-    expect(tickLabelsFit({ low: 'Unterbewertet', mid: 'Angemessen', high: 'Überbewertet' }, 311, 24)).toBe(false);
+    expect(tickLabelsFit({ low: 'Unterer Bereich', mid: 'Angemessen', high: 'Oberer Bereich' }, 311, 24)).toBe(false);
     expect(estimateTextWidth('現在', 10)).toBe(20);
   });
 });
