@@ -1,3 +1,7 @@
+## [Unreleased]
+
+- Remote feature switches (`mobile/features/feature-controller`, `mobile/features/feature-document`): `createRemoteFeatures({ url, version, features, getStorage, fetcher })` turns features on and off from one `features.json` per app, without a store release. Each key has a compiled default and optional inclusive `min_version` / `max_version`; values freeze for the session at their first read, and only `killSwitch` keys may turn off while the app runs. Reads are synchronous and work with `useSyncExternalStore`. See `src/mobile/features/README.md`. Nothing changes for an app until it creates the controller.
+
 ## 0.55.5
 
 - `ui/kit` `useGuideTour().stop(guide?)`: ends the run in progress (only that guide's, when given). `onFinish` gets the new result `'interrupted'`: like `'unavailable'`, not seen, so the tour shows again on a later visit; no skipped/completed event. Use it when the tour's screen loses focus: on iOS the native tab bar sits above the in-tree tour overlay, so a tab tap mid-tour would otherwise leave the overlay on another screen.
