@@ -164,6 +164,10 @@ describe('KeyLevels', () => {
     expect(screen.queryByTestId('key-levels-line-high63')).toBeNull();
     view.rerenderWithTheme(<KeyLevels model={model(130, 70)} symbol="SPY" text={text} />);
     expect(screen.getByText(CARD_ZH['keyLevels.none'])).toBeTruthy();
+    const short = keyLevels([{ close: 10 }, { close: 11 }])!;
+    expect(short.none).toBe('short');
+    view.rerenderWithTheme(<KeyLevels model={short} symbol="NEW" text={text} />);
+    expect(screen.getByText(CARD_ZH['keyLevels.short'])).toBeTruthy();
   });
 
   it('never says support or resistance', () => {

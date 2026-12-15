@@ -133,7 +133,7 @@ export const KeyLevels = memo(function KeyLevels({ model, symbol, text, format =
           </MarkedLine>
         );
       })}
-      {levels.length === 0 ? <Text style={[p.lead, s.summary]}>{text('keyLevels.none')}</Text> : null}
+      {levels.length === 0 ? <Text style={[p.lead, s.summary]}>{text(model.none === 'short' ? 'keyLevels.short' : 'keyLevels.none')}</Text> : null}
       {summary ? <Text style={[p.lead, s.summary]}>{text(`keyLevels.summary.${summary}`)}</Text> : null}
     </View>
   );
