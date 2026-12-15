@@ -43,12 +43,13 @@ export interface QuickItem { key: string; label: string; onPress: () => void }
  * 7. `compact` (while scrolling down): one thin row with the chips and the count.
  */
 export function SmartSearchBar({
-  query, onChangeQuery, onSubmit, chips, suggestions, resultCount, recent, common, compact, onExpand, theme, labels, testID = 'smart-search',
+  query, onChangeQuery, onSubmit, onFocus, chips, suggestions, resultCount, recent, common, compact, onExpand, theme, labels, testID = 'smart-search',
 }: {
   query: string;
   onChangeQuery: (q: string) => void;
   /** Return key: record the search (personalization). */
   onSubmit?: (q: string) => void;
+  onFocus?: () => void;
   chips: readonly ActiveChip[];
   suggestions: readonly Suggestion[];
   resultCount: number;
@@ -103,7 +104,7 @@ export function SmartSearchBar({
           value={query}
           onChangeText={onChangeQuery}
           onSubmitEditing={() => onSubmit?.(query)}
-          onFocus={() => setFocused(true)}
+          onFocus={() => { setFocused(true); onFocus?.(); }}
           onBlur={() => setFocused(false)}
           placeholder={labels.placeholder}
           placeholderTextColor={theme.textMuted}

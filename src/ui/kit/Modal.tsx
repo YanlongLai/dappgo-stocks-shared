@@ -60,20 +60,17 @@ export function DappGoModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={loading ? undefined : onClose} statusBarTranslucent>
-      <Pressable
-        style={[s.backdrop, { backgroundColor: isDark ? 'rgba(0,0,0,0.55)' : 'rgba(0,0,0,0.4)' }]}
-        onPress={canDismiss ? onClose : undefined}
-        accessible={canDismiss}
-        accessibilityRole={canDismiss ? 'button' : undefined}
-        accessibilityLabel={canDismiss ? t('common.close') : undefined}
-      >
+      <View style={[s.backdrop, { backgroundColor: isDark ? 'rgba(0,0,0,0.55)' : 'rgba(0,0,0,0.4)' }]}>
+        {/* Behind the card, not around it: a scroll view inside a pressable does not scroll on iOS. */}
         <Pressable
-          style={[s.card, cardShadow(isDark, Platform.OS as ShadowPlatform)]}
-          onPress={(e) => e.stopPropagation()}
-          accessible={false}
-          accessibilityViewIsModal
-          testID={testID}
-        >
+          style={StyleSheet.absoluteFill}
+          onPress={canDismiss ? onClose : undefined}
+          accessible={canDismiss}
+          accessibilityRole={canDismiss ? 'button' : undefined}
+          accessibilityLabel={canDismiss ? t('common.close') : undefined}
+          testID="dappgo-modal-backdrop"
+        />
+        <View style={[s.card, cardShadow(isDark, Platform.OS as ShadowPlatform)]} accessibilityViewIsModal testID={testID}>
           <View style={s.header}>
             <View style={[s.iconCircle, { backgroundColor: `${toneColor}1A` }]}>
               {theme.icon({ name: icon ?? DEFAULT_ICON[tone], size: 22, color: toneColor })}
@@ -108,8 +105,8 @@ export function DappGoModal({
               })}
             </View>
           )}
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }

@@ -27,6 +27,16 @@ describe('DappGoModal', () => {
     expect(go).toHaveBeenCalled(); expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('a tap beside the card closes it; the message is not inside a pressable, which would stop it from scrolling on iOS', () => {
+    const onClose = jest.fn();
+    renderWithTheme(<DappGoModal visible title="Info" message="Long" onClose={onClose} testID="m" />);
+    let node = screen.getByText('Long').parent;
+    for (; node && node.props.testID !== 'm'; node = node.parent) expect(node.props.onPress).toBeUndefined();
+    for (; node; node = node.parent) expect(node.props.onPress).toBeUndefined();
+    fireEvent.press(screen.getByTestId('dappgo-modal-backdrop', { includeHiddenElements: true }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('shows a spinner instead of buttons while loading', () => {
     renderWithTheme(<DappGoModal visible loading title="Working" onClose={jest.fn()} />);
     expect(screen.queryByText('Close')).toBeNull();
