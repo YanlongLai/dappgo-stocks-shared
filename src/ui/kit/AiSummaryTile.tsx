@@ -3,26 +3,14 @@ import {
   AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View, useWindowDimensions,
   type LayoutChangeEvent, type StyleProp, type TextStyle, type ViewStyle,
 } from 'react-native';
-import type { SummaryRewardOffer } from '../../mobile/ads/ai-summary-rewarded-types';
 import { isChineseText, noteKeyPoints } from '../../mobile/ai-key-points/model';
 import { FullTextToggle, KeyPoints, type KeyPointsTheme } from '../ai-key-points/KeyPoints';
 import { scaleSize, useUITheme } from './theme';
 import { tileTextStyles } from './styles';
 import { useReduceMotion } from './useReduceMotion';
+import { useRewardUnlock, type AiSummaryReveal } from './useRewardUnlock';
 
-/**
- * How the app opens the summary. The functions are the app's ad module
- * (shared `mobile/ads/ai-summary-interstitial`, or an app adapter around it);
- * the kit never imports an ad module itself.
- */
-export interface AiSummaryReveal {
-  /** True while a rewarded ad is ready; the button then says "Watch ad to unlock". */
-  offersAd: () => boolean;
-  /** Runs only from the user's tap. Resolve true to open the summary. */
-  request: (offer: SummaryRewardOffer) => boolean | Promise<boolean>;
-  /** Called once per reveal. */
-  onRevealed?: () => void;
-}
+export { OFFER_RECHECK_MS, OFFER_RECHECK_TIMES, type AiSummaryReveal } from './useRewardUnlock';
 
 /** Styles the app's markdown renderer applies to the summary body. */
 export interface AiSummaryBodyStyles {
@@ -64,9 +52,6 @@ export function estimateReadMinutes(text: string): number {
   return Math.max(1, Math.round(cjk / 400 + words / 200));
 }
 
-/** Rewarded inventory loads asynchronously: the button rechecks this often, this many times. */
-export const OFFER_RECHECK_MS = 2000;
-export const OFFER_RECHECK_TIMES = 30;
 const OPEN_MS = 320;
 const CLOSE_MS = 180;
 
@@ -111,34 +96,15 @@ export function AiSummaryTile({
   const opened = openedKey === contentKey && text.length > 0;
   const height = useRef(new Animated.Value(0)).current;
   const unfold = useRef(new Animated.Value(0)).current;
-  const completing = useRef(false);
   const closing = useRef(false);
-  const awaitingReward = useRef(false);
   const measuredHeight = useRef(0);
   const mounted = useRef(true);
   const openedRef = useRef(opened);
   openedRef.current = opened;
-  const revealRef = useRef(reveal);
-  revealRef.current = reveal;
   const removeAdsRef = useRef(removeAds);
   removeAdsRef.current = removeAds;
   // The button is the rewarded opt-in, so its label says so before the tap.
-  const [offersAd, setOffersAd] = useState(false);
-  const offersAdRef = useRef(false);
-  offersAdRef.current = offersAd;
-  useEffect(() => {
-    if (opened) { setOffersAd(false); return; }
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let attempts = 0;
-    const check = () => {
-      let ready = false;
-      try { ready = revealRef.current.offersAd(); } catch { ready = false; }
-      setOffersAd(ready);
-      if (!ready && ++attempts < OFFER_RECHECK_TIMES) timer = setTimeout(check, OFFER_RECHECK_MS);
-    };
-    check();
-    return () => { if (timer) clearTimeout(timer); };
-  }, [opened, contentKey]);
+  const { offersAd, unlock } = useRewardUnlock({ reveal, contentKey, opened });
   const latest = useRef({ contentKey, reduceMotion, t });
   latest.current = { contentKey, reduceMotion, t };
 
@@ -154,7 +120,6 @@ export function AiSummaryTile({
   // Content/locale changes close immediately. Window dimensions are not a key:
   // rotating or folding must retain an already revealed card and its content.
   useLayoutEffect(() => {
-    completing.current = false;
     closing.current = false;
     measuredHeight.current = 0;
     height.stopAnimation();
@@ -167,33 +132,21 @@ export function AiSummaryTile({
 
   /** Only an explicit tap (or the assistive action) gets here; nothing reveals on its own. */
   const complete = useCallback(() => {
-    if (openedRef.current || completing.current || awaitingReward.current) return;
+    if (openedRef.current) return;
     const key = latest.current.contentKey;
     const tr = latest.current.t;
-    completing.current = true;
-    awaitingReward.current = true;
-    const isCurrent = () => mounted.current && key === latest.current.contentKey && !openedRef.current;
-    const finish = (allowed: boolean) => {
-      awaitingReward.current = false;
-      completing.current = false;
-      if (!isCurrent() || !allowed) return;
+    let removeAdsOffer: { label: string; open: () => void } | null = null;
+    try { removeAdsOffer = removeAdsRef.current?.() ?? null; } catch { /* the summary still opens */ }
+    unlock({
+      title: tr('aiSummary.reveal'), message: tr('aiSummary.rewardMessage'),
+      watch: tr('aiSummary.rewardWatch'), cancel: tr('aiSummary.rewardCancel'),
+      removeAds: removeAdsOffer?.label, onRemoveAds: removeAdsOffer?.open,
+    }, () => {
       openedRef.current = true;
       setOpenedKey(key);
-      revealRef.current.onRevealed?.();
       AccessibilityInfo.announceForAccessibility(latest.current.t('aiSummary.revealed'));
-    };
-    try {
-      const remove = removeAdsRef.current?.() ?? null;
-      const result = revealRef.current.request({
-        title: tr('aiSummary.reveal'), message: tr('aiSummary.rewardMessage'),
-        watch: tr('aiSummary.rewardWatch'), cancel: tr('aiSummary.rewardCancel'), isCurrent,
-        optedIn: offersAdRef.current,
-        removeAds: remove?.label, onRemoveAds: remove?.open,
-      });
-      if (typeof result === 'boolean') finish(result);
-      else void result.then(finish, () => finish(true));
-    } catch { finish(true); }
-  }, []);
+    });
+  }, [unlock]);
 
   const onPaperLayout = useCallback((event: LayoutChangeEvent) => {
     const next = event.nativeEvent.layout.height;

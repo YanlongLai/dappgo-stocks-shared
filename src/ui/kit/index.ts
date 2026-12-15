@@ -113,7 +113,7 @@ export {
   type HeaderContentInset,
 } from './header-scroll';
 export { KitViewportContext, useKitViewport, useIsTablet } from './viewport';
-export { KIT_PALETTES, UI_COLOR_KEYS, pickUIColors } from './palettes';
+export { KIT_PALETTES, UI_COLOR_KEYS, pickUIColors, withIndigoAccent } from './palettes';
 export { SectionHeader, type SectionHeaderProps, type SectionHeaderAction, type SectionHeaderHelp, type SectionHeaderCollapse, type SectionHeaderIcon, type SectionHeaderBaseProps } from './SectionHeader';
 export { SECTION_ICONS, SECTION_KINDS, sectionIcon, type SectionKind } from './section-icons';
 export {
@@ -193,3 +193,22 @@ export type { GlossaryEntry, Glossary, ExplainEvent, HintStore } from '../../mob
 export { createHintStore } from '../../mobile/guide/explain';
 export type { DailyStepsEvent, DailyStepsState, DailyStepsController, MarketTimeZone } from '../../mobile/guide/daily-steps';
 export { createDailySteps, marketDayKey, msUntilNextMarketDay } from '../../mobile/guide/daily-steps';
+// 2.1.0: content cards. Wording comes in through `text` (mobile/i18n/card-text); rules are in src/mobile.
+export { ConclusionCard, CONCLUSION_KEYS, MAX_CONCLUSION_POINTS, type ConclusionCardProps, type ConclusionAnalysis, type ConclusionDirection, type ConclusionPoint, type ConclusionPointKind } from './ConclusionCard';
+export { KeyLevels, type KeyLevelsProps } from './KeyLevels';
+export { ConditionsFlip, type ConditionsFlipProps } from './ConditionsFlip';
+export { ValuationEntry, ValuationConclusion, type ValuationEntryProps, type ValuationConclusionProps } from './ValuationCards';
+export { PicksCard, type PicksCardProps } from './PicksCard';
+export { DailyProgressCard, useDailyStreak, type DailyProgressCardProps, type DailyProgressStep } from './DailyProgress';
+export {
+  RewardSheet, PermissionSheet, PermissionSheetHost, REWARD_SHEET_KEYS, PERMISSION_SHEET_KEYS,
+  type RewardSheetProps, type RewardOfferContent, type PermissionSheetProps, type NotificationExample, type SheetFact,
+} from './Sheets';
+export { BottomSheet, useAfterClose, type BottomSheetProps } from './BottomSheet';
+export { CardTag, CardHeadline, CardButton, QuietButton } from './card-parts';
+export { useRewardUnlock, type RewardUnlock, type RewardOfferTexts } from './useRewardUnlock';
+export {
+  DATA_STAMP_KEYS, DEFAULT_CARD_FORMAT, dictionaryText, joinLine, messageText, stampMessage,
+  type CardFormat, type CardMessage, type CardText, type DataStamp, type DataState,
+} from '../../mobile/i18n/card-text';
+export { headlineParts, type HeadlinePart, type HeadlineTone } from '../../mobile/market/headline';

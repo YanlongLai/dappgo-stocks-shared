@@ -18,20 +18,26 @@ export interface SparkLineProps {
   fill?: boolean;
   /** Grouped summary when the sparkline stands alone (otherwise it is decorative). */
   accessibilityLabel?: string;
+  /** Values at the bottom and top edge. Default: the lowest and highest price. Wider makes room for lines drawn over the chart (`sparkY`). */
+  domain?: readonly [number, number];
+}
+
+const PADDING = 2;
+
+/** The y of a value in a sparkline of this height. */
+export function sparkY(value: number, height: number, [min, max]: readonly [number, number], padding = PADDING): number {
+  return padding + (1 - (value - min) / (max - min || 1)) * (height - padding * 2);
 }
 
 /** Points for a sparkline that fills width × height, less the padding. */
-export function sparkPoints(prices: readonly number[], width: number, height: number, padding = 2): { points: string; fill: string; endX: number; endY: number } {
+export function sparkPoints(prices: readonly number[], width: number, height: number, padding = PADDING, domain?: readonly [number, number]): { points: string; fill: string; endX: number; endY: number } {
   if (prices.length < 2) return { points: '', fill: '', endX: 0, endY: 0 };
-  const min = Math.min(...prices);
-  const max = Math.max(...prices);
-  const range = max - min || 1;
+  const range = domain ?? ([Math.min(...prices), Math.max(...prices)] as const);
   const innerW = width - padding * 2;
-  const innerH = height - padding * 2;
   let endY = 0;
   const points = prices.map((v, i) => {
     const x = padding + (i / (prices.length - 1)) * innerW;
-    const y = padding + innerH - ((v - min) / range) * innerH;
+    const y = sparkY(v, height, range, padding);
     if (i === prices.length - 1) endY = y;
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   }).join(' ');
@@ -56,11 +62,11 @@ function SparkBars({ values, color, width, height }: { values: readonly number[]
 
 /** Minimal SVG sparkline with a soft gradient under the line. */
 export const SparkLine = React.memo(function SparkLine({
-  prices, color, width = 80, height = 32, strokeWidth = 1.5, endpoint = false, mode = 'line', fill: filled = true, accessibilityLabel,
+  prices, color, width = 80, height = 32, strokeWidth = 1.5, endpoint = false, mode = 'line', fill: filled = true, accessibilityLabel, domain,
 }: SparkLineProps) {
-  // Room for the whole dot.
-  const padding = endpoint ? Math.max(2, strokeWidth + 0.5) : 2;
-  const { points, fill, endX, endY } = useMemo(() => sparkPoints(prices, width, height, padding), [prices, width, height, padding]);
+  // Room for the whole dot. With a domain the caller leaves the room, and draws over the chart with `sparkY`.
+  const padding = endpoint && !domain ? Math.max(PADDING, strokeWidth + 0.5) : PADDING;
+  const { points, fill, endX, endY } = useMemo(() => sparkPoints(prices, width, height, padding, domain), [prices, width, height, padding, domain]);
   if (prices.length < 2) return null;
   const gradientId = `spark-${color.replace(/[^a-zA-Z0-9]/g, '')}`;
   const chart = mode === 'bars' ? <SparkBars values={prices} color={color} width={width} height={height} /> : (

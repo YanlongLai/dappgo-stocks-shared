@@ -14,9 +14,10 @@ const icon: UIIconRenderer = ({ name, size, color }) => (
 );
 
 function App() {
-  // index.html#base shows only the 2.1.0 base components, #market the market indicators card.
-  const part = window.location.hash.slice(1);
-  return <KitGallery icon={icon} only={part === 'base' || part === 'market' ? part : undefined} />;
+  // index.html#base, #cards, #market: only that part of 2.1.0; #reward, #permission: that sheet, open. Add -indigo for the 2.1.0 accent in US and TW.
+  const [part, accent] = window.location.hash.slice(1).split('-');
+  const only = part === 'base' || part === 'cards' || part === 'market' ? part : undefined;
+  return <KitGallery icon={icon} only={only} sheet={part === 'reward' || part === 'permission' ? part : undefined} indigo={accent === 'indigo'} />;
 }
 
 AppRegistry.registerComponent('KitGallery', () => App);
