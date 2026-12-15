@@ -16,6 +16,15 @@ export const VALUATION_BAND_COLORS: Readonly<Record<'light' | 'dark', Readonly<R
   dark: { below: '#60A5FA', within: '#9CA3AF', above: '#FB923C' },
 };
 
+/**
+ * Bar colours of the 2.1.0 `ZoneMeter` (teal / slate blue / amber), the same in
+ * light and dark. Fills only: too light for text, which the meter darkens or
+ * lightens to 4.5:1 against its card.
+ */
+export const VALUATION_METER_COLORS: Readonly<Record<ValuationBand, string>> = {
+  below: '#0E9F9A', within: '#6F7FBF', above: '#D1890B',
+};
+
 /** The five zones folded into three. */
 export function zoneBand(zone: ValuationZone): ValuationBand {
   if (zone === 'deep_below' || zone === 'below') return 'below';

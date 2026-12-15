@@ -1,3 +1,15 @@
+## Unreleased
+
+Base components of the 2.1.0 redesign (`ui/kit`). Additive; nothing existing changes its look.
+
+- `InfoCard`: icon tile, small muted title, optional `subtitle`, `right` slot and body. `rank` 1–4 sets a glow behind the card (30 / 18 / 10 / 0 %, the app's accent, `glowColor` to override) and the icon tile (white glass for rank 1). The glow is an SVG gradient on both platforms, no live blur; it ends within the 24 pt gap above the card, so it never tints the card before it. Rank 4 (default) renders no glow at all. Do not put a ranked card in a parent with `overflow: 'hidden'`. Gap below 24, or 0 in a `GuideSection` body.
+- `TapRow`: the whole row is one button with a combined label and a ›; min height 52. Without `onPress` (or when `disabled`) there is no ›. `value` / `valueSub` / `right` (+ `rightLabel`) on the right, under the title at large text sizes.
+- `FlipCard`: `front`, `back`, `labels: { showBack, showFront }`, `rank`; controlled (`flipped`) or not (`defaultFlipped`), `onFlippedChange`. Turns in 0.7 s, cross-fades with Reduce Motion, does not animate before that setting is known. The back is mounted on the first flip, in the inverted palette through the theme; a taller back grows the card while it turns. `FlipHint` is the small 「⟲ 說明」 label.
+- `ZoneMeter`: one bar for market direction (`kind="direction"`, the app's rise / fall colours) and valuation (`kind="valuation"`, teal / slate / amber in every market), with a knob and value `bubble`, or several `marks` whose labels change lane instead of overlapping. `valuationMeterPosition(price, low, high)` agrees with `priceBand`. `RangePositionBar` is unchanged.
+- `SettingsGroup` / `SettingsRow` (`link`, `switch`, `destructive`; `disabled`): on the kit theme. The whole switch row toggles and is one screen-reader element. Destructive red is fixed, not the fall colour. The 2.0.1 rows in `ui/settings` (same name, other import path) stay for the current settings page.
+- `useReduceMotionSetting()`: like `useReduceMotion()` but null until the setting is read. `readableInk(color, surface)` / `contrastRatio`: a colour moved only as far as 4.5:1 needs.
+- `mobile/valuation/zone-palette`: `VALUATION_METER_COLORS`.
+- Kit gallery: the new components in every app's palette plus two large-text German panels; `index.html#base` shows only these.
 ## [Unreleased]
 
 - Remote feature switches (`mobile/features/feature-controller`, `mobile/features/feature-document`): `createRemoteFeatures({ url, version, features, getStorage, fetcher })` turns features on and off from one `features.json` per app, without a store release. Each key has a compiled default and optional inclusive `min_version` / `max_version`; values freeze for the session at their first read, and only `killSwitch` keys may turn off while the app runs. Reads are synchronous and work with `useSyncExternalStore`. See `src/mobile/features/README.md`. Nothing changes for an app until it creates the controller.

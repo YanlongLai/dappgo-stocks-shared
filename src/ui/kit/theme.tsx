@@ -104,6 +104,11 @@ export function DappGoUIProvider({
   return <UIThemeContext.Provider value={value}>{children}</UIThemeContext.Provider>;
 }
 
+/** Gives a subtree a whole theme, e.g. the inverted palette on the back of a FlipCard. */
+export function UIThemeScope({ theme, children }: { theme: UITheme; children: ReactNode }) {
+  return <UIThemeContext.Provider value={theme}>{children}</UIThemeContext.Provider>;
+}
+
 export function useUITheme(): UITheme {
   return useContext(UIThemeContext);
 }
