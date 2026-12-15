@@ -6,7 +6,7 @@ export const CARD_ZH: Readonly<Record<string, string>> = {
   'reward.title': '看一則廣告，解鎖完整分析', 'reward.body': '{duration}。看完後{until}都能看。', 'reward.unlocks': '你會看到', 'reward.until': '可以看多久',
   'reward.watch': '看廣告解鎖', 'reward.subscribe': '訂閱 Pro，不用看廣告', 'reward.cancel': '先不要',
   'permission.title': '有變化時通知你？', 'permission.body': '像這樣，只在真的有事時才送：', 'permission.now': '現在', 'permission.example': '通知範例',
-  'permission.enable': '好，通知我', 'permission.later': '先不要',
+  'permission.enable': '好，通知我', 'permission.later': '先不要', 'permission.cardTitle': '自選有變化時通知你', 'permission.close': '關掉這張卡',
   'keyLevels.now': '現價', 'keyLevels.days': '近 {days} 天', 'keyLevels.a11y': '{symbol} {days}走勢，現價 {price}', 'keyLevels.none': '近 63 天高點和 50 日線都離現價超過 15%，今天不畫。',
   'keyLevels.name.high63': '近 63 天高點', 'keyLevels.name.ma50': '50 日平均價',
   'keyLevels.high63.below': '站上就是近 3 個月新高', 'keyLevels.high63.at': '現在就在近 3 個月最高', 'keyLevels.high63.above': '已高於近 3 個月高點',

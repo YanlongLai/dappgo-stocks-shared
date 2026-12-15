@@ -201,8 +201,8 @@ export { ValuationEntry, ValuationConclusion, type ValuationEntryProps, type Val
 export { PicksCard, type PicksCardProps } from './PicksCard';
 export { DailyProgressCard, useDailyStreak, type DailyProgressCardProps, type DailyProgressStep } from './DailyProgress';
 export {
-  RewardSheet, PermissionSheet, PermissionSheetHost, REWARD_SHEET_KEYS, PERMISSION_SHEET_KEYS,
-  type RewardSheetProps, type RewardOfferContent, type PermissionSheetProps, type NotificationExample, type SheetFact,
+  RewardSheet, PermissionSheet, PermissionSheetHost, NotificationCard, REWARD_SHEET_KEYS, PERMISSION_SHEET_KEYS, NOTIFICATION_CARD_KEYS,
+  type RewardSheetProps, type RewardOfferContent, type PermissionSheetProps, type NotificationCardProps, type NotificationExample, type SheetFact,
 } from './Sheets';
 export { BottomSheet, useAfterClose, type BottomSheetProps } from './BottomSheet';
 export { CardTag, CardHeadline, CardButton, QuietButton } from './card-parts';

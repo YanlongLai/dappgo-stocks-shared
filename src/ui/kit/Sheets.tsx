@@ -1,10 +1,12 @@
 /** The two sheets that explain before something outside the app appears: the system prompt and an ad. */
 import React, { memo, useSyncExternalStore, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { CardText } from '../../mobile/i18n/card-text';
+import type { PushCard } from '../../mobile/notifications/push-card';
 import type { PushPrompt } from '../../mobile/notifications/push-prompt';
 import { BottomSheet, useAfterClose } from './BottomSheet';
 import { CardButton, QuietButton, usePartStyles, wellColor } from './card-parts';
+import { InfoCard } from './InfoCard';
 import { iconTileColors } from './info-card-style';
 import { createThemedStyles, scaleSize, useUITheme } from './theme';
 import { useLargeText } from './useLargeText';
@@ -21,6 +23,7 @@ const useStyles = createThemedStyles((theme) => {
     factValue: { flexShrink: 1, fontSize: scaleSize(13, r), color: colors.textMuted },
     factEnd: { textAlign: 'right' },
     main: { marginTop: 14 },
+    close: { width: 44, height: 44, margin: -8, alignItems: 'center', justifyContent: 'center' },
     second: { marginTop: 4 },
     example: { flexDirection: 'row', gap: 10, marginTop: 14, padding: 12, borderRadius: 16, backgroundColor: wellColor(theme) },
     appIcon: { width: 34, height: 34, borderRadius: 9, backgroundColor: colors.accent, overflow: 'hidden' },
@@ -113,6 +116,24 @@ export const RewardSheet = memo(function RewardSheet({ visible, offer, text, onC
 
 export interface NotificationExample { appName: string; title: string; body: string; /** The app's icon; default a plain tile in the accent colour. */ icon?: ReactNode }
 
+/** What a notification would look like, as one screen-reader element. */
+function Example({ example, text, testID }: { example: NotificationExample; text: CardText; testID: string }) {
+  const s = useStyles(useUITheme());
+  return (
+    <View style={s.example} accessible accessibilityLabel={`${text('permission.example')}: ${example.appName}, ${example.title}, ${example.body}`} testID={testID}>
+      <View style={s.appIcon}>{example.icon}</View>
+      <View style={s.exampleTexts}>
+        <View style={s.exampleHead}>
+          <Text style={s.exampleApp}>{example.appName}</Text>
+          <Text style={s.exampleApp}>{text('permission.now')}</Text>
+        </View>
+        <Text style={s.exampleTitle}>{example.title}</Text>
+        <Text style={s.exampleBody}>{example.body}</Text>
+      </View>
+    </View>
+  );
+}
+
 export const PERMISSION_SHEET_KEYS = ['permission.title', 'permission.body', 'permission.now', 'permission.example', 'permission.enable', 'permission.later'] as const;
 
 export interface PermissionSheetProps {
@@ -139,17 +160,7 @@ export const PermissionSheet = memo(function PermissionSheet({ visible, example,
   return (
     <BottomSheet visible={visible} onClose={later} onDismiss={onDismiss} bottomInset={bottomInset} testID={testID}>
       <SheetHead icon="notifications-outline" title={text('permission.title')} body={text('permission.body')} />
-      <View style={s.example} accessible accessibilityLabel={`${text('permission.example')}: ${example.appName}, ${example.title}, ${example.body}`} testID={`${testID}-example`}>
-        <View style={s.appIcon}>{example.icon}</View>
-        <View style={s.exampleTexts}>
-          <View style={s.exampleHead}>
-            <Text style={s.exampleApp}>{example.appName}</Text>
-            <Text style={s.exampleApp}>{text('permission.now')}</Text>
-          </View>
-          <Text style={s.exampleTitle}>{example.title}</Text>
-          <Text style={s.exampleBody}>{example.body}</Text>
-        </View>
-      </View>
+      <Example example={example} text={text} testID={`${testID}-example`} />
       <SheetFacts facts={facts} />
       <CardButton label={text('permission.enable')} onPress={() => closeThen(onEnable)} style={s.main} testID={`${testID}-enable`} />
       <QuietButton label={text('permission.later')} onPress={later} style={s.second} testID={`${testID}-later`} />
@@ -174,3 +185,39 @@ export function PermissionSheetHost({ prompt, ...sheet }: { prompt: PushPrompt }
     />
   );
 }
+
+// ── Inline notification card ────────────────────────────────────────────────
+
+export const NOTIFICATION_CARD_KEYS = ['permission.cardTitle', 'permission.body', 'permission.now', 'permission.example', 'permission.enable', 'permission.close'] as const;
+
+export interface NotificationCardProps {
+  /** `createPushCard` (mobile/notifications/push-card): it decides when the card shows. */
+  card: Pick<PushCard, 'getSnapshot' | 'subscribe' | 'dismiss' | 'enable'>;
+  example: NotificationExample;
+  text: CardText;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}
+
+/** On the page after the first watchlist stock. Never a pop-up; ✕ closes it. Renders nothing when not due. */
+export const NotificationCard = memo(function NotificationCard({ card, example, text, style, testID = 'notification-card' }: NotificationCardProps) {
+  const theme = useUITheme();
+  const s = useStyles(theme);
+  const p = usePartStyles(theme);
+  const visible = useSyncExternalStore(card.subscribe, card.getSnapshot, card.getSnapshot);
+  if (!visible) return null;
+  return (
+    <InfoCard
+      icon="notifications-outline" title={text('permission.cardTitle')} rightIsIcon style={style} testID={testID}
+      right={(
+        <Pressable onPress={() => { void card.dismiss(); }} style={s.close} accessibilityRole="button" accessibilityLabel={text('permission.close')} testID={`${testID}-close`}>
+          {theme.icon({ name: 'close', size: 18, color: theme.colors.textMuted })}
+        </Pressable>
+      )}
+    >
+      <Text style={p.lead}>{text('permission.body')}</Text>
+      <Example example={example} text={text} testID={`${testID}-example`} />
+      <CardButton label={text('permission.enable')} onPress={() => { void card.enable(); }} style={s.main} testID={`${testID}-enable`} />
+    </InfoCard>
+  );
+});

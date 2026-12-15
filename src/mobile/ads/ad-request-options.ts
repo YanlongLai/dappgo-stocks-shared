@@ -1,6 +1,7 @@
 import type { AdConsentSnapshot } from './consent';
 
-export type TrackingAuthorization = 'pending' | 'granted' | 'denied' | 'unavailable-or-error';
+/** 'deferred': the system has not asked yet and this app open will not ask; non-personalized ads may load. */
+export type TrackingAuthorization = 'pending' | 'deferred' | 'granted' | 'denied' | 'unavailable-or-error';
 export type TrackingAdConsent = AdConsentSnapshot & Readonly<{
   trackingAuthorized?: boolean;
   requestEpoch?: number;
@@ -9,8 +10,8 @@ export type TrackingAdConsent = AdConsentSnapshot & Readonly<{
 
 /**
  * UMP consent is required on every platform. On iOS, foreground requests wait
- * only while ATT is pending; granted, denied (including restricted), and
- * unavailable/error states may request ads.
+ * only while ATT is pending; granted, denied (including restricted),
+ * deferred and unavailable/error states may request ads.
  */
 export function canUseAdRequest(consent: TrackingAdConsent, platform: string, foreground: boolean): boolean {
   return consent.canRequestAds && (platform !== 'ios' || (

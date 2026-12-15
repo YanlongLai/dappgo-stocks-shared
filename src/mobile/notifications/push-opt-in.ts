@@ -54,7 +54,13 @@ export type PushOptInDeps = {
   watch: Array<(listener: () => void) => () => void>;
   rules?: PushOptInRules;
   storageKey?: string;
+  /**
+   * 'prompt' (default): `start` offers the pre-prompt once per launch. 'card': `start` only syncs the token;
+   * the question is the inline card (push-card.ts) or the user switching an alert on (`requestDirect`).
+   */
+  mode?: 'prompt' | 'card';
 };
+export type DirectPushResult = 'granted' | 'denied' | 'open-settings' | 'unavailable' | 'failed';
 
 export function createPushOptIn(deps: PushOptInDeps) {
   const rules = deps.rules ?? DEFAULT_PUSH_OPT_IN_RULES;
@@ -95,6 +101,55 @@ export function createPushOptIn(deps: PushOptInDeps) {
     }
   }
 
+  /** The user said yes in our words: the system asks, then token and in-app switch. A refusal is recorded. */
+  async function enable(): Promise<DirectPushResult> {
+    const result = await deps.register({ prompt: true, enable: true, onEnabled: deps.onSwitch });
+    if (result === 'denied') {
+      await writeState({ ...(await readState()), systemDenied: true });
+      deps.onPermission('denied');
+      return 'denied';
+    }
+    if (result === 'failed') return 'failed';
+    // 'unavailable' on a simulator still means the OS allowed notifications.
+    const after = await deps.permission();
+    if (after?.status !== 'granted') return 'unavailable';
+    deps.onPermission('granted');
+    deps.onSwitch(true);
+    return 'granted';
+  }
+
+  /** May the question be shown now? The same limits and the same stored state for pre-prompt and card. */
+  async function canOffer(): Promise<boolean> {
+    try {
+      if (!deps.isNative()) return false;
+      const permission = await deps.permission();
+      return permission != null && shouldOfferPushOptIn(await readState(), permission, now(), rules);
+    } catch { return false; }
+  }
+
+  /** The card was closed: this counts as one ask. */
+  async function noteDismissed(): Promise<void> {
+    const state = await readState();
+    await writeState({ ...state, asks: state.asks + 1, lastAskedAt: now() });
+  }
+
+  /**
+   * The user switched an alert on: the system asks directly, without our question first. 'open-settings' when
+   * it was refused before; only the OS settings can change that. Call it from the tap, never at launch.
+   */
+  async function requestDirect(): Promise<DirectPushResult> {
+    try {
+      if (!deps.isNative()) return 'unavailable';
+      const permission = await deps.permission();
+      if (!permission) return 'unavailable';
+      if (permission.status !== 'granted') {
+        if (permission.canAskAgain === false || (await readState()).systemDenied) return 'open-settings';
+      }
+      await clearDataDeleted();
+      return await enable();
+    } catch { return 'failed'; }
+  }
+
   /** Show the pre-prompt when the rules allow it. Never throws. */
   async function offer(): Promise<'asked' | 'skipped'> {
     try {
@@ -109,17 +164,7 @@ export function createPushOptIn(deps: PushOptInDeps) {
       await writeState(state);
       deps.ask({
         onLater: () => undefined,
-        onEnable: async () => {
-          const result = await deps.register({ prompt: true, enable: true, onEnabled: deps.onSwitch });
-          if (result === 'denied') {
-            await writeState({ ...state, systemDenied: true });
-            deps.onPermission('denied');
-          } else if (result !== 'failed') {
-            // 'unavailable' on a simulator still means the OS allowed notifications.
-            const after = await deps.permission();
-            if (after?.status === 'granted') { deps.onPermission('granted'); deps.onSwitch(true); }
-          }
-        },
+        onEnable: async () => { await enable(); },
       });
       return 'asked';
     } catch {
@@ -133,6 +178,7 @@ export function createPushOptIn(deps: PushOptInDeps) {
    */
   function start(): () => void {
     void syncAtLaunch();
+    if (deps.mode === 'card') return () => undefined;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let offered = false;
     const check = () => {
@@ -167,7 +213,7 @@ export function createPushOptIn(deps: PushOptInDeps) {
     await writeState(rest);
   }
 
-  return { syncAtLaunch, offer, start, markDataDeleted, clearDataDeleted, readState };
+  return { syncAtLaunch, offer, start, canOffer, noteDismissed, enable, requestDirect, markDataDeleted, clearDataDeleted, readState };
 }
 
 export type PushOptIn = ReturnType<typeof createPushOptIn>;
