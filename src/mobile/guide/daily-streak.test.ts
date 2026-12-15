@@ -65,7 +65,7 @@ describe('createDailyStreak', () => {
     expect(streak.getSnapshot()).toEqual({ loaded: true, state: EMPTY_STREAK });
     await streak.complete('2026-12-09');
     expect(storage.data.get(STEPS_KEY)).toBe(old);
-    expect(JSON.parse(storage.data.get(KEY)!)).toMatchObject({ last: '2026-12-09', run: 1 });
+    expect(JSON.parse(storage.data.get(STREAK_ENTRY)!)).toMatchObject({ last: '2026-12-09', run: 1 });
   });
 
   it('keeps a tick made before storage was read, and the folded bar', async () => {
