@@ -63,7 +63,8 @@ const useStyles = createThemedStyles(({ colors, isDark, readingScale: r }) => {
     cellValue: { fontSize: scaleSize(16, r), fontWeight: '700', color: c.text, fontVariant: ['tabular-nums'] },
     dot: { width: 9, height: 9, borderRadius: 4.5, borderWidth: 2, borderColor: c.accent },
     dotSolid: { backgroundColor: c.accent },
-    say: { fontSize: scaleSize(14, r), lineHeight: scaleSize(21, r), color: colors.text, marginTop: 10 },
+    // No lineHeight: with one, iOS cut the second line (「…」) when the turned card rounded the text's height to pixels.
+    say: { fontSize: scaleSize(14, r), color: colors.text, marginTop: 10 },
   } as const;
 });
 
