@@ -154,6 +154,11 @@ function TickLabels({ labels, zone, ink, width, s }: { labels: ZoneMeterBase['la
 
 type Size = { w: number; h: number };
 const sizeOf = (e: LayoutChangeEvent): Size => ({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
+/**
+ * The same size but for pixel rounding, which depends on where a label stands. A label placed by its own width has to
+ * ignore that: otherwise the new width moves it, the new place changes its width again, and the page redraws for ever.
+ */
+const near = (a: number, b: number) => Math.abs(a - b) <= 1;
 
 function Marks({ marks, width, theme, s, testID }: { marks: readonly (ZoneMeterMark & { at: number })[]; width: number; theme: UITheme; s: Styles; testID: string }) {
   const { fontScale } = useWindowDimensions();
@@ -178,7 +183,7 @@ function Marks({ marks, width, theme, s, testID }: { marks: readonly (ZoneMeterM
           onLayout={(e) => {
             const next = sizeOf(e);
             const id = idOf(m);
-            setSizes((cur) => (cur[id]?.w === next.w && cur[id]?.h === next.h ? cur : { ...cur, [id]: next }));
+            setSizes((cur) => (cur[id] && near(cur[id].w, next.w) && near(cur[id].h, next.h) ? cur : { ...cur, [id]: next }));
           }}
           style={[s.mark, { maxWidth: width, left: placed[i].left, bottom: bottomOf(placed[i].lane) }, m.highlight && { backgroundColor: ink, borderColor: ink }]}
         >
@@ -198,7 +203,10 @@ function Bubble({ text, at, width, ink, s, testID }: { text: string; at: number;
       <View style={s.bubbleLine}>
         <View
           testID={`${testID}-bubble`}
-          onLayout={(e) => setMeasured(sizeOf(e).w)}
+          onLayout={(e) => {
+            const next = sizeOf(e).w;
+            setMeasured((cur) => (cur != null && near(cur, next) ? cur : next));
+          }}
           style={[s.bubble, { maxWidth: width, backgroundColor: ink, left: labelLeft(at, width, Math.min(w, width), BUBBLE_OVERHANG) }]}
         >
           <Text style={s.bubbleText}>{text}</Text>

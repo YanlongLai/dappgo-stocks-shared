@@ -41,6 +41,20 @@ describe('ZoneMeter', () => {
     expect(screen.getByTestId('zone-meter').props.accessibilityLabel).toBe('NVDA: Fair, AAPL: Fair, TSLA: High');
   });
 
+  it('a label stays put when pixel rounding changes its width by a pixel, so it never moves to and fro', () => {
+    const view = renderWithTheme(<><ZoneMeter kind="valuation" position={1} bubble="Now $182" labels={VAL} testID="b" /><ZoneMeter kind="valuation" marks={[{ key: 'N', label: 'NVDA', position: 1 }]} labels={VAL} testID="m" /></>);
+    for (const [meter, label] of [['b', 'b-bubble'], ['m', 'm-mark-N']]) {
+      fireEvent(screen.getByTestId(meter), 'layout', layout(300));
+      fireEvent(screen.getByTestId(label), 'layout', layout(66.67));
+      const { left } = styleOf(label);
+      fireEvent(screen.getByTestId(label), 'layout', layout(67.05, 20.4));
+      expect(styleOf(label).left).toBe(left);
+      fireEvent(screen.getByTestId(label), 'layout', layout(90));
+      expect(styleOf(label).left).not.toBe(left);
+    }
+    view.unmount();
+  });
+
   it('renders nothing without a usable position', () => {
     renderWithTheme(<><ZoneMeter kind="valuation" position={NaN} labels={VAL} /><ZoneMeter kind="valuation" marks={[]} labels={VAL} /></>);
     expect(screen.queryByTestId('zone-meter')).toBeNull();
