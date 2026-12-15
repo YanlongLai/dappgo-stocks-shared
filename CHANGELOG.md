@@ -12,6 +12,7 @@ Base components of the 2.1.0 redesign (`ui/kit`). Additive; nothing existing cha
 - `TrendLine`: a line (optional second line with end labels) or bars, dashed reference explained under the chart, hollow markers, a named zone at the top of the axis, first and last date, spoken summary. Draws itself once; not with Reduce Motion.
 - `SparkLine`: `mode="bars"` and `fill={false}`; room for the whole end dot with thick lines. Defaults look the same.
 - `withIndigoAccent(colors, isDark)`: the 2.1.0 accent for US and TW. Card backs follow the accent in use.
+- `PriceTrendChart`: `changeDecimals` (default 2). `CardFormat.share`: format of a share or weight, for apps whose price changes always show one decimal.
 - iOS ads: where UMP says consent is not required, ATT alone decides about personalized ads. Before, the missing TCF answer counted as a refusal, so everyone outside the EEA, UK and Switzerland got non-personalized ads even after allowing tracking. Inside that region and on Android nothing changes.
 - `useReduceMotionSetting()`: like `useReduceMotion()` but null until the setting is read. `readableInk(color, surface)` / `contrastRatio`: a colour moved only as far as 4.5:1 needs.
 - `mobile/valuation/zone-palette`: `VALUATION_METER_COLORS`.

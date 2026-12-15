@@ -38,6 +38,9 @@ it('shows the period change, range position and the three facts', () => {
   }));
   const view = render(<PriceTrendChart points={history.slice(-30)} history={history} />);
   expect(view.getByTestId('price-trend-change').props.children[0]).toMatch(/^▲ \+/);
+  expect(view.getByTestId('price-trend-change').props.children[0]).toMatch(/\.\d\d%$/);
+  const short = render(<PriceTrendChart points={history.slice(-30)} history={history} changeDecimals={1} testID="short" />);
+  expect(short.getByTestId('price-trend-change').props.children[0]).toMatch(/\D\d+\.\d%$/);
   const facts = view.getByTestId('price-trend-facts');
   expect(facts).toBeTruthy();
   expect(view.getByText('$80.00')).toBeTruthy();

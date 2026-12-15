@@ -3,7 +3,7 @@ import { resetRewardUnlocksForTests } from './useRewardUnlock';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { CONDITION_FLIP_KEYS, conditionFlipRows } from '../../mobile/signals/condition-flip';
-import { DATA_STAMP_KEYS, dictionaryText } from '../../mobile/i18n/card-text';
+import { DATA_STAMP_KEYS, DEFAULT_CARD_FORMAT, dictionaryText } from '../../mobile/i18n/card-text';
 import { headlineParts } from '../../mobile/market/headline';
 import { KEY_LEVEL_KEYS, keyLevels } from '../../mobile/market/key-levels';
 import { PICKS_KEYS, type StockPick, type StockPicks } from '../../mobile/market/picks';
@@ -229,6 +229,13 @@ describe('valuation cards', () => {
     renderWithTheme(<ValuationEntry title="V" stocks={[{ symbol: 'A', state: full }, { symbol: 'B', state: { kind: 'locked', band: 'above' } }, { symbol: 'C', state: { kind: 'low_confidence', reason: 'data' } }]} onPress={jest.fn()} text={text} />); await settle();
     expect(screen.getByRole('button', { name: 'V, A 合理, B 偏高' })).toBeTruthy();
     expect(screen.queryByText('C', hidden)).toBeNull();
+  });
+
+  it('a weight is a share: its own format, not the one of price changes', async () => {
+    const format = { ...DEFAULT_CARD_FORMAT, percent: (v: number) => `${v.toFixed(1)}%`, share: (v: number) => `${Math.round(v)}%` };
+    renderWithTheme(<ValuationConclusion state={full} stamp={STAMP} anchors={anchors} text={text} format={format} defaultFlipped />); await settle();
+    expect(shown()).toContain('60%');
+    expect(shown()).not.toContain('60.0%');
   });
 
   it('locked: the word, the trial and the plans, and no price', async () => {
