@@ -361,6 +361,7 @@ export function SmartList({
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={contentContainerStyle}
         contentInsetAdjustmentBehavior={contentInsetAdjustmentBehavior}
+        scrollToOverflowEnabled={chrome?.toInsetTop}
       />
       {compact ? (
         <View style={styles.compactWrap} pointerEvents="box-none">

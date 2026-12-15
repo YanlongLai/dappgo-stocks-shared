@@ -74,6 +74,11 @@ export interface ScrollChrome {
   onContentSizeChange: (w: number, h: number) => void;
   scrollToTop: () => void;
   goBack: () => void;
+  /**
+   * Give it to the scroll view as `scrollToOverflowEnabled`. iOS: React Native cuts a scroll target at 0, but with a top
+   * inset the resting top is below 0. Only on the way there: left on, a jump near the end would scroll past the end.
+   */
+  toInsetTop: boolean;
 }
 
 export interface ScrollChromeOptions {
@@ -91,6 +96,7 @@ export function useScrollChrome({ topInset = 0 }: ScrollChromeOptions = {}): Scr
   const [viewport, setViewport] = useState(0);
   const [returnTo, setReturnTo] = useState<number | null>(null);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [toInsetTop, setToInsetTop] = useState(false);
   const content = useRef(0);
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -169,12 +175,21 @@ export function useScrollChrome({ topInset = 0 }: ScrollChromeOptions = {}): Scr
     programmatic.current = true;
     const { jumpTo } = scrollToTopPlan(from, viewport);
     if (jumpTo !== null) scrollTo(ref.current, jumpTo, false);
-    scrollTo(ref.current, topInset > 0 ? -topInset : 0, true);
+    // With an inset the scroll view has to allow the target first; the effect below then goes there.
+    if (topInset > 0) setToInsetTop(true);
+    else scrollTo(ref.current, 0, true);
     offerReturn(from);
     restY.current = 0;
     setState((s) => ({ ...s, showTop: false, direction: 'up' }));
     setTimeout(() => { programmatic.current = false; }, 700);
   }, [viewport, offerReturn, topInset]);
+
+  useEffect(() => {
+    if (!toInsetTop) return undefined;
+    scrollTo(ref.current, -topInset, true);
+    const done = setTimeout(() => setToInsetTop(false), 700);
+    return () => clearTimeout(done);
+  }, [toInsetTop, topInset]);
 
   const goBack = useCallback(() => {
     const y = returnTo;
@@ -204,6 +219,7 @@ export function useScrollChrome({ topInset = 0 }: ScrollChromeOptions = {}): Scr
     onContentSizeChange: (_w, h) => { content.current = h; },
     scrollToTop,
     goBack,
+    toInsetTop,
   };
 }
 
@@ -492,7 +508,7 @@ export const ScreenScroll = React.forwardRef<ScrollView, ScrollViewProps & {
   return (
     <FloatingSlotContext.Provider value={slotCtx}>
     <View ref={containerRef} style={[styles.flex, style as object]}>
-      <Comp ref={setRef} scrollEventThrottle={16} scrollsToTop {...rest} {...handlers} style={styles.flex}>
+      <Comp ref={setRef} scrollEventThrottle={16} scrollsToTop {...rest} {...handlers} scrollToOverflowEnabled={chrome.toInsetTop} style={styles.flex}>
         {rest.children}
         {/* Room under the last row so the floating slot never covers it. */}
         <View style={{ height: FLOATING_SLOT_CLEARANCE }} testID="scroll-chrome-clearance" />
