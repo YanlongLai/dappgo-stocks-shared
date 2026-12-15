@@ -93,7 +93,7 @@ const useStyles = createThemedStyles(({ colors, readingScale: r }) => ({
 type Styles = ReturnType<typeof useStyles>;
 const pct = (n: number): `${number}%` => `${n * 100}%`;
 
-function DirectionTrack({ theme, position, ink }: { theme: UITheme; position: number | null; ink: string }) {
+function DirectionTrack({ theme, position, ink, barWidth }: { theme: UITheme; position: number | null; ink: string; barWidth: number }) {
   const id = useSvgId('zone');
   const { negative, positive, textMuted } = theme.colors;
   const from = position == null ? 0.5 : Math.min(position, 0.5);
@@ -101,7 +101,8 @@ function DirectionTrack({ theme, position, ink }: { theme: UITheme; position: nu
   const toRight = position != null && position > 0.5;
   const top = (FILL_GLOW - TRACK) / 2;
   return (
-    <Svg width="100%" height={FILL_GLOW}>
+    // On Android the drawing keeps its old size when the bar gets another width (the phone is turned): draw it anew.
+    <Svg key={Math.round(barWidth)} width="100%" height={FILL_GLOW}>
       <Defs>
         <LinearGradient id={`${id}t`} x1="0" y1="0" x2="1" y2="0">
           <Stop offset="0" stopColor={negative} stopOpacity={0.34} />
@@ -247,7 +248,7 @@ function ZoneMeterImpl(props: ZoneMeterProps) {
       {at != null && props.bubble ? <Bubble text={props.bubble} at={at} width={width} ink={ink} s={s} testID={testID} /> : null}
       <View style={at != null && s.bar}>
         {kind === 'direction'
-          ? <View style={marks.length > 0 && { marginVertical: (TRACK - FILL_GLOW) / 2 }}><DirectionTrack theme={theme} position={at} ink={fill} /></View>
+          ? <View style={marks.length > 0 && { marginVertical: (TRACK - FILL_GLOW) / 2 }}><DirectionTrack theme={theme} position={at} ink={fill} barWidth={barWidth} /></View>
           : <ValuationTrack theme={theme} s={s} split={marks.length > 0} />}
         {at != null ? (
           <View style={[s.halo, { left: pct(at), backgroundColor: withAlpha(fill, 0.18) }]} testID={`${testID}-knob`}>

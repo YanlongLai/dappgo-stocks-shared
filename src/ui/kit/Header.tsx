@@ -1,11 +1,14 @@
 import React, { memo, type ReactNode } from 'react';
-import { Animated, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { HEADER_CONTROL_INSET, HEADER_ROW_HEIGHT } from './header-scroll';
 import { BackButton } from './IconButton';
 import { createThemedStyles, scaleSize, useUITheme } from './theme';
 
+const SUBTITLE_LINE = 16;
+
 const useHeaderStyles = createThemedStyles(({ colors, readingScale: r }) => ({
-  row: { height: HEADER_ROW_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
+  // Text taller than the row would stay on screen after the row has slid away.
+  row: { height: HEADER_ROW_HEIGHT, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
   side: { width: 68, minHeight: 44, alignItems: 'flex-start', justifyContent: 'center' },
   right: { marginLeft: 'auto', minWidth: 68, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' },
   titleFlow: { flex: 1, minWidth: 0 },
@@ -45,13 +48,22 @@ export interface HeaderBarProps {
 function HeaderRow({ title, subtitle, large = false, centerTitle = true, align = 'center', onBack, backLabel, right }: HeaderBarProps) {
   const theme = useUITheme();
   const s = useHeaderStyles(theme);
+  // The row is a fixed height, so text grows only as far as its lines still fit. Scaled here and not with
+  // maxFontSizeMultiplier: on Android that caps the letters but not the line height, which pushed the subtitle out.
+  const { fontScale } = useWindowDimensions();
+  const [size, line] = !large ? [17, 22] : align === 'start' ? [24, 29] : [30, 36];
+  const r = theme.readingScale;
+  const fit = (HEADER_ROW_HEIGHT - 3) / scaleSize(line + (subtitle != null ? SUBTITLE_LINE : 0), r);
+  const k = Math.min(fontScale, 1.4, Math.max(1, fit));
+  const titleSize = { fontSize: scaleSize(size, r) * k, lineHeight: scaleSize(line, r) * k };
+  const subtitleSize = { fontSize: scaleSize(12, r) * k, lineHeight: scaleSize(SUBTITLE_LINE, r) * k, marginTop: 0 };
   if (align === 'start') {
     return (
       <>
         {onBack ? <View style={[s.side, { width: 52 }]}><BackButton onPress={onBack} accessibilityLabel={backLabel ?? theme.t('common.back')} /></View> : null}
         <View style={s.titleStart}>
-          <Text style={[large ? s.large : s.title, large && { fontSize: scaleSize(24, theme.readingScale), lineHeight: scaleSize(29, theme.readingScale) }, s.start]} numberOfLines={1} maxFontSizeMultiplier={1.25} accessibilityRole="header">{title}</Text>
-          {subtitle != null ? <Text style={[s.subtitle, s.start]} numberOfLines={1} maxFontSizeMultiplier={1.25}>{subtitle}</Text> : null}
+          <Text style={[large ? s.large : s.title, titleSize, s.start]} numberOfLines={1} allowFontScaling={false} accessibilityRole="header">{title}</Text>
+          {subtitle != null ? <Text style={[s.subtitle, subtitleSize, s.start]} numberOfLines={1} allowFontScaling={false}>{subtitle}</Text> : null}
         </View>
         {right != null ? <View style={[s.right, { minWidth: 0, marginLeft: 8 }]}>{right}</View> : null}
       </>
@@ -63,12 +75,12 @@ function HeaderRow({ title, subtitle, large = false, centerTitle = true, align =
         {onBack ? <BackButton onPress={onBack} accessibilityLabel={backLabel ?? theme.t('common.back')} /> : null}
       </View>
       <View style={centerTitle ? s.titleCentred : s.titleFlow} pointerEvents="box-none">
-        {/* The row is a fixed 56pt: cap the scale so the title is never cut; screen readers still read it in full. */}
-        <Text style={large ? s.large : s.title} numberOfLines={1} maxFontSizeMultiplier={1.4} accessibilityRole="header">
+        {/* Never cut; screen readers still read it in full. */}
+        <Text style={[large ? s.large : s.title, titleSize]} numberOfLines={1} allowFontScaling={false} accessibilityRole="header">
           {title}
         </Text>
         {subtitle != null ? (
-          <Text style={s.subtitle} numberOfLines={1} maxFontSizeMultiplier={1.4}>{subtitle}</Text>
+          <Text style={[s.subtitle, subtitleSize]} numberOfLines={1} allowFontScaling={false}>{subtitle}</Text>
         ) : null}
       </View>
       <View style={s.right}>{right ?? null}</View>

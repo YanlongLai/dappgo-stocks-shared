@@ -135,6 +135,7 @@ export function SettingsRow(p: SettingsRowProps) {
           accessibilityHint={p.accessibilityHint}
           accessibilityRole="switch"
           accessibilityState={{ checked: p.toggle.value, disabled: !!p.toggle.disabled }}
+          thumbColor="#ffffff" // Android's own default is teal
           // The border token (and even iOS's own default) is near-white on a
           // white card, so an off switch vanished: use the muted text at 40%.
           trackColor={{ false: switchOffTrack(theme.textMuted), true: theme.switchOn ?? theme.accent }}

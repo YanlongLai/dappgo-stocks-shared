@@ -32,3 +32,15 @@ test('restart imports the greatest timestamp across formats, fails closed on clo
   expect(a.acquire('app_open', input(3000 + FULLSCREEN_COOLDOWN_MS - 1))).toBeNull();
   expect(a.acquire('app_open', input(3000 + FULLSCREEN_COOLDOWN_MS))).not.toBeNull();
 });
+test('the gap counts from the moment a shown ad is gone; an ad that never opened leaves it alone', () => {
+  const a = new FullscreenAdmission(); a.hydrate([]);
+  const shown = a.acquire('interstitial', input(1000))!;
+  a.impression(shown, 1000);
+  const closed = 1000 + 2 * FULLSCREEN_COOLDOWN_MS; // left open longer than the gap
+  a.release(shown, closed);
+  expect(a.acquire('app_open', input(closed + 2))).toBeNull();
+  expect(a.acquire('app_open', input(closed + FULLSCREEN_COOLDOWN_MS - 1))).toBeNull();
+  const failed = a.acquire('app_open', input(closed + FULLSCREEN_COOLDOWN_MS))!;
+  a.release(failed, closed + FULLSCREEN_COOLDOWN_MS);
+  expect(a.acquire('app_open', input(closed + FULLSCREEN_COOLDOWN_MS + 1))).not.toBeNull();
+});
