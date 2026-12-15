@@ -6,6 +6,11 @@ export type TrackingAdConsent = AdConsentSnapshot & Readonly<{
   trackingAuthorized?: boolean;
   requestEpoch?: number;
   trackingStatus?: TrackingAuthorization;
+  /**
+   * False only when UMP says consent is not required: there is no TCF answer there, so a missing
+   * personalization purpose is not a refusal. Anything else keeps the purposes binding.
+   */
+  purposesApply?: boolean;
 }>;
 
 /**
@@ -19,16 +24,20 @@ export function canUseAdRequest(consent: TrackingAdConsent, platform: string, fo
   ));
 }
 
-/** iOS uses non-personalized ads unless ATT and ad-personalization consent are both granted. */
+/**
+ * iOS: personalized ads need ATT, plus the ad-personalization purposes where UMP requires consent. A US-state
+ * opt-out (GPP) is read and applied by the ads SDK itself.
+ */
 export function adRequestOptions(consent: TrackingAdConsent, platform: string) {
   return platform === 'ios'
-    ? { requestNonPersonalizedAdsOnly: consent.trackingAuthorized !== true || consent.adPersonalization !== true }
+    ? { requestNonPersonalizedAdsOnly: consent.trackingAuthorized !== true ||
+      (consent.purposesApply !== false && consent.adPersonalization !== true) }
     : undefined;
 }
 
 export function adRequestIdentity(consent: TrackingAdConsent): string {
   return JSON.stringify([
     consent.canRequestAds, consent.adStorage, consent.adUserData, consent.adPersonalization,
-    consent.trackingAuthorized, consent.trackingStatus, consent.requestEpoch,
+    consent.trackingAuthorized, consent.trackingStatus, consent.requestEpoch, consent.purposesApply !== false,
   ]);
 }
