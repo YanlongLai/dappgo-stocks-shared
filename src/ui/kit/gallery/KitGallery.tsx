@@ -5,6 +5,7 @@
  */
 import React, { useEffect, useState, type ReactNode } from 'react';
 import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BaseSamples } from './BaseSamples';
 import { Card } from '../Card';
 import { Chip, ChipRow, SegmentedControl } from '../Chip';
 import { ConditionBlock, ConditionChecklistCard, ConditionMetricRow } from '../ConditionChecklist';
@@ -27,10 +28,17 @@ import { SectionHeader } from '../SectionHeader';
 import { SuggestedPicks, type Suggestion } from '../SuggestedPicks';
 import { DappGoUIProvider, useUITheme, type DappGoApp, type UIIconRenderer } from '../theme';
 
-const APPS: { app: DappGoApp; name: string; readingScale: number }[] = [
+interface PanelSpec { app: DappGoApp; name: string; readingScale: number }
+const APPS: PanelSpec[] = [
   { app: 'options', name: 'Options Explorer', readingScale: 1 },
   { app: 'us', name: 'US Stocks', readingScale: 1.1 },
   { app: 'tw', name: 'TW Stocks', readingScale: 1.1 },
+];
+
+/** The largest text size an app can meet, with the longest language. Web has no system text size, so the reading scale stands in. */
+const LARGE: PanelSpec[] = [
+  { app: 'us', name: 'US · große Schrift', readingScale: 2 },
+  { app: 'tw', name: 'TW · große Schrift', readingScale: 2 },
 ];
 
 function Label({ children }: { children: ReactNode }) {
@@ -49,6 +57,8 @@ function Samples() {
   const body = useBody();
   return (
     <View>
+      <BaseSamples label={baseLabel} />
+
       <Label>SectionHeader</Label>
       <SectionHeader title="訊號摘要" subtitle="25 檔 · 收盤後更新" kind="signals" action={{ label: '看全部', onPress: noop }} />
       <SectionHeader title="高 CP 推薦" eyebrow="Options" kind="strategies" help={{ term: 'CP', definition: '每單位風險換到的權利金。' }} />
@@ -240,6 +250,8 @@ function Samples() {
   );
 }
 
+const baseLabel = (text: string) => <Label>{text}</Label>;
+
 const SAMPLE_PICKS: Suggestion[] = [
   { id: 'NVDA', title: 'NVDA', subtitle: 'NVIDIA', reason: '偏多訊號', reasonTone: 'positive', metric: '+2.6%', metricTone: 'positive' },
   { id: 'MSFT', title: 'MSFT', subtitle: 'Microsoft', reason: '偏多訊號', reasonTone: 'positive', metric: '+0.9%', metricTone: 'positive' },
@@ -251,17 +263,17 @@ function useBody() {
   return { color: colors.text, fontSize: 15 };
 }
 
-function Panel({ app, name, readingScale, isDark, icon }: { app: DappGoApp; name: string; readingScale: number; isDark: boolean; icon: UIIconRenderer }) {
+function Panel({ app, name, readingScale, isDark, icon, children }: PanelSpec & { isDark: boolean; icon: UIIconRenderer; children: ReactNode }) {
   const colors = KIT_PALETTES[app][isDark ? 'dark' : 'light'];
   return (
     <DappGoUIProvider app={app} isDark={isDark} colors={colors} readingScale={readingScale} icon={icon}>
-      <View style={[g.panel, { backgroundColor: colors.background, borderColor: colors.border }]} testID={`gallery-${app}-${isDark ? 'dark' : 'light'}`}>
+      <View style={[g.panel, { backgroundColor: colors.background, borderColor: colors.border }]} testID={`gallery-${app}-${isDark ? 'dark' : 'light'}${readingScale >= 2 ? '-large' : ''}`}>
         <View style={g.panelHead}>
           <View style={[g.dot, { backgroundColor: colors.accent }]} />
           <Text style={[g.panelTitle, { color: colors.textHeading }]}>{name}</Text>
           <Text style={[g.panelMode, { color: colors.textMuted }]}>{isDark ? '深色' : '淺色'}</Text>
         </View>
-        <Samples />
+        {children}
       </View>
     </DappGoUIProvider>
   );
@@ -270,18 +282,25 @@ function Panel({ app, name, readingScale, isDark, icon }: { app: DappGoApp; name
 export interface KitGalleryProps {
   /** The app's icon renderer (Ionicons in every DappGo app). */
   icon: UIIconRenderer;
+  /** 'base': only the 2.1.0 base components. */
+  only?: 'base';
 }
 
 /** Every kit component × 3 apps × light/dark. */
-export function KitGallery({ icon }: KitGalleryProps) {
+export function KitGallery({ icon, only }: KitGalleryProps) {
   return (
     <ScrollView style={g.page} contentContainerStyle={g.pageContent}>
       <Text style={g.title}>DappGo 元件總表</Text>
       <Text style={g.subtitle}>shared ui/kit · 三個 App 共用同一份元件，只換識別色與漲跌色</Text>
       <View style={g.grid}>
         {APPS.flatMap((a) => [false, true].map((dark) => (
-          <Panel key={`${a.app}-${dark}`} {...a} isDark={dark} icon={icon} />
+          <Panel key={`${a.app}-${dark}`} {...a} isDark={dark} icon={icon}>
+            {only === 'base' ? <BaseSamples label={baseLabel} /> : <Samples />}
+          </Panel>
         )))}
+        {LARGE.map((a, i) => (
+          <Panel key={`large-${a.app}`} {...a} isDark={i === 1} icon={icon}><BaseSamples lang="de" label={baseLabel} /></Panel>
+        ))}
       </View>
     </ScrollView>
   );

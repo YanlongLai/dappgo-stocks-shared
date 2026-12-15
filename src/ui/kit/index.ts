@@ -15,10 +15,18 @@ export {
   type UITheme,
   type UITranslate,
 } from './theme';
-export { useReduceMotion } from './useReduceMotion';
+export { useReduceMotion, useReduceMotionSetting } from './useReduceMotion';
 export { useReduceTransparency } from './useReduceTransparency';
 export { IconButton, BackButton, type IconButtonProps, type BackButtonProps } from './IconButton';
 export { Card, type CardProps } from './Card';
+export { InfoCard, type InfoCardProps } from './InfoCard';
+export { GLOW_OPACITY, INFO_CARD_RADIUS, type CardRank } from './info-card-style';
+export { TapRow, TAP_ROW_MIN_HEIGHT, type TapRowProps, type TapRowValueTone } from './TapRow';
+export { FlipCard, FlipHint, FLIP_MS, type FlipCardProps } from './FlipCard';
+export { ZoneMeter, type ZoneMeterProps, type ZoneMeterMark } from './ZoneMeter';
+export { meterZone, valuationMeterPosition, type MeterZone, type ZoneMeterKind } from './zone-meter';
+export { SettingsGroup, SettingsRow, type SettingsGroupProps, type SettingsRowProps } from './SettingsGroup';
+export { contrastRatio, readableInk } from './contrast';
 export { PricePill, type PricePillProps } from './PricePill';
 export { Chip, ChipRow, SegmentedControl, type ChipProps, type SegmentedControlProps } from './Chip';
 export { MetricCard, MetricGrid, type MetricCardProps, type MetricGridProps } from './MetricCard';

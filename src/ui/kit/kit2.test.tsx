@@ -81,6 +81,7 @@ describe('KitGallery', () => {
     for (const app of ['options', 'us', 'tw']) {
       for (const mode of ['light', 'dark']) expect(screen.getByTestId(`gallery-${app}-${mode}`)).toBeTruthy();
     }
+    for (const id of ['us-light-large', 'tw-dark-large']) expect(screen.getByTestId(`gallery-${id}`)).toBeTruthy();
     expect(screen.getAllByText('訊號摘要')).toHaveLength(6);
   });
 });
