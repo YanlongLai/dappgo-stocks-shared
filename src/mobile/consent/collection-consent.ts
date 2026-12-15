@@ -34,7 +34,8 @@ export type CollectionState = Readonly<{
   collecting: boolean;
 }>;
 export type CollectionSnapshot = Readonly<{
-  /** The privacy form is answered (either way), or this region needs none. False while not known. */
+  /** The privacy form is answered (either way), or this region needs none. False while not known, and
+   * for good when this user never gets the form (no ads) or the consent check is blocked: nothing the user asked for may wait for it. */
   answered: boolean;
   hydrated: boolean; region: ConsentRecord['region']; analytics: CollectionState; crash: CollectionState; saveError: boolean;
 }>;

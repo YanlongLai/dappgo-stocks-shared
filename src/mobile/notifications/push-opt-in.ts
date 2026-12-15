@@ -9,7 +9,8 @@
  * - iOS provisional (quiet) authorization is deliberately not used.
  * - 2.1.0, `mode: 'card'`: the system's permission alone is not the user's choice (Android 12 and earlier
  *   allow notifications from the install on). A device registers only after the user turned notifications on
- *   in the app, or when an earlier version already registered it, and not before the privacy answer.
+ *   in the app, or when an earlier version already registered it. That is the user's own request for this service,
+ *   so it does not wait for the privacy form, which some users never get (no ads, consent check blocked).
  * - "Delete my data" sets `dataDeleted`: no launch sync and no pre-prompt until the user turns
  *   push back on.
  */
@@ -25,8 +26,6 @@ export type PushOptInState = { asks: number; lastAskedAt: number | null; systemD
   optedIn?: boolean;
   /** 'card' mode: looked once for an earlier version's registration. An account made later for another feature is no choice. */
   upgradeChecked?: boolean;
-  /** Switched on before the privacy answer: the master switch is still to be set on the server. */
-  turnOn?: boolean;
 };
 export type PushPermission = { status: string; canAskAgain?: boolean };
 
@@ -45,16 +44,6 @@ export function shouldOfferPushOptIn(
 }
 
 type Storage = { getItem(key: string): Promise<string | null>; setItem(key: string, value: string): Promise<void> };
-
-/** What 'card' mode needs to know before it may register this device. */
-export type PushChoiceDeps = {
-  /** An earlier registration exists on this device (a stored anonymous user). Must not create one. */
-  registered: () => Promise<boolean>;
-  /** The privacy form is answered, or not needed here: `collection.getSnapshot().answered`. */
-  answered: () => boolean;
-  /** Told when `answered` may have changed: `collection.subscribe`. */
-  onAnswer: (listener: () => void) => () => void;
-};
 
 export type PushOptInDeps = {
   storage: () => Storage;
@@ -76,12 +65,13 @@ export type PushOptInDeps = {
   storageKey?: string;
 } & (
   /** Default: `start` offers the pre-prompt once per launch. */
-  | { mode?: 'prompt'; choice?: undefined }
+  | { mode?: 'prompt'; registered?: undefined }
   /**
    * `start` only syncs the token of a user who chose notifications; the question is the inline card
    * (push-card.ts) or the user switching an alert on (`requestDirect`).
+   * `registered`: an earlier registration exists on this device (a stored anonymous user). Must not create one.
    */
-  | { mode: 'card'; choice: PushChoiceDeps }
+  | { mode: 'card'; registered: () => Promise<boolean> }
 );
 export type DirectPushResult = 'granted' | 'denied' | 'open-settings' | 'unavailable' | 'failed';
 
@@ -89,7 +79,7 @@ export function createPushOptIn(deps: PushOptInDeps) {
   const rules = deps.rules ?? DEFAULT_PUSH_OPT_IN_RULES;
   const key = deps.storageKey ?? PUSH_OPT_IN_STORAGE_KEY;
   const now = deps.now ?? Date.now;
-  const choice = deps.mode === 'card' ? deps.choice : null;
+  const registered = deps.mode === 'card' ? deps.registered : null;
 
   async function readState(): Promise<PushOptInState> {
     try {
@@ -103,7 +93,6 @@ export function createPushOptIn(deps: PushOptInDeps) {
           ...(value.dataDeleted === true ? { dataDeleted: true } : {}),
           ...(typeof value.optedIn === 'boolean' ? { optedIn: value.optedIn } : {}),
           ...(value.upgradeChecked === true ? { upgradeChecked: true } : {}),
-          ...(value.turnOn === true ? { turnOn: true } : {}),
         };
       }
     } catch { /* corrupt or unavailable storage: start fresh */ }
@@ -114,11 +103,11 @@ export function createPushOptIn(deps: PushOptInDeps) {
     try { await deps.storage().setItem(key, JSON.stringify(state)); } catch { /* next launch asks again at worst */ }
   }
 
-  /** The user's own choice: made in the app, or an earlier version's registration. Ask only once `answered`. */
+  /** The user's own choice: made in the app, or an earlier version's registration. 'card' mode only. */
   async function chosen(state: PushOptInState): Promise<boolean> {
     if (state.dataDeleted) return false;
     if (state.optedIn !== undefined || state.upgradeChecked) return state.optedIn === true;
-    const had = await choice!.registered();
+    const had = await registered!();
     const current = await readState();
     // A choice made while we looked wins.
     await writeState({ ...current, upgradeChecked: true, ...(had && current.optedIn === undefined ? { optedIn: true } : {}) });
@@ -126,9 +115,9 @@ export function createPushOptIn(deps: PushOptInDeps) {
   }
 
   /** The user turned notifications on in the app: launch sync may register, also after "Delete my data". */
-  async function noteChosen(extra: Partial<PushOptInState> = {}): Promise<void> {
+  async function noteChosen(): Promise<void> {
     const { dataDeleted: _dropped, ...state } = await readState();
-    await writeState({ ...state, optedIn: true, ...extra });
+    await writeState({ ...state, optedIn: true });
   }
 
   /** Launch path: sync the token when the OS already allows it and the user chose notifications. Never prompts, never throws. */
@@ -137,22 +126,14 @@ export function createPushOptIn(deps: PushOptInDeps) {
       if (!deps.isNative()) return 'skipped';
       const permission = await deps.permission();
       const state = await readState();
-      const mayRegister = !choice || (choice.answered() && (await chosen(state)));
+      const mayRegister = !registered || (await chosen(state));
       if (permission?.status !== 'granted') return 'skipped';
       deps.onPermission('granted');
       if (state.dataDeleted || !mayRegister) return 'skipped';
-      const turnOn = state.turnOn === true;
-      const result = await deps.register({ prompt: false, enable: turnOn, onEnabled: deps.onSwitch });
-      if (turnOn && result === 'registered') await dropTurnOn();
-      return result;
+      return await deps.register({ prompt: false, enable: false, onEnabled: deps.onSwitch });
     } catch {
       return 'skipped';
     }
-  }
-
-  async function dropTurnOn(): Promise<void> {
-    const { turnOn: _done, ...state } = await readState();
-    await writeState(state);
   }
 
   /**
@@ -160,7 +141,7 @@ export function createPushOptIn(deps: PushOptInDeps) {
    * `turnOn: false` keeps a master switch the user turned off earlier.
    */
   async function enable(turnOn = true): Promise<DirectPushResult> {
-    if (choice) await noteChosen();
+    if (registered) await noteChosen();
     const result = await deps.register({ prompt: true, enable: turnOn, onEnabled: deps.onSwitch });
     if (result === 'denied') {
       await writeState({ ...(await readState()), systemDenied: true });
@@ -168,8 +149,7 @@ export function createPushOptIn(deps: PushOptInDeps) {
       return 'denied';
     }
     if (result === 'failed') return 'failed';
-    if (result === 'waiting' && turnOn) await noteChosen({ turnOn: true });
-    // 'unavailable' on a simulator still means the OS allowed notifications; 'waiting' registers after the answer.
+    // 'unavailable' on a simulator still means the OS allowed notifications.
     const after = await deps.permission();
     if (after?.status !== 'granted') return 'unavailable';
     deps.onPermission('granted');
@@ -180,9 +160,7 @@ export function createPushOptIn(deps: PushOptInDeps) {
   /** The push switch in Settings, on ('card' mode). The OS permission must already be there. */
   async function turnOn(): Promise<PushRegisterResult> {
     await noteChosen();
-    const result = await deps.register({ prompt: false, enable: true });
-    if (result === 'waiting') await noteChosen({ turnOn: true });
-    return result;
+    return deps.register({ prompt: false, enable: true });
   }
 
   /**
@@ -190,8 +168,7 @@ export function createPushOptIn(deps: PushOptInDeps) {
    * when a registration exists.
    */
   async function noteTurnedOff(): Promise<void> {
-    const { turnOn: _pending, ...state } = await readState();
-    await writeState({ ...state, optedIn: false });
+    await writeState({ ...(await readState()), optedIn: false });
   }
 
   /** May the question be shown now? The same limits and the same stored state for pre-prompt and card. */
@@ -202,8 +179,8 @@ export function createPushOptIn(deps: PushOptInDeps) {
       if (permission == null) return false;
       const state = await readState();
       // Allowed by the system, but not by the user: the card asks, and no system prompt follows.
-      if (choice && permission.status === 'granted') {
-        if (state.optedIn === false || !choice.answered() || (await chosen(state))) return false;
+      if (registered && permission.status === 'granted') {
+        if (state.optedIn === false || (await chosen(state))) return false;
         return shouldOfferPushOptIn(state, { status: 'undetermined' }, now(), rules);
       }
       return shouldOfferPushOptIn(state, permission, now(), rules);
@@ -233,20 +210,18 @@ export function createPushOptIn(deps: PushOptInDeps) {
         const state = await readState();
         if (permission.canAskAgain === false || state.systemDenied) {
           // Allowed later in the OS settings: the next launch registers.
-          if (choice && !state.dataDeleted && state.optedIn !== false) await noteChosen();
+          if (registered && !state.dataDeleted && state.optedIn !== false) await noteChosen();
           return 'open-settings';
         }
       }
-      if (choice) {
+      if (registered) {
         const state = await readState();
         if (permission.status === 'granted') {
           deps.onPermission('granted');
-          if (state.dataDeleted || state.optedIn === false) return 'granted';
-          if (!choice.answered()) { await noteChosen(); return 'granted'; }
-          if (await chosen(state)) return 'granted';
+          if (state.dataDeleted || state.optedIn === false || (await chosen(state))) return 'granted';
           return await enable();
         }
-        return await enable(choice.answered() && state.optedIn !== false && !(await chosen(state)));
+        return await enable(state.optedIn !== false && !(await chosen(state)));
       }
       await clearDataDeleted();
       return await enable();
@@ -281,14 +256,7 @@ export function createPushOptIn(deps: PushOptInDeps) {
    */
   function start(): () => void {
     void syncAtLaunch();
-    if (choice) {
-      let answered = choice.answered();
-      return choice.onAnswer(() => {
-        const before = answered;
-        answered = choice.answered();
-        if (answered && !before) void syncAtLaunch();
-      });
-    }
+    if (registered) return () => undefined;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let offered = false;
     const check = () => {
@@ -310,7 +278,7 @@ export function createPushOptIn(deps: PushOptInDeps) {
 
   /** After "Delete my data": stop this device from re-registering until the user turns push back on. */
   async function markDataDeleted(): Promise<void> {
-    const { optedIn: _choice, turnOn: _pending, ...state } = await readState();
+    const { optedIn: _choice, ...state } = await readState();
     await deps.storage().setItem(key, JSON.stringify({ ...state, dataDeleted: true }));
     deps.onSwitch(false);
   }
