@@ -180,7 +180,8 @@ export const Toast = memo(function Toast({
     let timer: ReturnType<typeof setTimeout> | undefined;
     setPresent(true);
     if (reduceMotion) opacity.setValue(1);
-    else { opacity.setValue(0); Animated.timing(opacity, { toValue: 1, duration: TOAST_FADE_IN_MS, useNativeDriver: NATIVE }).start(); }
+    // JS driver: a native fade started while the view mounts can be lost (seen with FavoriteToastHost), and this bar must be there.
+    else { opacity.setValue(0); Animated.timing(opacity, { toValue: 1, duration: TOAST_FADE_IN_MS, useNativeDriver: false }).start(); }
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(label); // Android reads the live region
     const hide = () => { if (alive) { setPresent(false); onHideRef.current?.(); } };
     timer = setTimeout(hide, TOAST_ACTION_HOLD_MS);

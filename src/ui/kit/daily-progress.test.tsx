@@ -152,6 +152,8 @@ describe('Toast with an action', () => {
     const view = renderWithTheme(toast()); await settle();
     view.rerenderWithTheme(toast()); await settle();
     expect(timing.mock.calls.map(([, config]) => config.toValue)).toEqual([1]);
+    act(() => { jest.advanceTimersByTime(1000); });
+    expect(screen.getByTestId('kit-toast')).toHaveStyle({ opacity: 1 });
   });
 
   it('is read out on iOS, which has no live regions', async () => {
