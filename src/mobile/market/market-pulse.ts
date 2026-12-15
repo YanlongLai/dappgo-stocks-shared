@@ -24,6 +24,8 @@ export interface MarketPulse {
   breadth: readonly number[];
   rising: readonly number[];
   fear: { values: readonly number[]; value: number; level: FearLevel; weekAgo: number; changedLevel: boolean };
+  /** The benchmark's 63-session high and 50-day average, as `known` of `keyLevels`; null in blocks that have none. */
+  levels: { high63: number | null; ma50: number | null } | null;
   direction: { label: MarketDirection; parts: Record<'trend' | 'breadth' | 'volatility', MarketDirection | null> } | null;
 }
 
@@ -68,6 +70,20 @@ function readDirection(v: unknown): MarketPulse['direction'] {
   return { label, parts: { trend: asDirection(parts?.trend), breadth: asDirection(parts?.breadth), volatility: asDirection(parts?.volatility) } };
 }
 
+/** Optional: a level is a price, or an object with the price in `value`. Anything else is left out on its own. */
+function readLevels(v: unknown): MarketPulse['levels'] {
+  const raw = record(v);
+  const price = (...names: string[]): number | null => {
+    for (const name of names) {
+      const at = raw?.[name];
+      const value = record(at)?.value ?? at;
+      if (isPrice(value)) return value;
+    }
+    return null;
+  };
+  const levels = { high63: price('high_63', 'high63', 'high_63d'), ma50: price('ma_50', 'ma50', 'ma_50d') };
+  return levels.high63 == null && levels.ma50 == null ? null : levels;
+}
 /**
  * The block, checked, or null (then the card is hidden): missing, another
  * schema version, or a main line that is broken or does not match `dates`.
@@ -101,6 +117,7 @@ export function readMarketPulse(raw: unknown): MarketPulse | null {
       weekAgo: isShare(fear.week_ago) ? fear.week_ago : scores[n - 1 - WEEK],
       changedLevel: fear.changed_level === true,
     },
+    levels: readLevels(block.levels),
     direction: readDirection(block.direction),
   };
 }

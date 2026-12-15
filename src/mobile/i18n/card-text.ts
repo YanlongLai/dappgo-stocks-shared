@@ -42,9 +42,15 @@ export const DEFAULT_CARD_FORMAT: CardFormat = {
   },
 };
 
+/** "2.0", "1.4": with the decimal sign of the app's own number format. */
+function oneDecimal(value: number, format: CardFormat): string {
+  const text = format.number(value, 1);
+  return Number.isInteger(Math.round(value * 10) / 10) ? `${text}${format.number(0.5, 1).replace(/\d/g, '') || '.'}0` : text;
+}
+
 /**
  * A rule's message as text. Numbers are formatted by the name of the param:
- * `pct` signed percent, `absPct` plain percent, `price` a price, `date` a
+ * `ratio` always one decimal ("2.0"), `pct` signed percent, `absPct` plain percent, `price` a price, `date` a
  * date; any other number has at most one decimal.
  */
 export function messageText(message: CardMessage, text: CardText, format: CardFormat = DEFAULT_CARD_FORMAT): string {
@@ -53,6 +59,7 @@ export function messageText(message: CardMessage, text: CardText, format: CardFo
   for (const [name, value] of Object.entries(message.params)) {
     if (typeof value === 'string') params[name] = name === 'date' ? format.date(value) : value;
     else if (name === 'pct' || name === 'absPct') params[name] = format.percent(value, name === 'pct');
+    else if (name === 'ratio') params[name] = oneDecimal(value, format);
     else if (name === 'price') params[name] = format.price(value);
     else params[name] = format.number(value, 1);
   }
@@ -62,6 +69,20 @@ export function messageText(message: CardMessage, text: CardText, format: CardFo
 /** A translator over a plain dictionary with `{name}` slots; an unknown key comes back as itself. */
 export function dictionaryText(dictionary: Readonly<Record<string, string>>): CardText {
   return (key, params) => (dictionary[key] ?? key).replace(/\{(\w+)\}/g, (slot, name: string) => params?.[name] ?? slot);
+}
+
+const CJK = /^[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uff00-\uff60]$/;
+const JOINER = '\u2060';
+
+/**
+ * Keeps the last `keep` characters of a Chinese or Japanese sentence on one line, so a wrapped sentence never
+ * ends with a single character alone. Invisible; other text comes back as it is.
+ */
+export function keepLineEnd(sentence: string, keep = 4): string {
+  const chars = [...sentence];
+  if (chars.length <= keep * 2) return sentence;
+  const tail = chars.slice(-keep);
+  return tail.every((c) => CJK.test(c)) ? chars.slice(0, -keep).join('') + tail.join(JOINER) : sentence;
 }
 
 /** Before the open, during the session, or a finished session. */

@@ -80,9 +80,13 @@ export function readPicks(data: Record<string, unknown> | null | undefined): Sto
   return items.length > 0 ? { sessionDate, items, more } : null;
 }
 
+/** From here the multiple itself says something; below it the move is just larger than on a usual day. */
+export const TELLING_MOVE_RATIO = 1.5;
+
 /** Why the stock is on the list, in numbers the block really has. */
 export function pickReason(pick: StockPick): CardMessage {
   if (pick.reason === 'move' && pick.moveRatio != null && pick.changePct) {
+    if (pick.moveRatio < TELLING_MOVE_RATIO) return { key: pick.changePct > 0 ? 'picks.reason.largerRise' : 'picks.reason.largerFall' };
     return { key: pick.changePct > 0 ? 'picks.reason.moveUp' : 'picks.reason.moveDown', params: { ratio: pick.moveRatio } };
   }
   if (pick.reason === 'volume' && pick.volumeRatio != null) return { key: 'picks.reason.volume', params: { ratio: pick.volumeRatio } };
@@ -102,5 +106,5 @@ export function pickPage(picks: StockPicks, page: number): StockPick[] {
 
 export const PICKS_KEYS = [
   'picks.title', 'picks.notAdvice', 'picks.add', 'picks.added', 'picks.addAll', 'picks.others', 'picks.undo', 'picks.addedOne', 'picks.addedMany',
-  'picks.reason.moveUp', 'picks.reason.moveDown', 'picks.reason.volume', 'picks.reason.largest', 'picks.reason.large',
+  'picks.reason.largerRise', 'picks.reason.largerFall', 'picks.reason.moveUp', 'picks.reason.moveDown', 'picks.reason.volume', 'picks.reason.largest', 'picks.reason.large',
 ] as const;

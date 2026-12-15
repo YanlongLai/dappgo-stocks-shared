@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { CardGlow } from './CardGlow';
 import { readableInk } from './contrast';
 import { FlipFaceContext } from './flip-context';
@@ -178,9 +178,10 @@ const useHintStyles = createThemedStyles(({ colors, readingScale: r }) => ({
 export const FlipHint = memo(function FlipHint({ label }: { label: string }) {
   const theme = useUITheme();
   const h = useHintStyles(theme);
+  const { fontScale } = useWindowDimensions();
   return (
     <View style={h.hint} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
-      {theme.icon({ name: 'sync-outline', size: 14, color: readableInk(theme.colors.accent, theme.colors.card) })}
+      {theme.icon({ name: 'sync-outline', size: Math.round(14 * Math.max(1, fontScale)), color: readableInk(theme.colors.accent, theme.colors.card) })}
       <Text style={h.text}>{label}</Text>
     </View>
   );

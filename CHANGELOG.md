@@ -27,6 +27,12 @@ Base components of the 2.1.0 redesign (`ui/kit`). Additive; nothing existing cha
   - `createAdMobConsent({ flow })`: ATT from the second open on; new `trackingStatus` `'deferred'` (ads load, non-personalized); failed UMP updates are retried.
   - `createPushOptIn({ mode: 'card' })`, `mobile/notifications/push-card`, `ui/kit` `NotificationCard`: inline card instead of the launch pre-prompt; `requestDirect` for an alert switch. Same stored state.
   - Apps must set `analytics_auto_collection_enabled: false` in `firebase.json`: build-time, not remotely switchable.
+- Round 2 of the cards:
+  - `FlipHint`: the icon grows with the text size of the phone.
+  - `MarketPulseCard`: the last four characters of a Chinese or Japanese headline stay on one line (`keepLineEnd` in `mobile/i18n/card-text`).
+  - `PicksCard` / `pickReason`: below 1.5 times the usual range the reason has no number (new keys `picks.reason.largerRise`, `picks.reason.largerFall`); a `ratio` always shows one decimal.
+  - `KeyLevels`: the small line says how far the price must move (new keys `keyLevels.move.up`, `.down`, `.none`) instead of a signed percentage.
+  - `readMarketPulse`: optional `levels` (`high_63`, `ma_50`) of the benchmark, for `keyLevels(..., { known })`.
 - `Toast`: optional `action` (a bar at the bottom for 5 s, e.g. undo), `bottom`, `onHide`. Without `action` unchanged.
 - `useRewardUnlock`: the rewarded unlock of `AiSummaryTile` as a hook, shared with `ConclusionCard`; the tile behaves as before. `SparkLine` `domain`, `sparkY`. `InfoCard rightIsIcon` keeps an icon beside the title at large text.
 - Kit gallery: the new components in every app's palette plus two large-text German panels; `index.html#base` shows only these, `#cards` the content cards, `#reward` / `#permission` an open sheet.

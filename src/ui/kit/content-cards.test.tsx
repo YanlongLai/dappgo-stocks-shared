@@ -157,7 +157,7 @@ describe('KeyLevels', () => {
   it('names each line with price and distance; a far one is not drawn', async () => {
     const view = renderWithTheme(<KeyLevels model={model(102, 97)} symbol="SPY" text={text} />); await settle();
     fireEvent(screen.getByTestId('key-levels-plot'), 'layout', { nativeEvent: { layout: { width: 300, height: 104 } } });
-    expect(screen.getByTestId('key-levels-high63').props.accessibilityLabel).toBe('近 63 天高點, $102.00, +2%. 站上就是近 3 個月新高');
+    expect(screen.getByTestId('key-levels-high63').props.accessibilityLabel).toBe('近 63 天高點, $102.00, 再漲 2% 才到. 站上就是近 3 個月新高');
     expect(screen.getByTestId('key-levels-line-ma50')).toBeTruthy();
     view.rerenderWithTheme(<KeyLevels model={model(130, 97)} symbol="SPY" text={text} />);
     expect(screen.queryByTestId('key-levels-high63')).toBeNull();
@@ -257,7 +257,7 @@ describe('PicksCard', () => {
 
   it('opens a stock and adds it as two separate buttons of at least 44', async () => {
     renderWithTheme(card()); await settle();
-    fireEvent.press(screen.getByRole('button', { name: 'A, +2%, 漲幅是平常波動的 1.4 倍' }));
+    fireEvent.press(screen.getByRole('button', { name: 'A, +2%, 漲幅比平常的一天大' }));
     expect(onOpen).toHaveBeenCalledWith('A');
     const add = screen.getByRole('button', { name: '把 A 加入自選' });
     expect(StyleSheet.flatten(add.props.style)).toMatchObject({ width: 44, height: 44 });

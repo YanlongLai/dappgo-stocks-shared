@@ -69,10 +69,17 @@ export const KEY_LEVEL_KEYS = [
   'keyLevels.name.high63', 'keyLevels.name.ma50',
   'keyLevels.high63.below', 'keyLevels.high63.at', 'keyLevels.high63.above',
   'keyLevels.ma50.below', 'keyLevels.ma50.at', 'keyLevels.ma50.above',
+  'keyLevels.move.up', 'keyLevels.move.down', 'keyLevels.move.none',
   'keyLevels.summary.between', 'keyLevels.summary.above_both', 'keyLevels.summary.below_both',
 ] as const;
 
 /** What crossing the level would mean, e.g. 「站上就是近 3 個月新高」. */
 export function keyLevelMessage(level: KeyLevel): CardMessage {
   return { key: `keyLevels.${level.kind}.${level.price}` };
+}
+
+/** How far the price must move to get there, e.g. 「再漲 12.1% 才到」. */
+export function keyLevelMove({ price, distancePct }: KeyLevel): CardMessage {
+  if (price === 'at') return { key: 'keyLevels.move.none' };
+  return { key: price === 'below' ? 'keyLevels.move.up' : 'keyLevels.move.down', params: { absPct: Math.abs(distancePct) } };
 }

@@ -65,6 +65,12 @@ describe('readMarketPulse', () => {
   });
 });
 
+it('reads the benchmark levels when the block has them, and never fails on them', () => {
+  const levels = (v: unknown) => readMarketPulse(block((b) => { b.levels = v; }))!.levels;
+  expect(levels({ high_63: 660.1, ma_50: 640.5 })).toEqual({ high63: 660.1, ma50: 640.5 });
+  expect(levels({ high_63: { value: 660.1, date: '2026-12-01' }, ma_50: null })).toEqual({ high63: 660.1, ma50: null });
+  for (const bad of [undefined, null, [], 'x', {}, { high_63: -1, ma_50: '640' }]) expect(levels(bad)).toBeNull();
+});
 describe('marketPulseModel', () => {
   it('describes the rising market', () => {
     const model = modelOf();
