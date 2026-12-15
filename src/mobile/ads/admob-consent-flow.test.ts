@@ -165,6 +165,19 @@ describe.each(['ios', 'android'])('%s', (os) => {
 describe('ATT', () => {
   beforeEach(() => { mockRn.Platform.OS = 'ios'; });
 
+  it.each([
+    ['allowed outside the region: personalized', ELSEWHERE, 'granted', null, false],
+    ['refused outside the region: not personalized', ELSEWHERE, 'denied', null, true],
+    ['allowed, but the form refused personalization: not personalized', ANSWERED, 'granted', { storeAndAccessInformationOnDevice: true, createAPersonalisedAdsProfile: false, selectPersonalisedAds: false }, true],
+    ['allowed, but UMP reports no status: not personalized', { ...ELSEWHERE, status: undefined }, 'granted', null, true],
+  ])('%s', async (_, ump, att, purposes, npa) => {
+    update.mockResolvedValue(ump); choices.mockResolvedValue(purposes ?? {});
+    Object.assign(mockAtt, { status: att, canAskAgain: false });
+    const app = await open();
+    expect(app.canLoad()).toBe(true);
+    expect(app.npa()).toEqual({ requestNonPersonalizedAdsOnly: npa });
+  });
+
   it('second open: asked once; before it non-personalized ads, after it the answer', async () => {
     update.mockResolvedValue(ANSWERED);
     const first = await open();
