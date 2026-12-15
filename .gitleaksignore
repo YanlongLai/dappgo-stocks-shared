@@ -1,2 +1,4 @@
 # A storage entry name in a test ("dappgo.dailyStreak.daily3"), not a credential.
 d7420c97c9a8ea70368a8a0e4edb75f1b80f052c:src/mobile/guide/daily-streak.test.ts:generic-api-key:56
+# The name of a storage entry ("dappgo-consent-record-v1"), not a credential.
+daa8cc362c13b0278b894af097698dc03c8a0a4c:src/mobile/consent/collection-consent.ts:generic-api-key:18

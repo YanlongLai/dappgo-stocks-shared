@@ -2,7 +2,7 @@ const appState: ((state: string) => void)[] = [];
 jest.mock('react-native', () => ({ Platform: { OS: 'ios' }, AppState: { currentState: 'active', addEventListener: (_: string, l: (s: string) => void) => { appState.push(l); return { remove() {} }; } } }));
 import { ANALYTICS_CONSENT_KEY, createAnalyticsConsent } from '../ads/analytics-consent';
 import { DENIED_AD_CONSENT } from '../ads/consent';
-import { CONSENT_RECORD_KEY, CRASH_REPORT_CONSENT_KEY, createCollectionConsent } from './collection-consent';
+import { CONSENT_RECORD_ENTRY, CRASH_REPORT_CONSENT_KEY, createCollectionConsent } from './collection-consent';
 import { decideCollection, nextConsentRecord, NO_CONSENT_RECORD, parseConsentRecord } from './collection-rules';
 
 const flush = async () => { for (let n = 0; n < 80; n++) await Promise.resolve(); };
@@ -127,7 +127,7 @@ describe('start-up', () => {
     c.noteUmp(EU_OWED); c.noteUmp(EU_YES);
     await c.start(); await flush();
     expect(d.native.analytics).toBe(true);
-    expect(JSON.parse(d.storage.data.get(CONSENT_RECORD_KEY)!)).toMatchObject({ region: 'required', answer: 'allowed' });
+    expect(JSON.parse(d.storage.data.get(CONSENT_RECORD_ENTRY)!)).toMatchObject({ region: 'required', answer: 'allowed' });
   });
 
   it('a missing SDK is harmless', async () => {
@@ -299,7 +299,7 @@ describe('races and failures', () => {
   it('an answer that cannot be stored does not leave the older one behind', async () => {
     const d = device(); const c = d.launch();
     await c.start(); c.noteUmp(EU_YES); await flush();
-    d.storage.failWrite.add(CONSENT_RECORD_KEY);
+    d.storage.failWrite.add(CONSENT_RECORD_ENTRY);
     c.noteUmp(EU_NO); await flush();
     await d.launch().start(); await flush();
     expect(d.native.analytics).toBe(false);

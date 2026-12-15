@@ -15,7 +15,7 @@ import {
 import { createAnalyticsApplier, createCrashApplier, type AnalyticsCollector, type CrashCollector } from './native-collection';
 import { scrubError, scrubScreen, scrubUncaughtErrors } from './scrub-error';
 
-export const CONSENT_RECORD_KEY = 'dappgo-consent-record-v1';
+export const CONSENT_RECORD_ENTRY = 'dappgo-consent-record-v1';
 export const CRASH_REPORT_CONSENT_KEY = 'dappgo-crash-report-consent-v1';
 
 export type CollectionConsentDeps = {
@@ -105,7 +105,7 @@ export function createCollectionConsent(deps: CollectionConsentDeps) {
       try { return await deps.storage.getItem(key); } catch { return undefined; }
     };
     const [storedRecord, storedCrash, storedAnalytics] = await Promise.all([
-      read(CONSENT_RECORD_KEY), read(CRASH_REPORT_CONSENT_KEY), read(ANALYTICS_CONSENT_KEY),
+      read(CONSENT_RECORD_ENTRY), read(CRASH_REPORT_CONSENT_KEY), read(ANALYTICS_CONSENT_KEY),
     ]);
     record = parseConsentRecord(storedRecord ?? null) ?? NO_CONSENT_RECORD;
     const analyticsOn = deps.analyticsSwitch.getAnalyticsConsent();
@@ -124,7 +124,7 @@ export function createCollectionConsent(deps: CollectionConsentDeps) {
     } // Unreadable storage: off for this run, nothing is written, the stored choice survives.
     hydrated = true;
     for (const ump of earlyUmp) record = nextConsentRecord(record, ump);
-    if (earlyUmp.length) void write(CONSENT_RECORD_KEY, JSON.stringify(record));
+    if (earlyUmp.length) void write(CONSENT_RECORD_ENTRY, JSON.stringify(record));
     earlyUmp = [];
     if (save) void saveCrash();
   }
@@ -150,7 +150,7 @@ export function createCollectionConsent(deps: CollectionConsentDeps) {
     const next = nextConsentRecord(record, ump);
     if (JSON.stringify(next) !== JSON.stringify(record)) {
       record = next;
-      void write(CONSENT_RECORD_KEY, JSON.stringify(record));
+      void write(CONSENT_RECORD_ENTRY, JSON.stringify(record));
     }
     apply();
   }
@@ -170,7 +170,7 @@ export function createCollectionConsent(deps: CollectionConsentDeps) {
     // Outside the region this is the explicit yes that ends an earlier refusal, for this switch only.
     if (on && record.region === 'not-required' && record.refused[kind]) {
       record = { ...record, refused: { ...record.refused, [kind]: false } };
-      void write(CONSENT_RECORD_KEY, JSON.stringify(record));
+      void write(CONSENT_RECORD_ENTRY, JSON.stringify(record));
     }
     if (kind === 'analytics') await deps.analyticsSwitch.setAnalyticsConsent(on);
     else { crashOn = on; apply(); await saveCrash(); }
