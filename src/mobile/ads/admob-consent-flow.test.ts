@@ -105,6 +105,32 @@ describe.each(['ios', 'android'])('%s', (os) => {
     expect(app.canLoad()).toBe(true);
   });
 
+  it.each([true, false])('started without network: ads come back in the same process, by timer or on return (flow %s)', async (flow) => {
+    mockAtt.status = 'granted';
+    for (const reconnect of [() => jest.advanceTimersByTimeAsync(30_000), async () => { state('background'); state('active'); }]) {
+      update.mockReset().mockRejectedValue(new Error('offline'));
+      const app = await open({ flow });
+      expect(app.canLoad()).toBe(false);
+      const changed = jest.fn(); app.ads.subscribeAdConsent(changed);
+      update.mockResolvedValue(ELSEWHERE);
+      await reconnect(); await flush();
+      expect(app.canLoad()).toBe(true);
+      expect(changed).toHaveBeenCalled(); // what wakes the banners and full-screen ads
+      expect(await app.ads.initializeAdMob()).toBe(true);
+    }
+  });
+
+  it.each([true, false])('started without network: the stored answer allows ads meanwhile, no form (flow %s)', async (flow) => {
+    mockAtt.status = 'granted';
+    update.mockRejectedValue(new Error('offline')); info.mockResolvedValue(ANSWERED);
+    const app = await open({ flow });
+    expect(app.canLoad()).toBe(true);
+    expect(form).not.toHaveBeenCalled();
+    choices.mockResolvedValue({});
+    info.mockResolvedValue({ ...ANSWERED, canRequestAds: false });
+    expect((await open({ flow })).canLoad()).toBe(false);
+  });
+
   it('gives up its timers after three failures; the next return to the app tries again', async () => {
     update.mockRejectedValue(new Error('offline'));
     await open({ entitled: false });

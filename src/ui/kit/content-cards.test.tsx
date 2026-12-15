@@ -1,4 +1,5 @@
 import React from 'react';
+import { resetRewardUnlocksForTests } from './useRewardUnlock';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { CONDITION_FLIP_KEYS, conditionFlipRows } from '../../mobile/signals/condition-flip';
@@ -62,7 +63,7 @@ describe('ConclusionCard', () => {
   const onRevealed = jest.fn();
   const onSubscribe = jest.fn();
   let ready = true;
-  beforeEach(() => { ready = true; [onOpen, onRevealed, onSubscribe].forEach((f) => f.mockClear()); request.mockReset().mockReturnValue(true); });
+  beforeEach(() => { resetRewardUnlocksForTests(); ready = true; [onOpen, onRevealed, onSubscribe].forEach((f) => f.mockClear()); request.mockReset().mockReturnValue(true); });
   const locked = { title: 'Why?', subtitle: '3 reasons', onOpen, lock: { reveal: { offersAd: () => ready, request, onRevealed }, contentKey: 'k', offer: { unlocks: 'reasons', duration: '30 s', until: 'all day' }, onSubscribe } };
   const card = (props: Partial<ConclusionCardProps> = {}) => <ConclusionCard {...({ kind: 'ai', title: 'Today', stamp: STAMP, headline: 'Calm', text, ...props } as ConclusionCardProps)} />;
 
@@ -107,6 +108,12 @@ describe('ConclusionCard', () => {
     expect(request.mock.calls[0][0]).toMatchObject({ optedIn: true });
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(onRevealed).toHaveBeenCalledTimes(1);
+    // The sheet promised it until the app closes: leaving the page and coming back keeps it open.
+    screen.unmount();
+    renderWithTheme(card({ analysis: locked })); await settle();
+    fireEvent.press(screen.getByTestId('conclusion-analysis'));
+    expect(onOpen).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenCalledTimes(1);
   });
 
   it('a cancelled ad opens nothing; closing the sheet asks for no ad', async () => {

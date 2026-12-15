@@ -32,6 +32,8 @@ Base components of the 2.1.0 redesign (`ui/kit`). Additive; nothing existing cha
   - `MarketPulseCard`: the last four characters of a Chinese or Japanese headline stay on one line (`keepLineEnd` in `mobile/i18n/card-text`).
   - `PicksCard` / `pickReason`: below 1.5 times the usual range the reason has no number (new keys `picks.reason.largerRise`, `picks.reason.largerFall`); a `ratio` always shows one decimal.
   - `KeyLevels`: the small line says how far the price must move (new keys `keyLevels.move.up`, `.down`, `.none`) instead of a signed percentage.
+  - Ads after a start without network: a failed consent update is tried again after 30 s, 2 min and 10 min and on every return to the app, with or without `flow`; meanwhile UMP's stored answer counts. `retryMs` moved from `flow` to the options.
+  - An opened AI summary (`AiSummaryTile`, `ConclusionCard`) stays unlocked until the app closes: a fold or a new page no longer asks for another ad.
   - `isSheetOpen()`: a `BottomSheet` is open, so a full-screen ad can wait.
   - `KeyLevels`: a stock with under 50 days of prices says so (`keyLevels.short`) instead of "too far away".
   - `ScreenHeader` / `CollapsibleHeader`: `align="start"` puts title and subtitle at the left edge.

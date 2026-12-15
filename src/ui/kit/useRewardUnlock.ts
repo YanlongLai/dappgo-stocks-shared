@@ -21,7 +21,14 @@ export const OFFER_RECHECK_TIMES = 30;
 
 export type RewardOfferTexts = Omit<SummaryRewardOffer, 'isCurrent' | 'optedIn'>;
 
+/** Content opened since the app started. The reward texts promise it until the app is closed, so a fold or a page change keeps it. */
+const unlocked = new Set<string>();
+const UNLOCKED_KEPT = 200;
+export function resetRewardUnlocksForTests(): void { unlocked.clear(); }
+
 export interface RewardUnlock {
+  /** This content was opened before in this run of the app: open it without asking. */
+  unlocked: boolean;
   /** An ad is ready: say so on the button before the tap. */
   offersAd: boolean;
   /**
@@ -48,7 +55,8 @@ export function useRewardUnlock({ reveal, contentKey, opened }: {
   const [offersAd, setOffersAd] = useState(false);
   const offersAdRef = useRef(false);
   offersAdRef.current = offersAd;
-  const active = reveal != null && !opened;
+  const known = unlocked.has(contentKey);
+  const active = reveal != null && !opened && !known;
 
   useEffect(() => {
     mounted.current = true;
@@ -72,11 +80,14 @@ export function useRewardUnlock({ reveal, contentKey, opened }: {
   const unlock = useCallback<RewardUnlock['unlock']>((offer, onAllowed, optedIn) => {
     const { reveal: source, contentKey: key } = latest.current;
     if (!source || pending.current || latest.current.opened) return;
+    if (unlocked.has(key)) { onAllowed(); return; }
     pending.current = true;
     const isCurrent = () => mounted.current && key === latest.current.contentKey && !latest.current.opened;
     const finish = (allowed: boolean) => {
       pending.current = false;
       if (!isCurrent() || !allowed) return;
+      if (unlocked.size >= UNLOCKED_KEPT) unlocked.delete(unlocked.values().next().value!);
+      unlocked.add(key);
       onAllowed();
       latest.current.reveal?.onRevealed?.();
     };
@@ -87,5 +98,5 @@ export function useRewardUnlock({ reveal, contentKey, opened }: {
     } catch { finish(true); }
   }, []);
 
-  return { offersAd, unlock };
+  return { unlocked: known, offersAd: offersAd && !known, unlock };
 }
