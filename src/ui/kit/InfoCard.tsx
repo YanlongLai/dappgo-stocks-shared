@@ -18,6 +18,8 @@ export type InfoCardProps = SectionHeaderIcon & {
   subtitle?: string;
   /** Right end of the title row: a 「先看」 tag, a FlipHint, a switch. Under the title at large text sizes. */
   right?: ReactNode;
+  /** `right` is only an icon or icon button: it stays beside the title at every text size. */
+  rightIsIcon?: boolean;
   /**
    * Importance on the page: 1 (the one card to read first) to 4 (default, no
    * glow). Only the top cards of a page get 1–3, never list rows. Inside a
@@ -111,10 +113,11 @@ function BackFill() {
  * The content card of the 2.1.0 pages: icon, small muted title, body. Pure
  * card colour; importance shows as a glow behind the card, never as a tint.
  */
-function InfoCardImpl({ title, subtitle, right, rank: ownRank = 4, glowColor, children, style, testID, kind, icon }: InfoCardProps) {
+function InfoCardImpl({ title, subtitle, right, rightIsIcon = false, rank: ownRank = 4, glowColor, children, style, testID, kind, icon }: InfoCardProps) {
   const theme = useUITheme();
   const s = useStyles(theme);
   const large = useLargeText();
+  const below = large && !rightIsIcon;
   const flip = useContext(FlipFaceContext);
   const inSection = useContext(SectionBodyContext);
   const rank = flip?.rank ?? ownRank;
@@ -136,9 +139,9 @@ function InfoCardImpl({ title, subtitle, right, rank: ownRank = 4, glowColor, ch
               <Text style={s.title} accessibilityRole="header">{title}</Text>
               {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
             </View>
-            {right != null && !large ? <View style={s.right}>{right}</View> : null}
+            {right != null && !below ? <View style={s.right}>{right}</View> : null}
           </View>
-          {right != null && large ? <View style={s.rightBelow}>{right}</View> : null}
+          {right != null && below ? <View style={s.rightBelow}>{right}</View> : null}
         </View>
         {/* Cards and flip cards inside the body follow their own rules again. */}
         <FlipFaceContext.Provider value={null}>

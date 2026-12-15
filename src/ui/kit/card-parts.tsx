@@ -22,11 +22,18 @@ export function doneColor(isDark: boolean): string {
   return isDark ? DONE.dark : DONE.light;
 }
 
+/** The accent as a fill with text on it. White on an accent just short of 4.5:1 (the dark indigo) gets a slightly deeper fill. */
+export function accentFill(accent: string): { fill: string; label: string } {
+  const label = readableOn(accent);
+  return { fill: readableInk(accent, label), label };
+}
+
 export const usePartStyles = createThemedStyles((theme) => {
   const { colors, readingScale: r } = theme;
+  const button = accentFill(colors.accent);
   return {
-    tag: { borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: colors.accent },
-    tagText: { fontSize: scaleSize(11, r), fontWeight: '700', color: readableOn(colors.accent) },
+    tag: { borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: button.fill },
+    tagText: { fontSize: scaleSize(11, r), fontWeight: '700', color: button.label },
     headline: { fontSize: scaleSize(19, r), lineHeight: scaleSize(27, r), fontWeight: '700', color: colors.textHeading },
     headlineLink: { minHeight: MIN_TOUCH, justifyContent: 'center', marginVertical: -6 },
     underline: { textDecorationLine: 'underline', textDecorationColor: colors.accent },
@@ -40,9 +47,9 @@ export const usePartStyles = createThemedStyles((theme) => {
     lineText: { flex: 1, minWidth: 0 },
     primary: {
       minHeight: 48, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', gap: 6,
-      alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent,
+      alignItems: 'center', justifyContent: 'center', backgroundColor: button.fill,
     },
-    primaryText: { flexShrink: 1, fontSize: scaleSize(15, r), fontWeight: '700', textAlign: 'center', color: readableOn(colors.accent) },
+    primaryText: { flexShrink: 1, fontSize: scaleSize(15, r), fontWeight: '700', textAlign: 'center', color: button.label },
     quiet: { minHeight: MIN_TOUCH, paddingHorizontal: 12, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
     quietText: { fontSize: scaleSize(14, r), fontWeight: '600', textAlign: 'center', color: readableInk(colors.accent, colors.card) },
     pressed: { opacity: 0.6 },
