@@ -43,7 +43,7 @@ export function startStartupAppOpenController(deps: FullscreenDependencies): Ful
   const inWindow = () => !stopped && !settled && !admitted &&
     Number.isFinite(deps.now()) && deps.now() >= startedAt && deps.now() < deadline;
   const release = () => {
-    if (token) deps.admission.release(token);
+    if (token) deps.admission.release(token, deps.now());
     token = null;
   };
   const terminate = (event: 'closed' | 'error', entry: Entry) => {

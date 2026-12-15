@@ -100,7 +100,7 @@ export function startFullscreenController(deps: FullscreenDependencies): Fullscr
     current = null;
   };
   const release = (owned: AdmissionToken | null) => {
-    if (owned) deps.admission.release(owned);
+    if (owned) deps.admission.release(owned, deps.now());
     if (token === owned) token = null;
   };
   const cancelRetry = () => {

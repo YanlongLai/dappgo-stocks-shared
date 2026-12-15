@@ -1,6 +1,6 @@
 export type FullscreenFormat = 'app_open' | 'interstitial' | 'rewarded';
 export type FullscreenTrigger = 'automatic' | 'rewarded_opt_in' | 'app_open_startup';
-/** Minimum gap between automatic full-screen ads (App Open, interstitial). Owner decision 2026-11-20. */
+/** Minimum gap between automatic full-screen ads (App Open, interstitial), from close to open. Owner decision 2026-11-20. */
 export const FULLSCREEN_COOLDOWN_MS = 3 * 60 * 1000;
 export type AdmissionToken = { readonly id: symbol; readonly format: FullscreenFormat };
 export type AdmissionInput = { now: number; foreground: boolean; canRequestAds: boolean; safeBoundary: boolean; trigger?: FullscreenTrigger; startupTicket?: symbol };
@@ -70,9 +70,15 @@ export class FullscreenAdmission {
     return this.lastExposure;
   }
 
-  release(token: AdmissionToken): boolean {
+  /**
+   * With `now`, the gap to the next automatic ad counts from the moment a shown ad is gone. Closing an ad brings the app
+   * back to the front on Android, which is where an app-open ad may show: an ad left open longer than the gap was
+   * otherwise followed by another one at once.
+   */
+  release(token: AdmissionToken, now?: number): boolean {
     if (this.owner !== token) return false;
     this.owner = null;
+    if (this.impressed && now !== undefined && Number.isFinite(now)) this.lastExposure = Math.max(this.lastExposure ?? 0, now);
     return true;
   }
 }
