@@ -210,7 +210,8 @@ export function createAdMobConsent(deps: AdMobConsentDeps) {
     });
     const trackingStatus = Platform.OS === 'ios' && info.canRequestAds
       ? await resolveTrackingAuthorization(flow && {
-        claim: () => flow.prompts.request('att'), release: () => flow.prompts.release('att'),
+        // The welcome guide may have opened while UMP was asked: not on top of it.
+        claim: async () => deps.canUseAppAds() && flow.prompts.request('att'), release: () => flow.prompts.release('att'),
       }) : 'pending';
     if (trackingStatus !== 'pending' || !info.canRequestAds) flow?.prompts.settle('att');
     const trackingAuthorized = trackingStatus === 'granted';

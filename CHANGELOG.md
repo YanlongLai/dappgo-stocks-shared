@@ -35,6 +35,7 @@ Base components of the 2.1.0 redesign (`ui/kit`). Additive; nothing existing cha
   - `KeyLevels`: the small line says how far the price must move (new keys `keyLevels.move.up`, `.down`, `.none`) instead of a signed percentage.
   - Ads after a start without network: a failed consent update is tried again after 30 s, 2 min and 10 min and on every return to the app, with or without `flow`; meanwhile UMP's stored answer counts. `retryMs` moved from `flow` to the options.
   - An opened AI summary (`AiSummaryTile`, `ConclusionCard`) stays unlocked until the app closes: a fold or a new page no longer asks for another ad.
+  - ATT is not asked on top of a screen that holds ads back (the welcome guide).
   - `PicksCard`: `title`.
   - `isSheetOpen()`: a `BottomSheet` is open, so a full-screen ad can wait.
   - `KeyLevels`: a stock with under 50 days of prices says so (`keyLevels.short`) instead of "too far away".

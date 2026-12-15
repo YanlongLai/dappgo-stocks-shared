@@ -21,7 +21,7 @@ function state(next: string) { mockRn.AppState.currentState = next; listeners.sl
 
 type App = { ads: AdMobConsent; prompts: PromptCoordinator; collection: any; canLoad: () => boolean; npa: () => unknown };
 /** A cold start. `entitled: false` is an ad-free user. */
-async function open({ entitled = true, flow = true } = {}): Promise<App> {
+async function open({ entitled = true, flow = true, appAds = () => true } = {}): Promise<App> {
   jest.resetModules(); listeners = []; mockRn.AppState.currentState = 'active';
   const storage = { getItem: async (k: string) => data.get(k) ?? null, setItem: async (k: string, v: string) => { data.set(k, v); }, removeItem: async (k: string) => { data.delete(k); } };
   const analytics = require('./analytics-consent').createAnalyticsConsent(storage);
@@ -32,7 +32,7 @@ async function open({ entitled = true, flow = true } = {}): Promise<App> {
   });
   const prompts: PromptCoordinator = require('../consent/prompt-coordinator').createPromptCoordinator({ storage });
   const ads: AdMobConsent = require('./admob-consent').createAdMobConsent({
-    canUseAppAds: () => true, canRequestAdsForEntitlement: () => entitled, analytics,
+    canUseAppAds: appAds, canRequestAdsForEntitlement: () => entitled, analytics,
     loadNativeAdsApi: () => ({ default: () => ({ initialize }), AdsConsent: { requestInfoUpdate: update, loadAndShowConsentFormIfRequired: form, showPrivacyOptionsForm: privacy, getUserChoices: choices, getConsentInfo: info } }),
     ...(flow ? { flow: { prompts, onUmp: collection.noteUmp } } : {}),
   });
@@ -219,6 +219,17 @@ describe('ATT', () => {
     const third = await open();
     expect(mockAttRequest).toHaveBeenCalledTimes(1);
     expect(third.prompts.canShow('tour')).toBe('yes');
+  });
+
+  it('not over the welcome guide that opened meanwhile; the next open asks', async () => {
+    await open();
+    let held = false;
+    update.mockImplementation(async () => { held = true; return ELSEWHERE; });
+    await open({ appAds: () => !held });
+    expect(mockAttRequest).not.toHaveBeenCalled();
+    update.mockReset().mockResolvedValue(ELSEWHERE);
+    await open();
+    expect(mockAttRequest).toHaveBeenCalledTimes(1);
   });
 
   it('refused: ads stay non-personalized and it is not asked again', async () => {
