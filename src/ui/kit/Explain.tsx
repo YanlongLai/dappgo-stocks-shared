@@ -1,7 +1,8 @@
 import React, {
   createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { NotedModal } from './NotedModal';
 import {
   isCompleteEntry, type ExplainEvent, type GlossaryEntry, type HintStore,
 } from '../../mobile/guide/explain';
@@ -163,7 +164,7 @@ export const ExplainSheet = memo(function ExplainSheet({
   const s = useStyles(theme);
   const lines: Array<[string, string]> = [[labels.what, entry.what], [labels.how, entry.how], [labels.note, entry.note]];
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <NotedModal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={s.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={labels.close} testID="explain-backdrop" />
         <View style={s.sheet} accessibilityViewIsModal testID="explain-sheet">
@@ -179,7 +180,7 @@ export const ExplainSheet = memo(function ExplainSheet({
           </TouchableOpacity>
         </View>
       </View>
-    </Modal>
+    </NotedModal>
   );
 });
 

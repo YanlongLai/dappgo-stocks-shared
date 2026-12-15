@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { NotedModal } from '../kit/NotedModal';
 import { tapHaptic } from '../tiles/PressableCard';
 import { FavoriteToggle } from '../favorites/FavoriteToggle';
 
@@ -86,7 +87,7 @@ export function TodayAlerts({ rows, preview = 3, theme, labels, testID = 'today-
           </Pressable>
         ) : null}
       </View>
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+      <NotedModal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.scrim} onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel={labels.close} />
         <View style={[styles.sheet, { backgroundColor: theme.card, borderColor: theme.border }]} testID={`${testID}-sheet`}>
           <View style={[styles.grabber, { backgroundColor: theme.border }]} />
@@ -105,7 +106,7 @@ export function TodayAlerts({ rows, preview = 3, theme, labels, testID = 'today-
             ))}
           </ScrollView>
         </View>
-      </Modal>
+      </NotedModal>
     </View>
   );
 }

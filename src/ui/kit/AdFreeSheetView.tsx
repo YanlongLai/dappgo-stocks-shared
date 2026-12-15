@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { NotedModal } from './NotedModal';
 import { scaleSize } from './styles';
 import { useUITheme } from './theme';
 
@@ -59,7 +60,7 @@ export function AdFreeSheetView({ visible, mode, onClose, bottomInset = 0, succe
   );
 
   return (
-    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose} accessibilityViewIsModal>
+    <NotedModal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose} accessibilityViewIsModal>
       <Pressable testID="ad-free-sheet-backdrop" style={styles.backdrop} onPress={onClose} accessibilityLabel={t('adFree.close')}>
         <Pressable
           testID="ad-free-sheet"
@@ -69,7 +70,7 @@ export function AdFreeSheetView({ visible, mode, onClose, bottomInset = 0, succe
           {content}
         </Pressable>
       </Pressable>
-    </Modal>
+    </NotedModal>
   );
 }
 
