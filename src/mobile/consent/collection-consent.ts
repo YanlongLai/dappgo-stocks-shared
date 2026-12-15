@@ -34,6 +34,8 @@ export type CollectionState = Readonly<{
   collecting: boolean;
 }>;
 export type CollectionSnapshot = Readonly<{
+  /** The privacy form is answered (either way), or this region needs none. False while not known. */
+  answered: boolean;
   hydrated: boolean; region: ConsentRecord['region']; analytics: CollectionState; crash: CollectionState; saveError: boolean;
 }>;
 
@@ -57,6 +59,7 @@ export function createCollectionConsent(deps: CollectionConsentDeps) {
       return { on: decision === 'on', reason, collecting: decision === 'on' && collecting };
     };
     return {
+      answered: hydrated && (record.region === 'not-required' || (record.region === 'required' && record.answer !== 'none')),
       hydrated, region: record.region,
       analytics: state('analytics', deps.analyticsSwitch.getAnalyticsConsent(), analytics.collecting()),
       crash: state('crash', crashOn, crash.collecting()),

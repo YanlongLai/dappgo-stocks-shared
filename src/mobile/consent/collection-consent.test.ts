@@ -87,7 +87,7 @@ describe('start-up', () => {
     expect(d.native).toMatchObject({ analytics: false, crash: false });
     expect(d.calls).not.toContain('analytics:true');
     expect(d.calls).not.toContain('delete');
-    expect(c.getSnapshot()).toMatchObject({ region: 'unknown', analytics: { on: false, reason: 'waiting' } });
+    expect(c.getSnapshot()).toMatchObject({ answered: false, region: 'unknown', analytics: { on: false, reason: 'waiting' } });
     c.noteUmp(ELSEWHERE); await flush();
     expect(d.native).toMatchObject({ analytics: true, crash: true, purposes: { analytics_storage: true, ad_storage: false } });
     expect(c.getSnapshot()).toMatchObject({ analytics: { on: true, collecting: true }, crash: { on: true, collecting: true } });

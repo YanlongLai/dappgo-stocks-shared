@@ -58,12 +58,11 @@ export function createPushCard(deps: PushCardDeps) {
       show(false);
       try { return await deps.optIn.enable(); } catch { return 'failed'; }
     },
-    /** The user switched an alert on. 'open-settings': show the way to the OS settings. */
+    /** The user switched an alert on: call it also when the system already allows notifications. 'open-settings': show the way to the OS settings. */
     async enableForAlert(): Promise<DirectPushResult> {
       closed = true;
       show(false);
-      deps.prompts.noteUserPrompt('card');
-      return deps.optIn.requestDirect();
+      return deps.optIn.requestDirect(() => deps.prompts.noteUserPrompt('card'));
     },
   };
 }
