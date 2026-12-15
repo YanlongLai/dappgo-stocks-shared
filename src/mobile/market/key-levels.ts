@@ -55,7 +55,7 @@ export function keyLevels(
   const levels = ([['high63', known.high63 ?? high], ['ma50', known.ma50 ?? average]] as const).flatMap(([kind, value]): KeyLevel[] => {
     if (!usable(value)) return [];
     const distancePct = (value / price - 1) * 100;
-    if (Math.abs(distancePct) > MAX_LEVEL_DISTANCE_PCT) return [];
+    if (Math.abs(distancePct) > MAX_LEVEL_DISTANCE_PCT + 1e-9) return [];
     return [{ kind, value, distancePct, price: Math.abs(distancePct) < AT_PCT ? 'at' : distancePct > 0 ? 'below' : 'above' }];
   }).sort((a, b) => b.value - a.value);
   const sides = levels.map((l) => l.price);

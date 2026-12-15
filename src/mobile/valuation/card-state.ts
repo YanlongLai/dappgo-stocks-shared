@@ -88,7 +88,7 @@ export function valuationAnchorRows(anchors: readonly ValuationAnchor[] | null |
 }
 
 export const VALUATION_CARD_KEYS = [
-  'valuation.title', 'valuation.entryTitle', 'valuation.conclusion', 'valuation.now', 'valuation.meterA11y',
+  'valuation.title', 'valuation.entryTitle', 'valuation.conclusion', 'valuation.now', 'valuation.now.short', 'valuation.meterA11y',
   'valuation.zone.below', 'valuation.zone.within', 'valuation.zone.above', 'valuation.headline',
   'valuation.gap.above', 'valuation.gap.below', 'valuation.gap.at',
   'valuation.unavailable', 'valuation.unavailable.note', 'valuation.low.earnings', 'valuation.low.earnings.note', 'valuation.low.shares', 'valuation.low.shares.note',
