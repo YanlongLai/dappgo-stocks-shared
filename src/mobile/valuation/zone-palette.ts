@@ -39,6 +39,11 @@ export function priceBand(price: number, low: number, high: number): ValuationBa
   return 'within';
 }
 
+/** Middle of a band on the 2.1.0 meter (three equal parts), for a place known only as a word. */
+export function meterPositionOfBand(band: ValuationBand): number {
+  return band === 'below' ? 1 / 6 : band === 'above' ? 5 / 6 : 1 / 2;
+}
+
 export function valuationBandColor(band: ValuationBand, isDark: boolean): string {
   return VALUATION_BAND_COLORS[isDark ? 'dark' : 'light'][band];
 }
