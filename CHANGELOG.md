@@ -10,6 +10,9 @@ Base components of the 2.1.0 redesign (`ui/kit`). Additive; nothing existing cha
 - `useReduceMotionSetting()`: like `useReduceMotion()` but null until the setting is read. `readableInk(color, surface)` / `contrastRatio`: a colour moved only as far as 4.5:1 needs.
 - `mobile/valuation/zone-palette`: `VALUATION_METER_COLORS`.
 - Kit gallery: the new components in every app's palette plus two large-text German panels; `index.html#base` shows only these.
+## [Unreleased]
+
+- Remote feature switches (`mobile/features/feature-controller`, `mobile/features/feature-document`): `createRemoteFeatures({ url, version, features, getStorage, fetcher })` turns features on and off from one `features.json` per app, without a store release. Each key has a compiled default and optional inclusive `min_version` / `max_version`; values freeze for the session at their first read, and only `killSwitch` keys may turn off while the app runs. Reads are synchronous and work with `useSyncExternalStore`. See `src/mobile/features/README.md`. Nothing changes for an app until it creates the controller.
 
 ## 0.55.5
 
