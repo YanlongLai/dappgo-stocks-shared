@@ -23,6 +23,8 @@ export interface PicksCardProps {
   /** Opens the stock. */
   onOpen: (symbol: string) => void;
   text: CardText;
+  /** Instead of `picks.title`, where the list is not the user's first one. */
+  title?: string;
   format?: CardFormat;
   rank?: CardRank;
   style?: StyleProp<ViewStyle>;
@@ -57,7 +59,7 @@ const useStyles = createThemedStyles(({ colors, isDark, readingScale: r }) => {
  * whatever is added.
  */
 export const PicksCard = memo(function PicksCard({
-  picks, addedSymbols, onAdd, onUndo, onOpen, text, format = DEFAULT_CARD_FORMAT, rank = 3, style, testID = 'picks',
+  picks, addedSymbols, onAdd, onUndo, onOpen, text, title, format = DEFAULT_CARD_FORMAT, rank = 3, style, testID = 'picks',
 }: PicksCardProps) {
   const theme = useUITheme();
   const s = useStyles(theme);
@@ -112,7 +114,7 @@ export const PicksCard = memo(function PicksCard({
 
   return (
     <InfoCard
-      kind="myStocks" title={text('picks.title')} rank={rank} style={style} testID={testID}
+      kind="myStocks" title={title ?? text('picks.title')} rank={rank} style={style} testID={testID}
       subtitle={messageText(stampMessage({ date: sessionDate, state: 'closed' }), text, format)}
     >
       {shown.map(row)}

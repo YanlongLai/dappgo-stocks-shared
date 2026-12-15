@@ -266,6 +266,11 @@ describe('PicksCard', () => {
   beforeEach(() => [onAdd, onUndo, onOpen].forEach((f) => f.mockClear()));
   const card = (added: string[] = [], undo = true) => <PicksCard picks={picks} addedSymbols={new Set(added)} onAdd={onAdd} onUndo={undo ? onUndo : undefined} onOpen={onOpen} text={text} />;
 
+  it('takes another title', () => {
+    renderWithTheme(<PicksCard picks={picks} addedSymbols={new Set()} onAdd={onAdd} onOpen={onOpen} text={text} title="More" />);
+    expect(screen.getByText('More')).toBeTruthy();
+  });
+
   it('opens a stock and adds it as two separate buttons of at least 44', async () => {
     renderWithTheme(card()); await settle();
     fireEvent.press(screen.getByRole('button', { name: 'A, +2%, 漲幅比平常的一天大' }));
