@@ -213,3 +213,4 @@ export {
   type CardFormat, type CardMessage, type CardText, type DataStamp, type DataState,
 } from '../../mobile/i18n/card-text';
 export { headlineParts, type HeadlinePart, type HeadlineTone } from '../../mobile/market/headline';
+export { resetRewardUnlocksForTests } from './useRewardUnlock';
