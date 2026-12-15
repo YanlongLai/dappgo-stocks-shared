@@ -10,10 +10,18 @@ type TrackingApi = {
 };
 let prompt: Promise<Permission | null> | null = null;
 let promptAttempted = false;
-export type TrackingAuthorization = 'pending' | 'granted' | 'denied' | 'unavailable-or-error';
+export type TrackingAuthorization = 'pending' | 'deferred' | 'granted' | 'denied' | 'unavailable-or-error';
+
+/** Decides when the system may ask (the prompt coordinator). Without it: at the first call, as before. */
+export type TrackingPromptGate = {
+  /** True takes the open's prompt slot; false defers the question to a later open. */
+  claim: () => Promise<boolean>;
+  /** Claimed, but the app left the foreground before the question could appear. */
+  release: () => void;
+};
 
 /** Never read IDFA. Unsupported/error states are not iOS tracking permission. */
-export async function resolveTrackingAuthorization(): Promise<TrackingAuthorization> {
+export async function resolveTrackingAuthorization(gate?: TrackingPromptGate): Promise<TrackingAuthorization> {
   const iosVersion = Number.parseFloat(String(Platform.Version));
   if (Platform.OS !== 'ios' || !(iosVersion >= 14.5)) return 'unavailable-or-error';
   if (AppState.currentState !== 'active') return 'pending';
@@ -23,6 +31,10 @@ export async function resolveTrackingAuthorization(): Promise<TrackingAuthorizat
     let permission = await api.getTrackingPermissionsAsync();
     if (AppState.currentState !== 'active') return 'pending';
     if (permission.status === 'undetermined' && permission.canAskAgain === true) {
+      if (gate && !prompt && !promptAttempted) {
+        if (!(await gate.claim())) return AppState.currentState === 'active' ? 'deferred' : 'pending';
+        if (AppState.currentState !== 'active') { gate.release(); return 'pending'; }
+      }
       if (!prompt && !promptAttempted) {
         promptAttempted = true;
         // Share only the system prompt, not foreground reads from older generations.
@@ -40,7 +52,8 @@ export async function resolveTrackingAuthorization(): Promise<TrackingAuthorizat
     const status = String(permission.status);
     if (status === 'granted') return 'granted';
     if (status === 'denied' || status === 'restricted') return 'denied';
-    return status === 'undetermined' ? 'pending' : 'unavailable-or-error';
+    // Asked in this run without an answer: with a gate, ads go on without personalization.
+    return status === 'undetermined' ? (gate ? 'deferred' : 'pending') : 'unavailable-or-error';
   } catch {
     return 'unavailable-or-error';
   }
