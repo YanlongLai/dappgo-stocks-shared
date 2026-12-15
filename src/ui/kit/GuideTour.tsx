@@ -337,6 +337,9 @@ export function GuideProvider({
 
   const onScreen = useCallback((box: LayoutRectangle | null | undefined): box is LayoutRectangle =>
     box != null && box.y + box.height > 0 && box.y < winH, [winH]);
+  /** Enough of the block to point at: all of it, or a third of the screen. One that only peeks in is scrolled to first. */
+  const wellOnScreen = useCallback((box: LayoutRectangle | null): boolean =>
+    box != null && Math.min(box.y + box.height, winH) - Math.max(box.y, 0) >= Math.min(box.height, winH / 3), [winH]);
 
   // Show the first step at or after `from` whose block is (or can be brought) on screen.
   const show = useCallback(async (from: number, remeasure = false) => {
@@ -348,7 +351,7 @@ export function GuideProvider({
       const target = current.steps[i].target;
       let box = await settleBox(target, token);
       if (box === undefined || !live()) return; // skipped or replaced meanwhile
-      if (!onScreen(box) && current.scrollIntoView) {
+      if (!wellOnScreen(box) && current.scrollIntoView) {
         const scroll = current.scrollIntoView;
         await within(scrollTimeoutMs, () => scroll(target));
         if (!live()) return;
@@ -367,7 +370,7 @@ export function GuideProvider({
       }
     }
     finish(shownAny.current ? 'completed' : 'unavailable', current.steps.length - 1);
-  }, [finish, onScreen, scrollTimeoutMs, settleBox]);
+  }, [finish, onScreen, wellOnScreen, scrollTimeoutMs, settleBox]);
 
   const start = useCallback((next: GuideTourRun) => {
     if (runRef.current || next.steps.length === 0) return false;

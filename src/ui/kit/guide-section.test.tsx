@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Dimensions, StyleSheet, Text, View } from 'react-native';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import type { GuideEvent } from '../../mobile/guide/guide-state';
 import {
@@ -234,6 +234,21 @@ describe('GuideProvider measuring', () => {
     expect(scrollIntoView).toHaveBeenCalledWith('later');
     expect(hole().top).toBe(240 - 6);
     expect(events.map((e) => e.type)).toEqual(['guide_started', 'guide_step', 'guide_step']);
+  });
+
+  it('scrolls to a block that only peeks in at the bottom, and shows it where it is when it cannot be scrolled', async () => {
+    const { height } = Dimensions.get('window');
+    for (const moves of [true, false]) {
+      let scrolled = false;
+      const measure = jest.fn(async (node) => (idOf(node) === 'later' ? { x: 0, y: scrolled && moves ? 200 : height - 10, width: 300, height: 400 } : null));
+      const scrollIntoView = jest.fn(async () => { scrolled = true; });
+      const view = renderWithTheme(<GuideProvider measure={measure as never} settle={NOW}><Screen run={{ guide: 'g', steps: [{ target: 'later', text: 'peeking' }], labels, scrollIntoView }} /></GuideProvider>);
+      await act(async () => { fireEvent.press(screen.getByText('start')); });
+      await waitFor(() => expect(screen.getByText('peeking')).toBeTruthy());
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(hole().top).toBe((moves ? 200 : height - 10) - 6);
+      view.unmount();
+    }
   });
 
   it('still skips a block that stays off screen after scrollIntoView, and reports the run', async () => {
