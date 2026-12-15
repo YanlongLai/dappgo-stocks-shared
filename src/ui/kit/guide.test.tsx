@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Platform, Text } from 'react-native';
+import { Modal, Platform, StatusBar, StyleSheet, Text } from 'react-native';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import type { GuideEvent } from '../../mobile/guide/guide-state';
 import { GuideProvider, GuideTarget, SECTION_ICONS, WelcomePager, dimPath, tourLayout, useGuideTour, type GuideTourRun } from './index';
@@ -282,6 +282,21 @@ describe('GuideTour hosting (no stacked native presentations)', () => {
     expect(modalsAtStep1).toHaveLength(1);
     expect(modalsAtStep2).toHaveLength(1);
     expect(modalsAtStep2[0]).toBe(modalsAtStep1[0]);
+  });
+
+  it('Android: the highlight allows for the status bar, which the Modal starts under and the measured place does not', async () => {
+    const topOn = async (os: typeof Platform.OS) => {
+      setOS(os);
+      const view = renderTour({ guide: 'dashboard', steps, labels: tourLabels });
+      await act(async () => { fireEvent.press(screen.getByText('start')); });
+      const { top } = StyleSheet.flatten(screen.getByTestId('guide-tour-hole').props.style);
+      view.unmount();
+      return top as number;
+    };
+    const height = jest.replaceProperty(StatusBar, 'currentHeight', 24);
+    const ios = await topOn('ios');
+    expect(await topOn('android')).toBe(ios + 24);
+    height.restore();
   });
 });
 
