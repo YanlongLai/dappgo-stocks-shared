@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { NotedModal } from './NotedModal';
 import { Chip } from './Chip';
 import { scaleSize } from './styles';
 import { useUITheme } from './theme';
@@ -75,7 +76,7 @@ export function ThresholdAlertSheet({ visible, labels, initialThreshold, tablet 
 
   const makeRoom = useKeyboardRoom();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
+    <NotedModal visible={visible} transparent animationType="slide" onRequestClose={close}>
       {/* Android too: edge to edge, the keyboard no longer makes the window smaller and covered the price field. */}
       <KeyboardAvoidingView style={[styles.overlay, tablet && styles.overlayTablet]} behavior="padding" enabled={makeRoom}>
         <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={close} accessibilityLabel={labels.cancel} />
@@ -114,7 +115,7 @@ export function ThresholdAlertSheet({ visible, labels, initialThreshold, tablet 
           </View>
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </NotedModal>
   );
 }
 

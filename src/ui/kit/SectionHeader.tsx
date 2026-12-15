@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { NotedModal } from './NotedModal';
 import { InfoButton, useExplainEntry } from './Explain';
 import { sectionIcon, type SectionKind } from './section-icons';
 import { cardShadow, eyebrowText, SECTION_HEADER_GAP, type ShadowPlatform } from './styles';
@@ -189,7 +190,7 @@ function SectionHeaderImpl({
       </View>
       {subtitle != null ? <Text style={s.subtitle}>{subtitle}</Text> : null}
       {help != null && !explained ? (
-        <Modal visible={helpOpen} transparent animationType="fade" onRequestClose={closeHelp} statusBarTranslucent>
+        <NotedModal visible={helpOpen} transparent animationType="fade" onRequestClose={closeHelp} statusBarTranslucent>
           <View style={s.backdrop}>
             <Pressable style={StyleSheet.absoluteFill} onPress={closeHelp} accessibilityRole="button" accessibilityLabel={close} />
             <View style={s.modalCard} accessibilityViewIsModal testID="section-help-modal-card">
@@ -200,7 +201,7 @@ function SectionHeaderImpl({
               </TouchableOpacity>
             </View>
           </View>
-        </Modal>
+        </NotedModal>
       ) : null}
     </View>
   );

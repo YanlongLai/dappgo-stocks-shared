@@ -18,7 +18,8 @@
  * outside a SettingsScreen fall back to a neutral theme.
  */
 import React, { Children, createContext, isValidElement, useContext, useState, type ReactElement, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions, type TextStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions, type TextStyle } from 'react-native';
+import { NotedModal } from '../kit/NotedModal';
 import { languageChoices } from '../../mobile/i18n/language-names';
 import { LOCALE_LABELS, type Locale } from '../../mobile/i18n/locale';
 import {
@@ -244,7 +245,7 @@ export function ChoiceSheet({ visible, title, options, selected, onSelect, onClo
 }) {
   const theme = useSettingsTheme();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <NotedModal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} />
       <View style={[styles.sheet, { backgroundColor: theme.card, borderColor: theme.border }]} testID={testID}>
         <View style={[styles.grabber, { backgroundColor: theme.border }]} />
@@ -279,7 +280,7 @@ export function ChoiceSheet({ visible, title, options, selected, onSelect, onClo
           })}
         </ScrollView>
       </View>
-    </Modal>
+    </NotedModal>
   );
 }
 

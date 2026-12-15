@@ -205,7 +205,7 @@ export {
   type RewardSheetProps, type RewardOfferContent, type PermissionSheetProps, type NotificationCardProps, type NotificationExample, type SheetFact,
 } from './Sheets';
 export { BottomSheet, useAfterClose, type BottomSheetProps } from './BottomSheet';
-export { isSheetOpen } from './sheet-activity';
+export { isSheetOpen, subscribeSheetOpen } from './sheet-activity';
 export { CardTag, CardHeadline, CardButton, QuietButton } from './card-parts';
 export { useRewardUnlock, type RewardUnlock, type RewardOfferTexts } from './useRewardUnlock';
 export {

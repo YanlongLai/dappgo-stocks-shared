@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextStyle } from 'react-native';
+import { NotedModal } from '../kit/NotedModal';
 import { tapHaptic } from '../tiles/PressableCard';
 
 export interface IndustryGroup {
@@ -106,7 +107,7 @@ export function IndustrySheet({ visible, groups, onPick, onClose, theme, labels,
   }, [groups, q]);
   const close = () => { setQ(''); onClose(); };
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close} testID={testID}>
+    <NotedModal visible={visible} transparent animationType="slide" onRequestClose={close} testID={testID}>
       <Pressable style={styles.scrim} onPress={close} accessibilityRole="button" accessibilityLabel={labels.close} testID={`${testID}-scrim`} />
       <View style={[styles.sheet, { backgroundColor: theme.card, borderColor: theme.border }]}>
         <View style={[styles.grabber, { backgroundColor: theme.border }]} />
@@ -142,7 +143,7 @@ export function IndustrySheet({ visible, groups, onPick, onClose, theme, labels,
           ))}
         </ScrollView>
       </View>
-    </Modal>
+    </NotedModal>
   );
 }
 

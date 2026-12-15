@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { NotedModal } from './NotedModal';
 import { FavoriteToggle } from '../favorites/FavoriteToggle';
 import { tapHaptic } from '../tiles/PressableCard';
 import { TILE_RADIUS } from './styles';
@@ -98,7 +99,7 @@ export function HeaderActions({ favorite, items, moreLabel, moreIcon = 'ellipsis
         </View>
       ) : null}
 
-      <Modal
+      <NotedModal
         visible={menu !== null}
         transparent
         animationType="fade"
@@ -139,7 +140,7 @@ export function HeaderActions({ favorite, items, moreLabel, moreIcon = 'ellipsis
             </View>
           ) : null}
         </Pressable>
-      </Modal>
+      </NotedModal>
     </View>
   );
 }

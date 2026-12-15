@@ -2,6 +2,7 @@ import React from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { act, fireEvent } from '@testing-library/react-native';
 import { ThresholdAlertSheet, type ThresholdAlertSheetLabels } from './ThresholdAlertSheet';
+import { isSheetOpen } from './sheet-activity';
 import { renderWithTheme } from './testing';
 
 const labels: ThresholdAlertSheetLabels = {
@@ -74,4 +75,14 @@ describe('ThresholdAlertSheet and what lies over its bottom edge', () => {
     };
     expect([padding(false), padding(true)]).toEqual([72, 24]);
   });
+});
+
+it('counts as an open sheet only while it is visible, so no ad opens over it', () => {
+  const sheet = (visible: boolean) => <ThresholdAlertSheet visible={visible} labels={labels} onClose={jest.fn()} onSubmit={jest.fn()} />;
+  const view = renderWithTheme(sheet(false));
+  expect(isSheetOpen()).toBe(false);
+  view.rerenderWithTheme(sheet(true));
+  expect(isSheetOpen()).toBe(true);
+  view.unmount();
+  expect(isSheetOpen()).toBe(false);
 });

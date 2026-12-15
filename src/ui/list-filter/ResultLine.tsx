@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions, type TextStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions, type TextStyle } from 'react-native';
+import { NotedModal } from '../kit/NotedModal';
 import { tapHaptic } from '../tiles/PressableCard';
 
 export interface ResultLineTheme {
@@ -75,7 +76,7 @@ export function ResultLine({ count, sorts, sort, onSort, favorites, theme, label
       ) : null}
       </View>
       {menu ? (
-        <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <NotedModal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
           <Pressable style={styles.scrim} onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel={labels.close} testID={`${testID}-scrim`} />
           <View style={[styles.menu, { backgroundColor: theme.card, borderColor: theme.border }]} testID={`${testID}-menu`}>
             <Text style={[theme.text.label, styles.title, { color: theme.textMuted }]}>{labels.sortMenuTitle}</Text>
@@ -90,7 +91,7 @@ export function ResultLine({ count, sorts, sort, onSort, favorites, theme, label
               );
             })}
           </View>
-        </Modal>
+        </NotedModal>
       ) : null}
     </>
   );
