@@ -23,6 +23,8 @@ export { InfoCard, type InfoCardProps } from './InfoCard';
 export { GLOW_OPACITY, INFO_CARD_RADIUS, type CardRank } from './info-card-style';
 export { TapRow, TAP_ROW_MIN_HEIGHT, type TapRowProps, type TapRowValueTone } from './TapRow';
 export { FlipCard, FlipHint, FLIP_MS, type FlipCardProps } from './FlipCard';
+export { MarketPulseCard, type MarketPulseCardProps } from './MarketPulseCard';
+export { TrendLine, TREND_DRAW_MS, type TrendLineProps } from './TrendLine';
 export { ZoneMeter, type ZoneMeterProps, type ZoneMeterMark } from './ZoneMeter';
 export { meterZone, valuationMeterPosition, type MeterZone, type ZoneMeterKind } from './zone-meter';
 export { SettingsGroup, SettingsRow, type SettingsGroupProps, type SettingsRowProps } from './SettingsGroup';

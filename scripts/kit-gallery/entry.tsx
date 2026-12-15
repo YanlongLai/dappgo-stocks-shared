@@ -14,8 +14,9 @@ const icon: UIIconRenderer = ({ name, size, color }) => (
 );
 
 function App() {
-  // index.html#base shows only the 2.1.0 base components.
-  return <KitGallery icon={icon} only={window.location.hash === '#base' ? 'base' : undefined} />;
+  // index.html#base shows only the 2.1.0 base components, #market the market indicators card.
+  const part = window.location.hash.slice(1);
+  return <KitGallery icon={icon} only={part === 'base' || part === 'market' ? part : undefined} />;
 }
 
 AppRegistry.registerComponent('KitGallery', () => App);
