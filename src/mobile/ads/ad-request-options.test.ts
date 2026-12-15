@@ -78,3 +78,15 @@ describe('missing iOS tracking status', () => {
     expect(canUseAdRequest({ canRequestAds: true, adStorage: true, adUserData: true, adPersonalization: true } as never, 'ios', true)).toBe(false);
   });
 });
+
+test('iOS outside the consent region: ATT alone decides; a missing purpose is not a refusal', () => {
+  const elsewhere: TrackingAdConsent = {
+    ...DENIED_AD_CONSENT, canRequestAds: true, trackingStatus: 'granted', trackingAuthorized: true, purposesApply: false,
+  };
+  expect(adRequestOptions(elsewhere, 'ios')).toEqual({ requestNonPersonalizedAdsOnly: false });
+  expect(adRequestOptions({ ...elsewhere, trackingStatus: 'denied', trackingAuthorized: false }, 'ios')).toEqual({ requestNonPersonalizedAdsOnly: true });
+  expect(adRequestOptions({ ...elsewhere, trackingStatus: 'deferred', trackingAuthorized: false }, 'ios')).toEqual({ requestNonPersonalizedAdsOnly: true });
+  expect(adRequestOptions({ ...elsewhere, purposesApply: undefined }, 'ios')).toEqual({ requestNonPersonalizedAdsOnly: true });
+  expect(adRequestOptions(elsewhere, 'android')).toBeUndefined();
+  expect(adRequestIdentity(elsewhere)).not.toBe(adRequestIdentity({ ...elsewhere, purposesApply: true }));
+});

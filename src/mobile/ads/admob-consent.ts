@@ -192,7 +192,7 @@ export function createAdMobConsent(deps: AdMobConsentDeps) {
     }
     if (revision !== generation) return;
     umpAllowsAnalytics = umpAnalyticsPermission(info, choices);
-    const consent = resolveAdConsent(info.canRequestAds, choices);
+    const consent: TrackingAdConsent = { ...resolveAdConsent(info.canRequestAds, choices), purposesApply: info.status !== 'NOT_REQUIRED' };
     if (!interactive) {
       // Analytics-only pass (no ad is about to load): publish the stored UMP answer so analytics can start,
       // but never show the UMP form or the ATT prompt here. Ads stay off on iOS until the interactive pass
