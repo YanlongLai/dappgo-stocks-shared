@@ -32,6 +32,7 @@ Base components of the 2.1.0 redesign (`ui/kit`). Additive; nothing existing cha
   - `MarketPulseCard`: the last four characters of a Chinese or Japanese headline stay on one line (`keepLineEnd` in `mobile/i18n/card-text`).
   - `PicksCard` / `pickReason`: below 1.5 times the usual range the reason has no number (new keys `picks.reason.largerRise`, `picks.reason.largerFall`); a `ratio` always shows one decimal.
   - `KeyLevels`: the small line says how far the price must move (new keys `keyLevels.move.up`, `.down`, `.none`) instead of a signed percentage.
+  - `isSheetOpen()`: a `BottomSheet` is open, so a full-screen ad can wait.
   - `KeyLevels`: a stock with under 50 days of prices says so (`keyLevels.short`) instead of "too far away".
   - `ScreenHeader` / `CollapsibleHeader`: `align="start"` puts title and subtitle at the left edge.
   - `readMarketPulse`: optional `levels` (`high_63`, `ma_50`) of the benchmark, for `keyLevels(..., { known })`.
