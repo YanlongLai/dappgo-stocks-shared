@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { resetRewardUnlocksForTests } from './useRewardUnlock';
 import { AccessibilityInfo, Text } from 'react-native';
 import { act, fireEvent } from '@testing-library/react-native';
 import { AiSummaryTile, estimateReadMinutes, type AiSummaryTileProps } from './AiSummaryTile';
@@ -34,6 +35,7 @@ const content = 'The AI body must stay private until the slide is complete.';
 const layout = (width: number, height = 72) => ({ nativeEvent: { layout: { x: 0, y: 0, width, height } } });
 
 beforeEach(() => {
+  resetRewardUnlocksForTests();
   jest.useFakeTimers();
   offersAd = false;
   mockUnmount.mockClear(); onRevealed.mockClear(); openSheet.mockClear();
@@ -135,7 +137,7 @@ it('supports the assistive reveal action and reduced motion', async () => {
   expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('Summary revealed');
 });
 
-it('counts a collapse-and-reveal again once, while keeping rotation and rendering free of extra reveals', async () => {
+it('an unlock lasts until the app closes: after a fold or a new page it opens again without an ad and counts once', async () => {
   const view = renderWithTheme(tile({ content })); await ready();
   tap(view); expect(onRevealed).toHaveBeenCalledTimes(1);
   fireEvent(view.getByTestId('ai-summary-paper-body'), 'layout', layout(840, 300));
@@ -143,7 +145,17 @@ it('counts a collapse-and-reveal again once, while keeping rotation and renderin
   expect(onRevealed).toHaveBeenCalledTimes(1);
   fireEvent.press(view.getByRole('button', { name: 'Fold AI summary' }));
   act(() => { jest.runAllTimers(); });
-  tap(view); expect(onRevealed).toHaveBeenCalledTimes(2);
+  offersAd = true;
+  expect(view.queryByText('Watch ad to unlock')).toBeNull();
+  tap(view);
+  expect(view.getByText(content)).toBeTruthy();
+  view.unmount();
+  const later = renderWithTheme(tile({ content })); await ready();
+  expect(later.queryByText('Watch ad to unlock')).toBeNull();
+  tap(later);
+  expect(later.getByText(content)).toBeTruthy();
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(onRevealed).toHaveBeenCalledTimes(1);
 });
 
 it('keeps the paper closed after a cancelled reward and allows a fresh deliberate retry', async () => {

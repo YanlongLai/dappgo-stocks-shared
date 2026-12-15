@@ -205,6 +205,7 @@ export {
   type RewardSheetProps, type RewardOfferContent, type PermissionSheetProps, type NotificationCardProps, type NotificationExample, type SheetFact,
 } from './Sheets';
 export { BottomSheet, useAfterClose, type BottomSheetProps } from './BottomSheet';
+export { isSheetOpen } from './sheet-activity';
 export { CardTag, CardHeadline, CardButton, QuietButton } from './card-parts';
 export { useRewardUnlock, type RewardUnlock, type RewardOfferTexts } from './useRewardUnlock';
 export {
@@ -212,3 +213,4 @@ export {
   type CardFormat, type CardMessage, type CardText, type DataStamp, type DataState,
 } from '../../mobile/i18n/card-text';
 export { headlineParts, type HeadlinePart, type HeadlineTone } from '../../mobile/market/headline';
+export { resetRewardUnlocksForTests } from './useRewardUnlock';

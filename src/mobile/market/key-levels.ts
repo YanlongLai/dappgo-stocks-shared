@@ -32,6 +32,8 @@ export interface KeyLevelsModel {
   levels: KeyLevel[];
   /** Only when both lines are drawn and the price is between them, or clear of both. */
   summary: 'between' | 'above_both' | 'below_both' | null;
+  /** Why nothing is drawn: both lines are too far away, or the history is too short to have them. */
+  none?: 'far' | 'short' | null;
 }
 
 export interface KeyLevelBar { close: number; high?: number | null }
@@ -61,18 +63,26 @@ export function keyLevels(
   const sides = levels.map((l) => l.price);
   const summary = levels.length < 2 || sides.includes('at') ? null
     : sides.every((s) => s === 'above') ? 'above_both' : sides.every((s) => s === 'below') ? 'below_both' : 'between';
-  return { price, line: clean.slice(-Math.max(2, lineDays)).map((b) => b.close), levels, summary };
+  const none = levels.length > 0 ? null : usable(known.high63 ?? high) || usable(known.ma50 ?? average) ? 'far' : 'short';
+  return { price, line: clean.slice(-Math.max(2, lineDays)).map((b) => b.close), levels, summary, none };
 }
 
 export const KEY_LEVEL_KEYS = [
-  'keyLevels.now', 'keyLevels.days', 'keyLevels.a11y', 'keyLevels.none',
+  'keyLevels.now', 'keyLevels.days', 'keyLevels.a11y', 'keyLevels.none', 'keyLevels.short',
   'keyLevels.name.high63', 'keyLevels.name.ma50',
   'keyLevels.high63.below', 'keyLevels.high63.at', 'keyLevels.high63.above',
   'keyLevels.ma50.below', 'keyLevels.ma50.at', 'keyLevels.ma50.above',
+  'keyLevels.move.up', 'keyLevels.move.down', 'keyLevels.move.none',
   'keyLevels.summary.between', 'keyLevels.summary.above_both', 'keyLevels.summary.below_both',
 ] as const;
 
 /** What crossing the level would mean, e.g. 「站上就是近 3 個月新高」. */
 export function keyLevelMessage(level: KeyLevel): CardMessage {
   return { key: `keyLevels.${level.kind}.${level.price}` };
+}
+
+/** How far the price must move to get there, e.g. 「再漲 12.1% 才到」. */
+export function keyLevelMove({ price, distancePct }: KeyLevel): CardMessage {
+  if (price === 'at') return { key: 'keyLevels.move.none' };
+  return { key: price === 'below' ? 'keyLevels.move.up' : 'keyLevels.move.down', params: { absPct: Math.abs(distancePct) } };
 }

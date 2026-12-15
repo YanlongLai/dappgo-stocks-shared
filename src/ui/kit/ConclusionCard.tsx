@@ -168,8 +168,8 @@ export const ConclusionCard = memo(function ConclusionCard({
   const contentKey = lock?.contentKey ?? '';
   const [openedKey, setOpenedKey] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
-  const opened = lock == null || openedKey === contentKey;
-  const { offersAd, unlock } = useRewardUnlock({ reveal: lock?.reveal ?? null, contentKey, opened });
+  const { unlocked, offersAd, unlock } = useRewardUnlock({ reveal: lock?.reveal ?? null, contentKey, opened: lock == null || openedKey === contentKey });
+  const opened = lock == null || openedKey === contentKey || unlocked;
 
   const open = () => { if (lock) setOpenedKey(contentKey); analysis?.onOpen(); };
   const start = (optedIn: boolean) => unlock({

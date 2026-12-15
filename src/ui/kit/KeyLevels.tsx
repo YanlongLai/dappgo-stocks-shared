@@ -2,7 +2,7 @@ import React, { memo, useMemo, useState } from 'react';
 import { Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 import { DEFAULT_CARD_FORMAT, joinLine, messageText, type CardFormat, type CardText } from '../../mobile/i18n/card-text';
-import { keyLevelMessage, type KeyLevelKind, type KeyLevelsModel } from '../../mobile/market/key-levels';
+import { keyLevelMessage, keyLevelMove, type KeyLevelKind, type KeyLevelsModel } from '../../mobile/market/key-levels';
 import { MarkedLine, usePartStyles, wellColor } from './card-parts';
 import { readableInk } from './contrast';
 import { SparkLine, sparkY } from './SparkLine';
@@ -115,7 +115,7 @@ export const KeyLevels = memo(function KeyLevels({ model, symbol, text, format =
       {levels.map((l, i) => {
         const name = text(`keyLevels.name.${l.kind}`);
         const meaning = messageText(keyLevelMessage(l), text, format);
-        const distance = format.percent(l.distancePct, true);
+        const distance = messageText(keyLevelMove(l), text, format);
         return (
           <MarkedLine
             key={l.kind} divider={i > 0} testID={`${testID}-${l.kind}`}
@@ -133,7 +133,7 @@ export const KeyLevels = memo(function KeyLevels({ model, symbol, text, format =
           </MarkedLine>
         );
       })}
-      {levels.length === 0 ? <Text style={[p.lead, s.summary]}>{text('keyLevels.none')}</Text> : null}
+      {levels.length === 0 ? <Text style={[p.lead, s.summary]}>{text(model.none === 'short' ? 'keyLevels.short' : 'keyLevels.none')}</Text> : null}
       {summary ? <Text style={[p.lead, s.summary]}>{text(`keyLevels.summary.${summary}`)}</Text> : null}
     </View>
   );

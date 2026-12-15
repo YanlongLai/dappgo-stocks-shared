@@ -36,10 +36,15 @@ describe('MarketPulseCard', () => {
 
   it('front: headline, session and four spoken tiles', async () => {
     await show();
-    expect(screen.getByText('追蹤的股票多數走強，恐慌情緒降低')).toBeTruthy();
+    expect(screen.getByLabelText('追蹤的股票多數走強，恐慌情緒降低')).toBeTruthy();
     expect(screen.getByText('12/14 收盤 · 追蹤的 30 檔 · 小圖近 1 個月')).toBeTruthy();
     expect(screen.getByTestId('market-pulse-tile-fear').props).toMatchObject({ accessibilityLabel: '恐慌情緒, 平靜 22, 降低, 比上週 −13 分', accessibilityHint: '點數字看走勢' });
     expect(screen.queryByTestId('market-pulse-glow')).toBeNull();
+  });
+
+  it('the last characters of a Chinese headline stay together', async () => {
+    await show();
+    expect(screen.getByLabelText('追蹤的股票多數走強，恐慌情緒降低').props.children).toBe('追蹤的股票多數走強，恐慌情\u2060緒\u2060降\u2060低');
   });
 
   it('a tile turns the card to its own trend', async () => {

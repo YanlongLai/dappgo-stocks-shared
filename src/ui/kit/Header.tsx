@@ -9,6 +9,8 @@ const useHeaderStyles = createThemedStyles(({ colors, readingScale: r }) => ({
   side: { width: 68, minHeight: 44, alignItems: 'flex-start', justifyContent: 'center' },
   right: { marginLeft: 'auto', minWidth: 68, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' },
   titleFlow: { flex: 1, minWidth: 0 },
+  start: { textAlign: 'left' },
+  titleStart: { flex: 1, minWidth: 0, paddingLeft: 4 },
   titleCentred: {
     position: 'absolute', top: 0, bottom: 0, left: HEADER_CONTROL_INSET, right: HEADER_CONTROL_INSET,
     alignItems: 'center', justifyContent: 'center',
@@ -28,6 +30,8 @@ export interface HeaderBarProps {
   large?: boolean;
   /** Centre the title on the whole bar. Default true. */
   centerTitle?: boolean;
+  /** `start`: title and subtitle at the left edge (a tab root with a greeting); `right` takes the room it needs. Default `center`. */
+  align?: 'center' | 'start';
   /** Shows the round back button when set. */
   onBack?: () => void;
   /** Screen-reader label for the back button. Default t('common.back'). */
@@ -38,9 +42,21 @@ export interface HeaderBarProps {
 }
 
 /** The 56pt title row: back button, centred title and subtitle, trailing actions. */
-function HeaderRow({ title, subtitle, large = false, centerTitle = true, onBack, backLabel, right }: HeaderBarProps) {
+function HeaderRow({ title, subtitle, large = false, centerTitle = true, align = 'center', onBack, backLabel, right }: HeaderBarProps) {
   const theme = useUITheme();
   const s = useHeaderStyles(theme);
+  if (align === 'start') {
+    return (
+      <>
+        {onBack ? <View style={[s.side, { width: 52 }]}><BackButton onPress={onBack} accessibilityLabel={backLabel ?? theme.t('common.back')} /></View> : null}
+        <View style={s.titleStart}>
+          <Text style={[large ? s.large : s.title, large && { fontSize: scaleSize(24, theme.readingScale), lineHeight: scaleSize(29, theme.readingScale) }, s.start]} numberOfLines={1} maxFontSizeMultiplier={1.25} accessibilityRole="header">{title}</Text>
+          {subtitle != null ? <Text style={[s.subtitle, s.start]} numberOfLines={1} maxFontSizeMultiplier={1.25}>{subtitle}</Text> : null}
+        </View>
+        {right != null ? <View style={[s.right, { minWidth: 0, marginLeft: 8 }]}>{right}</View> : null}
+      </>
+    );
+  }
   return (
     <>
       <View style={s.side}>

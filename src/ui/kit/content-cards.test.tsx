@@ -1,4 +1,5 @@
 import React from 'react';
+import { resetRewardUnlocksForTests } from './useRewardUnlock';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { CONDITION_FLIP_KEYS, conditionFlipRows } from '../../mobile/signals/condition-flip';
@@ -62,7 +63,7 @@ describe('ConclusionCard', () => {
   const onRevealed = jest.fn();
   const onSubscribe = jest.fn();
   let ready = true;
-  beforeEach(() => { ready = true; [onOpen, onRevealed, onSubscribe].forEach((f) => f.mockClear()); request.mockReset().mockReturnValue(true); });
+  beforeEach(() => { resetRewardUnlocksForTests(); ready = true; [onOpen, onRevealed, onSubscribe].forEach((f) => f.mockClear()); request.mockReset().mockReturnValue(true); });
   const locked = { title: 'Why?', subtitle: '3 reasons', onOpen, lock: { reveal: { offersAd: () => ready, request, onRevealed }, contentKey: 'k', offer: { unlocks: 'reasons', duration: '30 s', until: 'all day' }, onSubscribe } };
   const card = (props: Partial<ConclusionCardProps> = {}) => <ConclusionCard {...({ kind: 'ai', title: 'Today', stamp: STAMP, headline: 'Calm', text, ...props } as ConclusionCardProps)} />;
 
@@ -107,6 +108,12 @@ describe('ConclusionCard', () => {
     expect(request.mock.calls[0][0]).toMatchObject({ optedIn: true });
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(onRevealed).toHaveBeenCalledTimes(1);
+    // The sheet promised it until the app closes: leaving the page and coming back keeps it open.
+    screen.unmount();
+    renderWithTheme(card({ analysis: locked })); await settle();
+    fireEvent.press(screen.getByTestId('conclusion-analysis'));
+    expect(onOpen).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenCalledTimes(1);
   });
 
   it('a cancelled ad opens nothing; closing the sheet asks for no ad', async () => {
@@ -157,13 +164,17 @@ describe('KeyLevels', () => {
   it('names each line with price and distance; a far one is not drawn', async () => {
     const view = renderWithTheme(<KeyLevels model={model(102, 97)} symbol="SPY" text={text} />); await settle();
     fireEvent(screen.getByTestId('key-levels-plot'), 'layout', { nativeEvent: { layout: { width: 300, height: 104 } } });
-    expect(screen.getByTestId('key-levels-high63').props.accessibilityLabel).toBe('近 63 天高點, $102.00, +2%. 站上就是近 3 個月新高');
+    expect(screen.getByTestId('key-levels-high63').props.accessibilityLabel).toBe('近 63 天高點, $102.00, 再漲 2% 才到. 站上就是近 3 個月新高');
     expect(screen.getByTestId('key-levels-line-ma50')).toBeTruthy();
     view.rerenderWithTheme(<KeyLevels model={model(130, 97)} symbol="SPY" text={text} />);
     expect(screen.queryByTestId('key-levels-high63')).toBeNull();
     expect(screen.queryByTestId('key-levels-line-high63')).toBeNull();
     view.rerenderWithTheme(<KeyLevels model={model(130, 70)} symbol="SPY" text={text} />);
     expect(screen.getByText(CARD_ZH['keyLevels.none'])).toBeTruthy();
+    const short = keyLevels([{ close: 10 }, { close: 11 }])!;
+    expect(short.none).toBe('short');
+    view.rerenderWithTheme(<KeyLevels model={short} symbol="NEW" text={text} />);
+    expect(screen.getByText(CARD_ZH['keyLevels.short'])).toBeTruthy();
   });
 
   it('never says support or resistance', () => {
@@ -255,9 +266,14 @@ describe('PicksCard', () => {
   beforeEach(() => [onAdd, onUndo, onOpen].forEach((f) => f.mockClear()));
   const card = (added: string[] = [], undo = true) => <PicksCard picks={picks} addedSymbols={new Set(added)} onAdd={onAdd} onUndo={undo ? onUndo : undefined} onOpen={onOpen} text={text} />;
 
+  it('takes another title', () => {
+    renderWithTheme(<PicksCard picks={picks} addedSymbols={new Set()} onAdd={onAdd} onOpen={onOpen} text={text} title="More" />);
+    expect(screen.getByText('More')).toBeTruthy();
+  });
+
   it('opens a stock and adds it as two separate buttons of at least 44', async () => {
     renderWithTheme(card()); await settle();
-    fireEvent.press(screen.getByRole('button', { name: 'A, +2%, 漲幅是平常波動的 1.4 倍' }));
+    fireEvent.press(screen.getByRole('button', { name: 'A, +2%, 漲幅比平常的一天大' }));
     expect(onOpen).toHaveBeenCalledWith('A');
     const add = screen.getByRole('button', { name: '把 A 加入自選' });
     expect(StyleSheet.flatten(add.props.style)).toMatchObject({ width: 44, height: 44 });

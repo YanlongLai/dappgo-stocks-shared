@@ -3,6 +3,7 @@ import { Text, TouchableOpacity, View, useWindowDimensions } from 'react-native'
 import {
   resolvePulseText, type MarketPulseModel, type PulseText, type PulseThen, type PulseTile, type PulseTranslate,
 } from '../../mobile/market/market-pulse';
+import { keepLineEnd } from '../../mobile/i18n/card-text';
 import { FLIP_MS, FlipCard, FlipHint } from './FlipCard';
 import { InfoCard } from './InfoCard';
 import { pulseColors } from './market-pulse-style';
@@ -194,7 +195,7 @@ function MarketPulseCardImpl({
       rank={4} flipped={flipped} onFlippedChange={flip} labels={{ showBack: hint, showFront: text({ key: 'marketPulse.showFront' }) }} testID={testID}
       front={(
         <InfoCard kind="market" title={text({ key: 'marketPulse.title' })} subtitle={`${sessionText} · ${text(model.subtitle)}`}>
-          <Text style={s.head}>{text(model.head)}</Text>
+          <Text style={s.head} accessibilityLabel={text(model.head)}>{keepLineEnd(text(model.head))}</Text>
           <View style={s.grid}>
             {rows.map((row) => (
               <View key={row[0].id} style={large ? null : s.row}>

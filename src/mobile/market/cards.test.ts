@@ -1,6 +1,6 @@
-import { DEFAULT_CARD_FORMAT, dictionaryText, joinLine, messageText, stampMessage } from '../i18n/card-text';
+import { DEFAULT_CARD_FORMAT, dictionaryText, joinLine, keepLineEnd, messageText, stampMessage } from '../i18n/card-text';
 import { headlineParts, headlineText } from './headline';
-import { keyLevelMessage, KEY_LEVEL_KEYS, keyLevels } from './key-levels';
+import { keyLevelMessage, keyLevelMove, KEY_LEVEL_KEYS, keyLevels } from './key-levels';
 import { pickPage, pickPageCount, pickReason, PICKS_KEYS, readPicks, type StockPick } from './picks';
 
 describe('card text', () => {
@@ -28,6 +28,19 @@ it('a headline keeps the word order of its language', () => {
   ]);
   expect(headlineText(headlineParts('{link}: {word}', slots))).toBe('tech: up');
   expect(headlineText(headlineParts('{word}{none}', slots))).toBe('up');
+});
+
+it('a ratio always has one decimal, with the decimal sign of the format', () => {
+  const text = dictionaryText({ a: '{ratio}' });
+  const say = (ratio: number, format = DEFAULT_CARD_FORMAT) => messageText({ key: 'a', params: { ratio } }, text, format);
+  expect([say(2), say(1.96), say(1.44)]).toEqual(['2.0', '2.0', '1.4']);
+  const de = { ...DEFAULT_CARD_FORMAT, number: (n: number, digits: number) => String(Number(n.toFixed(digits))).replace('.', ',') };
+  expect([say(2, de), say(1.5, de)]).toEqual(['2,0', '1,5']);
+});
+
+it('keeps the end of a Chinese sentence together and nothing else', () => {
+  expect(keepLineEnd('追蹤的股票多數走強，恐慌情緒變化不大').replace(/\u2060/g, '|')).toBe('追蹤的股票多數走強，恐慌情緒變|化|不|大');
+  for (const same of ['Most stocks we track are strong', '大盤偏空', '追蹤的股票多數走強 71%']) expect(keepLineEnd(same)).toBe(same);
 });
 
 describe('key levels', () => {
@@ -60,6 +73,11 @@ describe('key levels', () => {
     expect(KEY_LEVEL_KEYS).toContain(keyLevelMessage(at(101, 98).levels[0]).key);
   });
 
+  it('says how far the price must move', () => {
+    const at = (high63: number, ma50: number) => keyLevels(bars(70), { known: { high63, ma50 } })!.levels.map(keyLevelMove);
+    expect(at(112, 98)).toEqual([{ key: 'keyLevels.move.up', params: { absPct: expect.closeTo(12) } }, { key: 'keyLevels.move.down', params: { absPct: expect.closeTo(2) } }]);
+    expect(at(100, 98)[0]).toEqual({ key: 'keyLevels.move.none' });
+  });
   it('drops broken bars and cuts the line', () => {
     const model = keyLevels([...bars(30), { close: Number.NaN }, { close: -1 }, { close: 101 }])!;
     expect(model.price).toBe(101);
@@ -94,8 +112,11 @@ describe('picks', () => {
 
   it('a reason only uses numbers that are there', () => {
     const why = (reason: object, change: unknown = 2) => pickReason(readPicks(block({ items: [item('A', reason, change)] }))!.items[0]);
-    expect(why({ key: 'move', move_ratio: 1.4 })).toEqual({ key: 'picks.reason.moveUp', params: { ratio: 1.4 } });
-    expect(why({ key: 'move', move_ratio: 1.4 }, -2).key).toBe('picks.reason.moveDown');
+    expect(why({ key: 'move', move_ratio: 1.5 })).toEqual({ key: 'picks.reason.moveUp', params: { ratio: 1.5 } });
+    expect(why({ key: 'move', move_ratio: 2.4 }, -2).key).toBe('picks.reason.moveDown');
+    // 「平常波動的 1 倍」 says nothing: below 1.5 the sentence has no number.
+    expect(why({ key: 'move', move_ratio: 1.04 })).toEqual({ key: 'picks.reason.largerRise' });
+    expect(why({ key: 'move', move_ratio: 1.49 }, -2)).toEqual({ key: 'picks.reason.largerFall' });
     expect(why({ key: 'move', move_ratio: null, market_cap_rank: 3 })).toEqual({ key: 'picks.reason.largest', params: { rank: 3 } });
     expect(why({ key: 'move', move_ratio: 1.4 }, 'x').key).toBe('picks.reason.large');
     expect(why({ key: 'volume', volume_ratio: 1.8 })).toEqual({ key: 'picks.reason.volume', params: { ratio: 1.8 } });

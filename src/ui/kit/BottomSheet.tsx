@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { IconButton } from './IconButton';
 import { mixColors } from './contrast';
+import { noteSheetOpen } from './sheet-activity';
 import { createThemedStyles, useUITheme } from './theme';
 import { useReduceMotion } from './useReduceMotion';
 import { useIsTablet, useKitViewport } from './viewport';
@@ -64,6 +65,7 @@ export function BottomSheet({ visible, onClose, onDismiss, closeLabel, bottomIns
   const tablet = useIsTablet();
   const { height } = useKitViewport();
   const reduceMotion = useReduceMotion();
+  useEffect(() => (visible ? noteSheetOpen() : undefined), [visible]);
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType={reduceMotion || tablet ? 'fade' : 'slide'} onRequestClose={onClose} onDismiss={onDismiss}>
       <View style={[s.overlay, tablet && s.overlayTablet]}>

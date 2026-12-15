@@ -43,6 +43,8 @@ export type AdMobConsentDeps = {
   loadNativeAdsApi: () => NativeAdsApi | null;
   /** Literal process.env.EXPO_PUBLIC_* reads (Expo inlines only direct accesses, so they stay in the app). */
   umpDebugEnv?: () => UmpDebugEnv;
+  /** Waits before a failed consent update (no network) is tried again while the app stays open. */
+  retryMs?: readonly number[];
   /** The 2.1.0 consent flow (docs/CONSENT.md). Left out: everything behaves as in 2.0.x. */
   flow?: AdMobConsentFlow;
 };
@@ -52,8 +54,6 @@ export type AdMobConsentFlow = {
   prompts: PromptCoordinator;
   /** createCollectionConsent().noteUmp: every result UMP gives, also when no ad will load. */
   onUmp: (result: UmpResult) => void;
-  /** Waits before a failed consent update is tried again while the app stays open. */
-  retryMs?: readonly number[];
 };
 const RETRY_MS = [30_000, 120_000, 600_000] as const;
 
@@ -110,20 +110,26 @@ export function createAdMobConsent(deps: AdMobConsentDeps) {
     retries = 0;
     if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
   }
-  /** Flow only. Nothing is sent meanwhile; UMP's own state from an earlier run may still know the answer. */
-  async function umpUpdateFailed(api: NativeAdsApi): Promise<void> {
-    if (!flow) return;
+  /**
+   * No answer from UMP, mostly because there is no network. It is asked again after a while and on every return
+   * to the app. Returns UMP's own state from an earlier run when that has an answer: it stays valid meanwhile.
+   */
+  async function umpUpdateFailed(api: NativeAdsApi): Promise<ConsentInfo | null> {
     umpFailed = true;
-    flow.prompts.settle('ump');
-    const wait = (flow.retryMs ?? RETRY_MS)[retries];
+    flow?.prompts.settle('ump');
+    const wait = (deps.retryMs ?? RETRY_MS)[retries];
     if (!retryTimer && wait !== undefined) {
       retries += 1;
       retryTimer = setTimeout(() => { retryTimer = null; retryUmp(); }, wait);
     }
     try {
       const info = await api.AdsConsent.getConsentInfo?.();
-      if (info && (info.status === 'OBTAINED' || info.status === 'NOT_REQUIRED')) await reportUmp(api, info);
+      if (info && (info.status === 'OBTAINED' || info.status === 'NOT_REQUIRED')) {
+        await reportUmp(api, info);
+        return info;
+      }
     } catch { /* Keep the last known answer. */ }
+    return null;
   }
   function retryUmp(): void {
     if (!umpFailed || AppState.currentState !== 'active' || consentUpdate || privacyUpdate) return;
@@ -204,7 +210,8 @@ export function createAdMobConsent(deps: AdMobConsentDeps) {
     });
     const trackingStatus = Platform.OS === 'ios' && info.canRequestAds
       ? await resolveTrackingAuthorization(flow && {
-        claim: () => flow.prompts.request('att'), release: () => flow.prompts.release('att'),
+        // The welcome guide may have opened while UMP was asked: not on top of it.
+        claim: async () => deps.canUseAppAds() && flow.prompts.request('att'), release: () => flow.prompts.release('att'),
       }) : 'pending';
     if (trackingStatus !== 'pending' || !info.canRequestAds) flow?.prompts.settle('att');
     const trackingAuthorized = trackingStatus === 'granted';
@@ -231,8 +238,8 @@ export function createAdMobConsent(deps: AdMobConsentDeps) {
       const pending = (async () => {
         try {
           let info = await api.AdsConsent.requestInfoUpdate({ tagForUnderAgeOfConsent: false, ...umpDebugOptions(deps.umpDebugEnv?.() ?? {}) });
+          umpSucceeded();
           if (flow) {
-            umpSucceeded();
             umpFailed = info.status === 'UNKNOWN'; // tried again on the next return to the app
             await reportUmp(api, info);
             if (info.status !== 'REQUIRED') flow.prompts.settle('ump');
@@ -260,8 +267,10 @@ export function createAdMobConsent(deps: AdMobConsentDeps) {
           }
           await applyInfo(api, info, revision, false, interactive);
         } catch {
-          if (flow) await umpUpdateFailed(api);
-          if (revision === generation) {
+          const stored = await umpUpdateFailed(api);
+          if (revision !== generation) return;
+          if (stored?.canRequestAds) await applyInfo(api, stored, revision, false, interactive);
+          else {
             needsConsentRefresh = false;
             publish({ ...DENIED_AD_CONSENT, ready: true,
               ...(Platform.OS === 'ios' ? { trackingStatus: 'unavailable-or-error' as const } : {}) });
@@ -333,8 +342,8 @@ export function createAdMobConsent(deps: AdMobConsentDeps) {
     });
   }
 
+  AppState.addEventListener('change', (state) => { if (state === 'active') retryUmp(); });
   if (flow) {
-    AppState.addEventListener('change', (state) => { if (state === 'active') retryUmp(); });
     // iOS re-reads consent on every return (above). Android only when an owed form is still unanswered, so
     // that ads that may already load are left alone.
     flow.prompts.onNewOpen(() => {
@@ -367,7 +376,8 @@ export function createAdMobConsent(deps: AdMobConsentDeps) {
         if (consentUpdate) await consentUpdate;
         if (revision !== generation) return { status: 'superseded' };
         const info = await api.AdsConsent.requestInfoUpdate({ tagForUnderAgeOfConsent: false, ...umpDebugOptions(deps.umpDebugEnv?.() ?? {}) });
-        if (flow) { umpSucceeded(); await reportUmp(api, info); }
+        umpSucceeded();
+        await reportUmp(api, info);
         if (revision !== generation) return { status: 'superseded' };
         if (info.privacyOptionsRequirementStatus === 'NOT_REQUIRED') {
           stage = 'apply';
