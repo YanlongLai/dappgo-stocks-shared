@@ -43,7 +43,7 @@ export const CARD_ZH: Readonly<Record<string, string>> = {
   'valuation.anchor.pe': '自己的本益比歷史', 'valuation.anchorNote.pe': '過去的倍數 × 近 12 個月獲利', 'valuation.anchor.ps': '自己的股價營收比歷史', 'valuation.anchorNote.ps': '過去的倍數 × 近 12 個月營收',
   'valuation.anchor.pfcf': '自己的現金流比歷史', 'valuation.anchorNote.pfcf': '過去的倍數 × 近 12 個月現金流', 'valuation.anchor.pb': '自己的股價淨值比歷史', 'valuation.anchorNote.pb': '過去的倍數 × 每股淨值',
   'valuation.anchor.peers': '同業本益比', 'valuation.anchorNote.peers': '同產業的中位數',
-  'picks.title': '從這幾檔開始', 'picks.notAdvice': '依收盤資料挑選，不是買賣建議', 'picks.add': '把 {symbol} 加入自選', 'picks.added': '{symbol} 已在自選', 'picks.addAll': '加入 {count} 檔', 'picks.others': '換一批',
+  'picks.title': '從這幾檔開始', 'picks.notAdvice': '依收盤資料挑選，不是買賣建議', 'picks.add': '把 {symbol} 加入自選', 'picks.added': '{symbol} 已在自選', 'picks.addAll': '加入 {count} 檔推薦', 'picks.others': '換一批',
   'picks.undo': '復原', 'picks.addedOne': '已加入 {symbol}', 'picks.addedMany': '已加入 {count} 檔',
   'picks.reason.moveUp': '漲幅是平常波動的 {ratio} 倍', 'picks.reason.moveDown': '跌幅是平常波動的 {ratio} 倍', 'picks.reason.volume': '成交量是平常的 {ratio} 倍', 'picks.reason.largest': '市值第 {rank} 大', 'picks.reason.large': '大型公司',
   'dailySteps.title': '今天 3 步', 'dailySteps.left': '還剩 {left} 步', 'dailySteps.progress': '{done}/{total}', 'dailySteps.minutes': '約 {minutes} 分鐘', 'dailySteps.allDone': '今天重點都看完了',

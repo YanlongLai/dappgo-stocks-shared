@@ -25,6 +25,16 @@ describe('inverted theme (back of a FlipCard)', () => {
     }
   }
 
+  it('keeps an accent the app switched to, readable on the back', () => {
+    const indigo = KIT_PALETTES.options.light.accent;
+    const t = theme('us', false);
+    const back = invertedTheme({ ...t, colors: { ...t.colors, accent: indigo } }).colors;
+    expect(back.accent).not.toBe(invertedTheme(t).colors.accent);
+    const [r, , b] = [1, 3, 5].map((i) => parseInt(back.accent.slice(i, i + 2), 16));
+    expect(b).toBeGreaterThan(r);
+    expect(contrastRatio(back.accent, back.card)!).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('follows the colours in use, not the app name, and gives one object per theme', () => {
     expect(risesInRed(invertedTheme(theme('options', false, 'tw')).colors)).toBe(true);
     expect(risesInRed(invertedTheme(theme('tw', false, 'us')).colors)).toBe(false);

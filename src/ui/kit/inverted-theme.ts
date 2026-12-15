@@ -29,10 +29,13 @@ export function invertedColors(theme: Pick<UITheme, 'app' | 'isDark' | 'colors'>
   const toDark = !theme.isDark;
   const base = toDark ? NAVY : PAPER;
   const brand = KIT_PALETTES[theme.app][toDark ? 'dark' : 'light'];
+  // An app may run another accent than its palette (2.1.0: indigo in US and TW behind a switch). Then that one turns with the card.
+  const ownAccent = theme.colors.accent.toLowerCase() === KIT_PALETTES[theme.app][theme.isDark ? 'dark' : 'light'].accent.toLowerCase();
+  const accent = ownAccent ? brand.accent : theme.colors.accent;
   const market = KIT_PALETTES[risesInRed(theme.colors) ? 'tw' : theme.app === 'tw' ? 'us' : theme.app][toDark ? 'dark' : 'light'];
   const ink = (c: string) => readableInk(c, base.card);
   // The accent also sits in the header, on the tinted corner: leave it some margin.
-  return { ...base, accent: readableInk(brand.accent, base.card, 5.5), gold: ink(brand.gold), positive: ink(market.positive), negative: ink(market.negative) };
+  return { ...base, accent: readableInk(accent, base.card, 5.5), gold: ink(brand.gold), positive: ink(market.positive), negative: ink(market.negative) };
 }
 
 const cache = new WeakMap<UITheme, UITheme>();
