@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Chip } from './Chip';
 import { scaleSize } from './styles';
 import { useUITheme } from './theme';
@@ -38,10 +38,24 @@ export interface ThresholdAlertSheetProps {
   onClose: () => void;
   /** Return false to keep the sheet open (invalid number, limit reached). */
   onSubmit: (draft: ThresholdAlertDraft) => boolean | void;
+  /** Safe area under the sheet (home indicator, Android's system buttons). */
+  bottomInset?: number;
   testID?: string;
 }
 
-export function ThresholdAlertSheet({ visible, labels, initialThreshold, tablet = false, onClose, onSubmit, testID = 'threshold-alert-sheet' }: ThresholdAlertSheetProps) {
+/** Android reports the closed keyboard as still as high as the system buttons, so there the sheet only makes room while one is open. */
+function useKeyboardRoom(): boolean {
+  const [open, setOpen] = useState(Platform.OS === 'ios');
+  useEffect(() => {
+    if (Platform.OS === 'ios') return undefined;
+    const shown = Keyboard.addListener('keyboardDidShow', () => setOpen(true));
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setOpen(false));
+    return () => { shown.remove(); hidden.remove(); };
+  }, []);
+  return open;
+}
+
+export function ThresholdAlertSheet({ visible, labels, initialThreshold, tablet = false, onClose, onSubmit, bottomInset = 0, testID = 'threshold-alert-sheet' }: ThresholdAlertSheetProps) {
   const { colors, readingScale: r } = useUITheme();
   const initial = initialThreshold != null && Number.isFinite(initialThreshold) && initialThreshold > 0 ? String(initialThreshold) : '';
   const [direction, setDirection] = useState<'above' | 'below'>('above');
@@ -59,11 +73,13 @@ export function ThresholdAlertSheet({ visible, labels, initialThreshold, tablet 
   const label = { fontSize: scaleSize(12, r), fontWeight: '600' as const, letterSpacing: 0.4, color: colors.textMuted, marginTop: 8 };
   const input = [styles.input, { fontSize: scaleSize(16, r), color: colors.textHeading, borderColor: colors.border, backgroundColor: colors.background }];
 
+  const makeRoom = useKeyboardRoom();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <KeyboardAvoidingView style={[styles.overlay, tablet && styles.overlayTablet]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* Android too: edge to edge, the keyboard no longer makes the window smaller and covered the price field. */}
+      <KeyboardAvoidingView style={[styles.overlay, tablet && styles.overlayTablet]} behavior="padding" enabled={makeRoom}>
         <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={close} accessibilityLabel={labels.cancel} />
-        <View testID={testID} style={[styles.sheet, tablet && styles.sheetTablet, { backgroundColor: colors.backgroundAlt, borderColor: colors.border }]}>
+        <View testID={testID} style={[styles.sheet, tablet && styles.sheetTablet, { backgroundColor: colors.backgroundAlt, borderColor: colors.border, paddingBottom: 24 + (tablet ? 0 : bottomInset) }]}>
           <Text accessibilityRole="header" style={{ fontSize: scaleSize(18, r), fontWeight: '700', color: colors.textHeading, marginBottom: 8 }}>{labels.title}</Text>
 
           <Text style={label}>{labels.condition}</Text>
