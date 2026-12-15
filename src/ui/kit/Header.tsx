@@ -3,6 +3,7 @@ import { Animated, StyleSheet, Text, View, useWindowDimensions, type StyleProp, 
 import { HEADER_CONTROL_INSET, HEADER_ROW_HEIGHT } from './header-scroll';
 import { BackButton } from './IconButton';
 import { createThemedStyles, scaleSize, useUITheme } from './theme';
+import { estimateTextWidth } from './zone-meter';
 
 const SUBTITLE_LINE = 16;
 
@@ -50,12 +51,16 @@ function HeaderRow({ title, subtitle, large = false, centerTitle = true, align =
   const s = useHeaderStyles(theme);
   // The row is a fixed height, so text grows only as far as its lines still fit. Scaled here and not with
   // maxFontSizeMultiplier: on Android that caps the letters but not the line height, which pushed the subtitle out.
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width } = useWindowDimensions();
   const [size, line] = !large ? [17, 22] : align === 'start' ? [24, 29] : [30, 36];
   const r = theme.readingScale;
   const fit = (HEADER_ROW_HEIGHT - 3) / scaleSize(line + (subtitle != null ? SUBTITLE_LINE : 0), r);
   const k = Math.min(fontScale, 1.4, Math.max(1, fit));
-  const titleSize = { fontSize: scaleSize(size, r) * k, lineHeight: scaleSize(line, r) * k };
+  const full = scaleSize(size, r) * k;
+  // A page title that is too wide at large text gets smaller, to 0.6 at most, before it is cut. Not with
+  // adjustsFontSizeToFit: iOS drew the title as two dots when the page was first laid out with a subtitle.
+  const narrow = large && align === 'center' ? Math.max(0.6, Math.min(1, (width - 2 * HEADER_CONTROL_INSET) / estimateTextWidth(title, full))) : 1;
+  const titleSize = { fontSize: full * narrow, lineHeight: scaleSize(line, r) * k };
   const subtitleSize = { fontSize: scaleSize(12, r) * k, lineHeight: scaleSize(SUBTITLE_LINE, r) * k, marginTop: 0 };
   if (align === 'start') {
     return (
@@ -75,8 +80,7 @@ function HeaderRow({ title, subtitle, large = false, centerTitle = true, align =
         {onBack ? <BackButton onPress={onBack} accessibilityLabel={backLabel ?? theme.t('common.back')} /> : null}
       </View>
       <View style={centerTitle ? s.titleCentred : s.titleFlow} pointerEvents="box-none">
-        {/* A page title that is too wide at large text gets smaller instead of cut. */}
-        <Text style={[large ? s.large : s.title, titleSize]} numberOfLines={1} adjustsFontSizeToFit={large} minimumFontScale={0.6} allowFontScaling={false} accessibilityRole="header">
+        <Text style={[large ? s.large : s.title, titleSize]} numberOfLines={1} allowFontScaling={false} accessibilityRole="header">
           {title}
         </Text>
         {subtitle != null ? (

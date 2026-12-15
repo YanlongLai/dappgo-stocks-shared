@@ -28,4 +28,24 @@ describe('ScreenHeader with large system text', () => {
     renderWithTheme(<ScreenHeader topInset={0} title="NVDA" />);
     expect(lineHeight('NVDA')).toBeCloseTo(22 * 1.3);
   });
+
+  it('a wide page title gets smaller, to 0.6 at most; a short one and a detail title keep their size', () => {
+    const size = (title: string, width: number, fontScale: number, props: object = { large: true }) => {
+      jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height: 800, scale: 3, fontScale });
+      const view = renderWithTheme(<ScreenHeader topInset={0} title={title} subtitle="4 stocks" {...props} />);
+      const node = screen.getByText(title);
+      // iOS drew the title as two dots with this on a first layout with a subtitle.
+      expect(node.props.adjustsFontSizeToFit).toBeUndefined();
+      const { fontSize } = StyleSheet.flatten(node.props.style) as { fontSize: number };
+      view.unmount();
+      return fontSize;
+    };
+    expect(size('自選', 402, 1)).toBe(30);
+    expect(size('Watchlist', 375, 1)).toBe(30);
+    const fitted = size('Configurações', 320, 1);
+    expect(fitted).toBeLessThan(30);
+    expect(13 * 0.62 * fitted).toBeLessThanOrEqual(320 - 2 * 76 + 0.01);
+    expect(size('A page title that is far too long for one line', 320, 1)).toBeCloseTo(18);
+    expect(size('A page title that is far too long for one line', 320, 1, {})).toBe(17);
+  });
 });
