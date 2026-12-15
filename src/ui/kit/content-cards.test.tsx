@@ -267,7 +267,7 @@ describe('PicksCard', () => {
 
   it('adds only what is missing, and undo takes back only that', async () => {
     const view = renderWithTheme(card(['A'])); await settle();
-    fireEvent.press(screen.getByText('加入 3 檔'));
+    fireEvent.press(screen.getByText('加入 3 檔推薦'));
     expect(onAdd).toHaveBeenCalledWith(['B', 'C', 'D']);
     view.rerenderWithTheme(card(['A', 'B', 'C', 'D']));
     expect(screen.getByText('已加入 3 檔')).toBeTruthy();

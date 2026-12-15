@@ -3,10 +3,11 @@
  * dark, side by side. Mounted by an app on a preview-only route (web export
  * or dev builds) so the look of the kit can be reviewed in one place.
  */
-import React, { useEffect, useState, type ReactNode } from 'react';
+import React, { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BaseSamples } from './BaseSamples';
 import { CardSamples, type GallerySheet } from './CardSamples';
+import { MarketSamples } from './MarketSamples';
 import { Card } from '../Card';
 import { Chip, ChipRow, SegmentedControl } from '../Chip';
 import { ConditionBlock, ConditionChecklistCard, ConditionMetricRow } from '../ConditionChecklist';
@@ -23,7 +24,7 @@ import { GaugeRows, PeriodStrip, SignalGlance } from '../Glance';
 import { gaugeTrend, percentGauge, shareGauge, toneGauge, verdictGauge, verdictTrend } from '../../../mobile/gauge/gauge';
 import { BackButton, IconButton } from '../IconButton';
 import { MetricCard, MetricGrid } from '../MetricCard';
-import { KIT_PALETTES } from '../palettes';
+import { KIT_PALETTES, withIndigoAccent } from '../palettes';
 import { PricePill } from '../PricePill';
 import { SectionHeader } from '../SectionHeader';
 import { SuggestedPicks, type Suggestion } from '../SuggestedPicks';
@@ -60,6 +61,7 @@ function Samples() {
     <View>
       <BaseSamples label={baseLabel} />
       <CardSamples label={baseLabel} />
+      <MarketSamples label={baseLabel} />
 
       <Label>SectionHeader</Label>
       <SectionHeader title="訊號摘要" subtitle="25 檔 · 收盤後更新" kind="signals" action={{ label: '看全部', onPress: noop }} />
@@ -265,8 +267,9 @@ function useBody() {
   return { color: colors.text, fontSize: 15 };
 }
 
-function Panel({ app, name, readingScale, isDark, icon, children }: PanelSpec & { isDark: boolean; icon: UIIconRenderer; children: ReactNode }) {
-  const colors = KIT_PALETTES[app][isDark ? 'dark' : 'light'];
+function Panel({ app, name, readingScale, isDark, indigo, icon, children }: PanelSpec & { isDark: boolean; indigo?: boolean; icon: UIIconRenderer; children: ReactNode }) {
+  const base = KIT_PALETTES[app][isDark ? 'dark' : 'light'];
+  const colors = useMemo(() => (indigo ? withIndigoAccent(base, isDark) : base), [base, indigo, isDark]);
   return (
     <DappGoUIProvider app={app} isDark={isDark} colors={colors} readingScale={readingScale} icon={icon}>
       <View style={[g.panel, { backgroundColor: colors.background, borderColor: colors.border }]} testID={`gallery-${app}-${isDark ? 'dark' : 'light'}${readingScale >= 2 ? '-large' : ''}`}>
@@ -284,14 +287,16 @@ function Panel({ app, name, readingScale, isDark, icon, children }: PanelSpec & 
 export interface KitGalleryProps {
   /** The app's icon renderer (Ionicons in every DappGo app). */
   icon: UIIconRenderer;
-  /** 'base': only the 2.1.0 base components. 'cards': only its content cards. */
-  only?: 'base' | 'cards';
-  /** With 'cards': one panel with this sheet open. */
+  /** Only one part of 2.1.0: its base components, its content cards, or its market indicators card. */
+  only?: 'base' | 'cards' | 'market';
+  /** One panel with this sheet open. */
   sheet?: GallerySheet;
+  /** US and TW with the 2.1.0 accent. */
+  indigo?: boolean;
 }
 
 /** Every kit component × 3 apps × light/dark. */
-export function KitGallery({ icon, only, sheet }: KitGalleryProps) {
+export function KitGallery({ icon, only, sheet, indigo }: KitGalleryProps) {
   if (sheet) return <Panel {...APPS[0]} isDark={false} icon={icon}><CardSamples label={baseLabel} sheet={sheet} /></Panel>;
   return (
     <ScrollView style={g.page} contentContainerStyle={g.pageContent}>
@@ -299,14 +304,15 @@ export function KitGallery({ icon, only, sheet }: KitGalleryProps) {
       <Text style={g.subtitle}>shared ui/kit · 三個 App 共用同一份元件，只換識別色與漲跌色</Text>
       <View style={g.grid}>
         {APPS.flatMap((a) => [false, true].map((dark) => (
-          <Panel key={`${a.app}-${dark}`} {...a} isDark={dark} icon={icon}>
-            {only === 'base' ? <BaseSamples label={baseLabel} /> : only === 'cards' ? <CardSamples label={baseLabel} /> : <Samples />}
+          <Panel key={`${a.app}-${dark}`} {...a} isDark={dark} indigo={indigo} icon={icon}>
+            {only === 'base' ? <BaseSamples label={baseLabel} /> : only === 'cards' ? <CardSamples label={baseLabel} /> : only === 'market' ? <MarketSamples label={baseLabel} /> : <Samples />}
           </Panel>
         )))}
         {LARGE.map((a, i) => (
-          <Panel key={`large-${a.app}`} {...a} isDark={i === 1} icon={icon}>
-            {only === 'cards' ? null : <BaseSamples lang="de" label={baseLabel} />}
-            {only === 'base' ? null : <CardSamples lang="de" label={baseLabel} />}
+          <Panel key={`large-${a.app}`} {...a} isDark={i === 1} indigo={indigo} icon={icon}>
+            {only == null || only === 'base' ? <BaseSamples lang="de" label={baseLabel} /> : null}
+            {only == null || only === 'cards' ? <CardSamples lang="de" label={baseLabel} /> : null}
+            {only == null || only === 'market' ? <MarketSamples lang="de" label={baseLabel} /> : null}
           </Panel>
         ))}
       </View>

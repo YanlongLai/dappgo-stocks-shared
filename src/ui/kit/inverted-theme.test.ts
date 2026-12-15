@@ -1,6 +1,6 @@
 import { contrastRatio, mixColors } from './contrast';
 import { backSurface, invertedTheme, risesInRed } from './inverted-theme';
-import { KIT_PALETTES } from './palettes';
+import { KIT_PALETTES, withIndigoAccent } from './palettes';
 import type { DappGoApp, UITheme } from './theme';
 
 const theme = (app: DappGoApp, isDark: boolean, palette: DappGoApp = app): UITheme => ({
@@ -26,9 +26,8 @@ describe('inverted theme (back of a FlipCard)', () => {
   }
 
   it('keeps an accent the app switched to, readable on the back', () => {
-    const indigo = KIT_PALETTES.options.light.accent;
     const t = theme('us', false);
-    const back = invertedTheme({ ...t, colors: { ...t.colors, accent: indigo } }).colors;
+    const back = invertedTheme({ ...t, colors: withIndigoAccent(t.colors, false) }).colors;
     expect(back.accent).not.toBe(invertedTheme(t).colors.accent);
     const [r, , b] = [1, 3, 5].map((i) => parseInt(back.accent.slice(i, i + 2), 16));
     expect(b).toBeGreaterThan(r);

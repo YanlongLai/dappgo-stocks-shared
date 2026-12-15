@@ -23,6 +23,8 @@ export { InfoCard, type InfoCardProps } from './InfoCard';
 export { GLOW_OPACITY, INFO_CARD_RADIUS, type CardRank } from './info-card-style';
 export { TapRow, TAP_ROW_MIN_HEIGHT, type TapRowProps, type TapRowValueTone } from './TapRow';
 export { FlipCard, FlipHint, FLIP_MS, type FlipCardProps } from './FlipCard';
+export { MarketPulseCard, type MarketPulseCardProps } from './MarketPulseCard';
+export { TrendLine, TREND_DRAW_MS, type TrendLineProps } from './TrendLine';
 export { ZoneMeter, type ZoneMeterProps, type ZoneMeterMark } from './ZoneMeter';
 export { meterZone, valuationMeterPosition, type MeterZone, type ZoneMeterKind } from './zone-meter';
 export { SettingsGroup, SettingsRow, type SettingsGroupProps, type SettingsRowProps } from './SettingsGroup';
@@ -111,7 +113,7 @@ export {
   type HeaderContentInset,
 } from './header-scroll';
 export { KitViewportContext, useKitViewport, useIsTablet } from './viewport';
-export { KIT_PALETTES, UI_COLOR_KEYS, pickUIColors } from './palettes';
+export { KIT_PALETTES, UI_COLOR_KEYS, pickUIColors, withIndigoAccent } from './palettes';
 export { SectionHeader, type SectionHeaderProps, type SectionHeaderAction, type SectionHeaderHelp, type SectionHeaderCollapse, type SectionHeaderIcon, type SectionHeaderBaseProps } from './SectionHeader';
 export { SECTION_ICONS, SECTION_KINDS, sectionIcon, type SectionKind } from './section-icons';
 export {

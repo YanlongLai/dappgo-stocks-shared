@@ -57,3 +57,8 @@ export function pickUIColors(colors: UIColors): UIColors {
   for (const key of UI_COLOR_KEYS) out[key] = colors[key];
   return out;
 }
+
+/** 2.1.0: all three stock apps share the indigo accent. US and TW switch to it together with the new screens; gold stays gold. */
+export function withIndigoAccent(colors: UIColors, isDark: boolean): UIColors {
+  return { ...colors, accent: KIT_PALETTES.options[isDark ? 'dark' : 'light'].accent };
+}
