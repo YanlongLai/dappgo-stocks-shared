@@ -274,7 +274,7 @@ export function BackToTopButton({ onPress, theme, labels }: { onPress: () => voi
       style={({ pressed }) => [styles.top, { backgroundColor: theme.accent, opacity: pressed ? 0.85 : 1 }]}
       testID="scroll-chrome-top"
     >
-      <Text style={[styles.topGlyph, { color: theme.onAccent }]} accessible={false}>↑</Text>
+      <Text style={[styles.topGlyph, { color: theme.onAccent }]} allowFontScaling={false} accessible={false}>↑</Text>
     </Pressable>
   );
 }

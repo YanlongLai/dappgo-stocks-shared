@@ -22,7 +22,7 @@ async function open({ stocks = 1, settle = true } = {}) {
   const optIn = createPushOptIn({
     storage: () => storage, isNative: () => true, permission: async () => permission, register, ask, mode: 'card',
     onPermission: jest.fn(), onSwitch: jest.fn(), ready: () => true, watch: [],
-    choice: { registered: async () => registered, answered: () => true, onAnswer: () => () => undefined },
+    registered: async () => registered,
   });
   const card = createPushCard({ optIn, prompts, eligible: () => world.stocks > 0, watch: [(l) => { change = l; return () => undefined; }] });
   stops.push(optIn.start(), card.start());
@@ -123,4 +123,20 @@ it('waits for, and never follows, another prompt in the same open', async () => 
   expect(a.card.getSnapshot()).toBe(false);
   await a.prompts.request('ump'); await flush();
   expect(a.card.getSnapshot()).toBe(false);
+});
+
+it('a user without ads never gets the form: the card comes as soon as the app says so', async () => {
+  const { card, prompts } = await open({ settle: false });
+  expect(card.getSnapshot()).toBe(false);
+  (['ump', 'att', 'tour'] as const).forEach((k) => prompts.settle(k)); await flush();
+  expect(card.getSnapshot()).toBe(true);
+});
+
+it('the consent check never answers (blocked): the card comes after the time limit', async () => {
+  const { card } = await open({ settle: false });
+  jest.advanceTimersByTime(19_000); await flush();
+  expect(card.getSnapshot()).toBe(false);
+  jest.advanceTimersByTime(2_000); await flush();
+  expect(card.getSnapshot()).toBe(true);
+  await expect(card.enable()).resolves.toBe('granted');
 });

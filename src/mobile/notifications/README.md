@@ -8,7 +8,7 @@ what lets apps on different Expo versions, and apps with no server push, use the
 |---|---|---|
 | `service` | permission, show / schedule / cancel, Android channel, device token, tap routing (once per notification) | every app |
 | `push-registration` | permission → token → gateway device → fill missing preference defaults | apps with server push |
-| `push-opt-in` | silent launch sync (`mode: 'card'`: only after the user turned notifications on in the app, and after the privacy answer), one pre-prompt, one re-ask after 7 days, stop after a system denial | apps with server push |
+| `push-opt-in` | silent launch sync (`mode: 'card'`: only after the user turned notifications on in the app), one pre-prompt, one re-ask after 7 days, stop after a system denial | apps with server push |
 | `threshold-alerts` | "above / below X" on any number, 60-minute cooldown, claim before notify | price alerts (US, TW, Options), credit alerts (Options) |
 | `new-item-notifier` | "something new was published", silent first-sight baseline | new report (US, TW, Options) |
 | `background-check` | define and register the periodic OS task once | US, TW, Options |

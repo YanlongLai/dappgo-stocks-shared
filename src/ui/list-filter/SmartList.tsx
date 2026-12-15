@@ -112,6 +112,7 @@ export function SmartList({
   const [headerHeight, setHeaderHeight] = useState(0);
   const [compact, setCompact] = useState(false);
   const [headerY, setHeaderY] = useState(0);
+  const controlsY = useRef(0);
   const [chipsY, setChipsY] = useState<number | null>(null);
   const [pinned, setPinned] = useState(false);
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
@@ -262,8 +263,20 @@ export function SmartList({
     length: offsets[index + 1] - offsets[index], offset: headerHeight + offsets[index], index,
   }), [offsets, headerHeight]);
 
+  // Content above the search (a card) leaves the field under the keyboard: bring it up, with its results below.
+  const focusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (focusTimer.current) clearTimeout(focusTimer.current); }, []);
+  const onSearchFocus = useCallback(() => {
+    const target = headerY + controlsY.current - pinTop - SEARCH_GAP;
+    if (controlsY.current <= SEARCH_GAP || target <= offset.current) return;
+    if (focusTimer.current) clearTimeout(focusTimer.current);
+    // After the keyboard is up: its inset gives a short list the room to scroll.
+    focusTimer.current = setTimeout(() => listRef.current?.scrollToOffset({ offset: target, animated: true }), KEYBOARD_MS);
+  }, [headerY, pinTop]);
+
   const search = (
     <SmartSearchBar
+      onFocus={onSearchFocus}
       query={f.filter.query}
       onChangeQuery={f.setQuery}
       onSubmit={(q) => onSearchSubmit?.(q)}
@@ -283,7 +296,7 @@ export function SmartList({
   const listHeader = (
     <View onLayout={(e: LayoutChangeEvent) => { setHeaderHeight(e.nativeEvent.layout.height); setHeaderY(e.nativeEvent.layout.y); }}>
       {header}
-      <View style={styles.controls}>
+      <View style={styles.controls} onLayout={(e: LayoutChangeEvent) => { controlsY.current = e.nativeEvent.layout.y; }} testID={`${testID}-controls`}>
         {search}
         <DistributionBar
           segments={f.segments.map((s) => {
@@ -344,6 +357,7 @@ export function SmartList({
         removeClippedSubviews
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={contentContainerStyle}
         contentInsetAdjustmentBehavior={contentInsetAdjustmentBehavior}
@@ -379,6 +393,10 @@ export function SmartList({
     </View>
   );
 }
+
+/** Room above the search when it is brought up, and the time the keyboard takes to appear. */
+const SEARCH_GAP = 8;
+const KEYBOARD_MS = 300;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },

@@ -75,8 +75,8 @@ function HeaderRow({ title, subtitle, large = false, centerTitle = true, align =
         {onBack ? <BackButton onPress={onBack} accessibilityLabel={backLabel ?? theme.t('common.back')} /> : null}
       </View>
       <View style={centerTitle ? s.titleCentred : s.titleFlow} pointerEvents="box-none">
-        {/* Never cut; screen readers still read it in full. */}
-        <Text style={[large ? s.large : s.title, titleSize]} numberOfLines={1} allowFontScaling={false} accessibilityRole="header">
+        {/* A page title that is too wide at large text gets smaller instead of cut. */}
+        <Text style={[large ? s.large : s.title, titleSize]} numberOfLines={1} adjustsFontSizeToFit={large} minimumFontScale={0.6} allowFontScaling={false} accessibilityRole="header">
           {title}
         </Text>
         {subtitle != null ? (

@@ -3,13 +3,16 @@ import { createPushRegistration } from './push-registration';
 import { createNotificationService } from './service';
 import { createFakeNotifications, createMemoryStorage } from './testing/fake-notifications';
 
-/** 2.1.0: the system's permission alone is not the user's choice. The real opt-in on the real registration. */
+/**
+ * 2.1.0: the system's permission alone is not the user's choice. The real opt-in on the real registration.
+ * Nothing here knows about the privacy form: the user's own request does not wait for it.
+ */
 const flush = async () => { for (let i = 0; i < 80; i++) await Promise.resolve(); };
 
-type World = { uid: string | null; answered: boolean; os: 'granted' | 'undetermined'; stored: Record<string, unknown> };
+type World = { uid: string | null; os: 'granted' | 'undetermined'; stored: Record<string, unknown> };
 
 function device(world: Partial<World> = {}) {
-  const w: World = { uid: null, answered: true, os: 'granted', stored: {}, ...world };
+  const w: World = { uid: null, os: 'granted', stored: {}, ...world };
   const fake = createFakeNotifications({ status: w.os, promptAnswer: 'granted' });
   const service = createNotificationService({
     loadNotifications: () => fake.lib, platform: () => 'android', androidChannel: { id: 'default', name: 'DappGo' },
@@ -21,21 +24,19 @@ function device(world: Partial<World> = {}) {
   const sendPrefs = jest.fn(async (set: Record<string, unknown>) => { Object.assign(w.stored, set); });
   const onSwitch = jest.fn();
   const registration = createPushRegistration({
-    service, platform: () => 'android', allowed: () => true, mayRegister: () => w.answered,
+    service, platform: () => 'android', allowed: () => true,
     describeDevice: () => ({ platform: 'android' }), ensureAuth,
     gateway: { sendDevice, readPrefs: async () => ({ ...w.stored }), sendPrefs }, defaultPrefs: { enabled: true },
   });
-  const listeners = new Set<() => void>();
   const memory = createMemoryStorage();
   const optIn = createPushOptIn({
     mode: 'card', storage: () => memory.storage, isNative: () => true, permission: async () => ({ status: await service.permissionStatus(), canAskAgain: true }),
     register: (options) => registration.registerIfPossible(options), ask: jest.fn(), onPermission: jest.fn(), onSwitch, ready: () => true, watch: [],
-    choice: { registered, answered: () => w.answered, onAnswer: (l) => { listeners.add(l); return () => { listeners.delete(l); }; } },
+    registered,
   });
   return {
-    w, optIn, ensureAuth, registered, sendDevice, sendPrefs, onSwitch, listeners, memory,
+    w, optIn, ensureAuth, registered, sendDevice, sendPrefs, onSwitch, memory,
     launch: async () => { const stop = optIn.start(); await flush(); return stop; },
-    answer: async () => { w.answered = true; listeners.forEach((l) => l()); await flush(); },
     expectNothing: () => { for (const f of [ensureAuth, sendDevice, sendPrefs, readToken]) expect(f).not.toHaveBeenCalled(); },
   };
 }
@@ -82,44 +83,16 @@ test('deleted data stays deleted, also when an alert is switched on', async () =
   expect(d.sendDevice).toHaveBeenCalledTimes(1);
 });
 
-test('region, no answer: nothing runs, not even reading the stored user; the answer starts it once', async () => {
-  const d = device({ uid: 'old', answered: false });
-  await d.launch();
-  expect(d.registered).not.toHaveBeenCalled();
-  d.expectNothing();
-  await d.answer(); await d.answer();
-  expect(d.sendDevice).toHaveBeenCalledTimes(1);
-});
-
 test.each([
   ['the card', (d: ReturnType<typeof device>) => d.optIn.enable()],
   ['an alert switch', (d: ReturnType<typeof device>) => d.optIn.requestDirect()],
-  ['the settings switch', (d: ReturnType<typeof device>) => d.optIn.turnOn()],
-])('region, %s before the answer: the choice is kept and registers after it', async (_l, act) => {
-  const d = device({ answered: false });
-  await d.launch(); await act(d);
+])('%s when the system still has to ask: it asks, then registers at once', async (_l, act) => {
+  const d = device({ os: 'undetermined' });
+  await d.launch();
   d.expectNothing();
-  await d.answer();
+  await expect(act(d)).resolves.toBe('granted');
   expect(d.sendDevice).toHaveBeenCalledTimes(1);
   expect(d.w.stored.enabled).toBe(true);
-  expect((await d.optIn.readState()).turnOn).toBeUndefined();
-});
-
-test('region, the system still has to ask: it asks, and the rest waits for the answer', async () => {
-  const d = device({ answered: false, os: 'undetermined' });
-  await d.launch();
-  await expect(d.optIn.requestDirect()).resolves.toBe('granted');
-  d.expectNothing();
-  await d.answer();
-  expect(d.sendDevice).toHaveBeenCalledTimes(1);
-});
-
-test('switched on and off again before the answer: nothing is ever registered', async () => {
-  const d = device({ answered: false });
-  await d.launch();
-  await d.optIn.turnOn(); await d.optIn.noteTurnedOff();
-  await d.answer();
-  d.expectNothing();
 });
 
 test('turned off in the app: no launch registers it again, no alert, no card', async () => {

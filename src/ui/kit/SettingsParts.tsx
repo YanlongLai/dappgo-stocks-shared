@@ -131,7 +131,7 @@ export const SwitchRow = memo(function SwitchRow({ label, value, disabled = fals
         disabled={disabled}
         trackColor={{ false: switchOffTrack(colors.textMuted), true: /^#[0-9a-f]{6}$/i.test(colors.accent) ? `${colors.accent}80` : colors.accent }}
         ios_backgroundColor={switchOffTrack(colors.textMuted)}
-        thumbColor={value && !disabled ? colors.accent : colors.border}
+        thumbColor="#ffffff"
         accessibilityLabel={label}
         accessibilityRole="switch"
         accessibilityState={{ checked: value, disabled }}
