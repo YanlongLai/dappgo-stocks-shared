@@ -2,7 +2,7 @@ import React, {
   createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from 'react';
 import {
-  AccessibilityInfo, BackHandler, Modal, Platform, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions,
+  AccessibilityInfo, BackHandler, Modal, Platform, StatusBar, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions,
   type LayoutRectangle, type StyleProp, type ViewStyle,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -447,7 +447,8 @@ export function GuideProvider({
             run={run}
             index={index}
             step={step}
-            layout={tourLayout(rect, { width: winW, height: winH }, insets, rect.radius)}
+            // The Modal (Android) starts under the status bar, but a measured position starts below it.
+            layout={tourLayout({ ...rect, y: rect.y + (tourUsesModal() ? StatusBar.currentHeight ?? 0 : 0) }, { width: winW, height: winH }, insets, rect.radius)}
             onNext={() => {
               if (advancing.current) return; // a double tap advances once
               if (index >= run.steps.length - 1) return finish('completed', index);
