@@ -14,8 +14,9 @@ const icon: UIIconRenderer = ({ name, size, color }) => (
 );
 
 function App() {
-  // index.html#base shows only the 2.1.0 base components.
-  return <KitGallery icon={icon} only={window.location.hash === '#base' ? 'base' : undefined} />;
+  // index.html#base: only the 2.1.0 base components; #cards: only its content cards; #reward, #permission: that sheet, open.
+  const hash = window.location.hash.slice(1);
+  return <KitGallery icon={icon} only={hash === 'base' || hash === 'cards' ? hash : undefined} sheet={hash === 'reward' || hash === 'permission' ? hash : undefined} />;
 }
 
 AppRegistry.registerComponent('KitGallery', () => App);
