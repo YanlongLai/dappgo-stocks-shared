@@ -79,11 +79,13 @@ function shortDate(date: string): string {
 export type FormatNumber = (value: number, options: Intl.NumberFormatOptions) => string;
 const defaultFormat: FormatNumber = (value, options) => value.toLocaleString(undefined, options);
 
-export const PriceTrendChart = memo(function PriceTrendChart({ points, history, alerts = [], currency = '$', alertColors, formatNumber = defaultFormat, testID = 'price-trend-chart' }: {
+export const PriceTrendChart = memo(function PriceTrendChart({ points, history, alerts = [], currency = '$', alertColors, formatNumber = defaultFormat, changeDecimals = 2, testID = 'price-trend-chart' }: {
   points: TrendPoint[]; history?: readonly TrendBar[]; alerts?: ChartAlertLine[]; currency?: string;
   /** Colours of the first three price-alert lines (the app's alert palette). */
   alertColors?: readonly [string, string, string];
   formatNumber?: FormatNumber;
+  /** Decimals of the change over the period. Default 2. */
+  changeDecimals?: number;
   testID?: string;
 }) {
   const { colors, t, readingScale } = useUITheme();
@@ -141,7 +143,7 @@ export const PriceTrendChart = memo(function PriceTrendChart({ points, history, 
       <View style={styles.head}>
         <Text style={[tileText.label, { color: colors.textMuted }]}>{t('chart.trend.title')}</Text>
         <Text style={[tileText.sub, { color: changeColor }]} testID="price-trend-change">
-          {insight.changePct == null ? '—' : formatChangeText(insight.changePct)}
+          {insight.changePct == null ? '—' : formatChangeText(insight.changePct, changeDecimals)}
           {insight.rangePositionPct != null ? (
             <Text style={{ color: colors.textMuted }}>{`  ·  ${t('chart.trend.range').replace('{pct}', String(insight.rangePositionPct))}`}</Text>
           ) : null}

@@ -180,7 +180,7 @@ function AnchorsBack({ anchors, text, format, testID }: { anchors: readonly Valu
     <InfoCard kind="list" title={text('valuation.back.title')} subtitle={text('valuation.back.subtitle')} right={<FlipHint label={text('valuation.hintBack')} />}>
       {anchors.map((a, i) => {
         const name = text(`valuation.anchor.${a.id}`);
-        const note = joinLine([text(`valuation.anchorNote.${a.id}`), text('valuation.weight', { weight: format.percent(a.weightPct, false) })]);
+        const note = joinLine([text(`valuation.anchorNote.${a.id}`), text('valuation.weight', { weight: format.share ? format.share(a.weightPct) : format.percent(a.weightPct, false) })]);
         return (
           <MarkedLine
             key={a.id} divider={i > 0} testID={`${testID}-anchor-${a.id}`} mark={<Mark tone="accent" text={String(i + 1)} />}

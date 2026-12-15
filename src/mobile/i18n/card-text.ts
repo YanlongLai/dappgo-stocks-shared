@@ -20,6 +20,8 @@ export interface CardFormat {
   price: (value: number) => string;
   /** Percentage points (4.1 = 4.1%). `signed` shows + and −. */
   percent: (value: number, signed: boolean) => string;
+  /** A share or weight (30 = 30%). Default `percent` without a sign, for an app whose changes have fixed decimals. */
+  share?: (value: number) => string;
   /** A plain number with at most `digits` decimals. */
   number: (value: number, digits: number) => string;
   /** 'YYYY-MM-DD' as a short date: "12/14". */
